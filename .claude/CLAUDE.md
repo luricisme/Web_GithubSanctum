@@ -1,35 +1,32 @@
 # CLAUDE
 
-Project-specific guidance for AI coding agents.
+Agent guide for Claude Code. The same rules apply to GitHub Copilot (`.github/copilot-instructions.md`).
 
-<!-- ASTRYX:START -->
-Astryx v0.7.21 · 90+ components
-CLI: run every command as `npx @astryxdesign/cli@0.7.21 <cmd>` (shown below as `astryx ...`).
+**[`.specify/memory/constitution.md`](../.specify/memory/constitution.md) is binding.** It overrides
+this file and any skill or tool default. On conflict, the constitution wins. Read it before any
+feature work; it is not copied here.
 
-SETUP (once, in app entry e.g. main.tsx) — without these, components render unstyled:
-  import "@astryxdesign/core/reset.css";
-  import "@astryxdesign/core/astryx.css";
+## Spec Kit workflow
 
-WORKFLOW — start every page from a template, never from scratch:
-1. `astryx build "<idea>"` — names the template to scaffold from and the parts it lacks.
-2. `astryx template <name> <path>` — scaffold it; keep its frame, gap and padding; replace the content.
-3. `astryx component <Name>` to read props before using one; `astryx template <Block>` prints a block example to read for a part it lacks. Astryx names differ from other libraries: buttons, badges, tokens and tabs take their text in `label` (Text, Heading and Link take children), booleans start with `is` or `has` (`isOpen`, `isDisabled`), and every input takes `value` and `onChange`.
-Changing an existing page? Keep it: skip step 2 and add components inside its sections; read a block example when it helps.
+`/speckit-specify` → `/speckit-clarify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-analyze` → `/speckit-implement`
 
-RULES:
-- No <div> — components handle all layout and spacing.
-- Read `astryx docs layout` before changing a template's frame.
-- Dense data = rows (Table, List/Item), not Card-wrapped lists. Badge = counts only.
-- Style with component props first, then tokens (var(--color-*|--spacing-*|--radius-*)). No raw hex/px. No StyleX/Tailwind compiler here — don't use xstyle/utility classes directly. Some templates use StyleX and need a compiler plugin; see `astryx docs styling-overview`.
-- Palettes and custom colors go through the theme, never :root overrides; so does a denser or roomier app, never gap and padding changes page by page. A change to one kind of part (the sidebar, its selected item, the gaps in a form) is a theme change too, not props on one page. Run `astryx theme add <slug>` to import; in code, extend an imported theme to customize it; `theme eject <slug>` only forks source. See `astryx docs theme`.
-- SELF-CHECK: re-read the file; replace any raw <div>/<span>, imported .css/@apply, or hardcoded #hex/px with the component or a token.
+No UI or logic without a `spec.md` and `plan.md` (Principle I).
 
-`astryx help` lists every command. Key ones beyond the workflow:
-  search "<query>"   find any component / hook / doc / template
-  discover <words>   integrations you could add
-  docs <topic>       getting-started, principles, tokens, theme … (`astryx docs` lists all)
-  docs cli           commands and API reference
-  docs authoring     build an integration package, and every field it holds
-  upgrade --from <old version> --apply   run after a dependency bump
-To remove this block, run `astryx init --remove-agents`, which removes it from the agent files at the project root and in the folder you run it in; from any other file it leaves, delete everything from ASTRYX:START to ASTRYX:END.
-<!-- ASTRYX:END -->
+## Non-negotiables (one line each; the constitution has the full rules)
+
+- **UI foundation:** Tailwind CSS + shadcn/ui only. No other UI or styling library (II).
+- **Component sourcing:** existing project components → 21st MCP → custom with project tokens (II).
+- **Tokens only:** no hardcoded colors, fonts, sizes or spacing; values come from `tokens.css` (III).
+- **Hallmark gate:** `node .claude/skills/hallmark/scripts/sloplint.mjs <page> --render` must show zero FAIL before merge; every REFLEX fixed or waived with a reason (IV).
+- **Hairline:** only on hero, empty, onboarding and error screens; max one figure per screen, via the single wrapper component (V).
+- **Accessibility:** WCAG 2.2 AA, visible `:focus-visible`, `prefers-reduced-motion` fallbacks (VI).
+- **Secrets:** never commit API keys, tokens or OAuth credentials. 21st MCP signs in via browser OAuth; no keys in config (IX).
+- **MCP:** verify real component props/APIs through MCP instead of guessing (IX).
+
+## Stack
+
+Next.js (App Router) · TypeScript strict · Tailwind CSS v4 · shadcn/ui · pnpm · Node 22 LTS (`.nvmrc`) · Playwright · Lighthouse CI.
+
+## MCP
+
+`.mcp.json` (this agent) and `.vscode/mcp.json` (Copilot) declare the same servers. Keep them in sync.

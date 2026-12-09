@@ -9,7 +9,7 @@ description: "Task list template for feature implementation"
 
 **Prerequisites**: plan.md (required), spec.md (required for user stories), research.md, data-model.md, contracts/
 
-**Tests**: The examples below include test tasks. Tests are OPTIONAL - only include them if explicitly requested in the feature specification.
+**Tests**: REQUIRED by the constitution (VIII): every user story has tests, and every page ends with the Hallmark sloplint, accessibility and visual-regression tasks (see "Page quality gates").
 
 **Organization**: Tasks are grouped by user story to enable independent implementation and testing of each story.
 
@@ -96,6 +96,12 @@ Examples of foundational tasks (adjust based on your project):
 - [ ] T016 [US1] Add validation and error handling
 - [ ] T017 [US1] Add logging for user story 1 operations
 
+### Page quality gates for User Story 1 (constitution IV, VI, VII, VIII; repeat for every page)
+
+- [ ] T0XX [US1] Run `node .claude/skills/hallmark/scripts/sloplint.mjs <page> --render` (zero FAIL; fix or waive REFLEX in writing)
+- [ ] T0XX [US1] Check accessibility: axe via Playwright, keyboard navigation, `:focus-visible`, reduced-motion
+- [ ] T0XX [US1] Run Playwright visual regression at 375px, 768px and 1280px
+
 **Checkpoint**: At this point, User Story 1 should be fully functional and testable independently
 
 ---
@@ -118,6 +124,12 @@ Examples of foundational tasks (adjust based on your project):
 - [ ] T022 [US2] Implement [endpoint/feature] in src/[location]/[file].py
 - [ ] T023 [US2] Integrate with User Story 1 components (if needed)
 
+### Page quality gates for User Story 2 (same three tasks as User Story 1, for each page)
+
+- [ ] T0XX [US2] Run Hallmark sloplint gate on each new page
+- [ ] T0XX [US2] Check accessibility (axe, keyboard, focus, reduced-motion)
+- [ ] T0XX [US2] Run Playwright visual regression at 375px, 768px and 1280px
+
 **Checkpoint**: At this point, User Stories 1 AND 2 should both work independently
 
 ---
@@ -138,6 +150,12 @@ Examples of foundational tasks (adjust based on your project):
 - [ ] T026 [P] [US3] Create [Entity] model in src/models/[entity].py
 - [ ] T027 [US3] Implement [Service] in src/services/[service].py
 - [ ] T028 [US3] Implement [endpoint/feature] in src/[location]/[file].py
+
+### Page quality gates for User Story 3 (same three tasks as User Story 1, for each page)
+
+- [ ] T0XX [US3] Run Hallmark sloplint gate on each new page
+- [ ] T0XX [US3] Check accessibility (axe, keyboard, focus, reduced-motion)
+- [ ] T0XX [US3] Run Playwright visual regression at 375px, 768px and 1280px
 
 **Checkpoint**: All user stories should now be independently functional
 

@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Secrets and local-only files (constitution Principle IX)
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Build output
+.next/
+out/
+dist/
+build/
+
+# Test and CI artifacts
+coverage/
+playwright-report/
+test-results/
+blob-report/
+.lighthouseci/
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# Editor: track only shared config
+.vscode/*
+!.vscode/mcp.json
+!.vscode/extensions.json
+
+# Hallmark: brand-spec.md and design decisions are project knowledge and stay tracked.
+# preflight.json and log.json are regenerated on every run and only add diff noise.
+.hallmark/preflight.json
+.hallmark/log.json

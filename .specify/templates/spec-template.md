@@ -68,6 +68,8 @@
 
 [Add more user stories as needed, each with an assigned priority]
 
+*Constitution VIII: every user story MUST have verifiable acceptance criteria and corresponding tests.*
+
 ### Edge Cases
 
 <!--
@@ -77,6 +79,16 @@
 
 - What happens when [boundary condition]?
 - How does system handle [error scenario]?
+
+## Experience & Feel *(mandatory)*
+
+<!--
+  Constitution X. Describe intent only; concrete tokens/components belong in design.md and plan.md.
+-->
+
+- **Audience**: [who this is for]
+- **Intended emotional tone**: [e.g., calm, confident, playful]
+- **Reference sites**: [optional URLs, or "None"]
 
 ## Requirements *(mandatory)*
 

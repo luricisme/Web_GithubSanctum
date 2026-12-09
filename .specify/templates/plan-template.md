@@ -18,19 +18,19 @@
   the iteration process.
 -->
 
-**Language/Version**: [e.g., Python 3.11, Swift 5.9, Rust 1.75 or NEEDS CLARIFICATION]
+**Language/Version**: TypeScript (strict), Node 22 LTS (pinned in `.nvmrc`)
 
-**Primary Dependencies**: [e.g., FastAPI, UIKit, LLVM or NEEDS CLARIFICATION]
+**Primary Dependencies**: Next.js (App Router), Tailwind CSS v4, shadcn/ui, pnpm
 
-**Storage**: [if applicable, e.g., PostgreSQL, CoreData, files or N/A]
+**Storage**: [if applicable, e.g., PostgreSQL, files or N/A]
 
-**Testing**: [e.g., pytest, XCTest, cargo test or NEEDS CLARIFICATION]
+**Testing**: Unit tests (e.g., Vitest), Playwright (e2e, axe, visual regression), Lighthouse CI
 
-**Target Platform**: [e.g., Linux server, iOS 15+, WASM or NEEDS CLARIFICATION]
+**Target Platform**: Web (mobile-first; 375 / 768 / 1280px)
 
-**Project Type**: [e.g., library/cli/web-service/mobile-app/compiler/desktop-app or NEEDS CLARIFICATION]
+**Project Type**: web-application
 
-**Performance Goals**: [domain-specific, e.g., 1000 req/s, 10k lines/sec, 60 fps or NEEDS CLARIFICATION]
+**Performance Goals**: LCP < 2.5s, CLS < 0.1, INP < 200ms (constitution VII)
 
 **Constraints**: [domain-specific, e.g., <200ms p95, <100MB memory, offline-capable or NEEDS CLARIFICATION]
 
@@ -40,7 +40,39 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+Source: `.specify/memory/constitution.md`. Mark each item PASS / FAIL / N/A. Any FAIL MUST be
+justified in Complexity Tracking below.
+
+- [ ] **I. Spec first**: spec.md and plan.md exist for this work; design decisions are recorded in
+  design.md/tokens; chores/bug fixes cite the related spec.
+- [ ] **II. Single UI foundation**: only Tailwind CSS + shadcn/ui; component sourcing order
+  (project → 21st → custom) followed; 21st components adapted to tokens.
+- [ ] **III. Tokens**: all values come from `tokens.css`; no hardcoded hex, fonts, sizes or
+  spacing; tokens/design.md untouched unless this is the dedicated spec that changes them.
+- [ ] **IV. Hallmark gate**: sloplint (`--render`) planned for every new page, zero FAIL; no
+  AI-slop signatures; `/hallmark audit` planned.
+- [ ] **V. Hairline**: used only on hero / empty / onboarding / error screens, max one figure per
+  screen, via the single wrapper component, token colors, lazy-loaded, reduced-motion safe.
+- [ ] **VI. Accessibility**: WCAG 2.2 AA, `:focus-visible`, labels, alt text, reduced-motion
+  fallbacks; axe checks planned for key pages.
+- [ ] **VII. Responsive & performance**: mobile-first, verified at 375/768/1280px; LCP < 2.5s,
+  CLS < 0.1, INP < 200ms via Lighthouse CI; no whole-library imports.
+- [ ] **VIII. Quality & testing**: TS strict, lint/format in CI, unit + Playwright e2e +
+  visual-regression tests; every user story has acceptance criteria and tests.
+- [ ] **IX. Agents & tooling**: `.mcp.json` and `.vscode/mcp.json` stay in sync; no secrets
+  (API keys, tokens, OAuth credentials) committed; MCP auth via OAuth where supported, otherwise
+  env vars; local-only files in `.gitignore`; component props/APIs verified via MCP, not
+  guessed; tools named in this plan.
+- [ ] **X. Spec Kit integration**: spec.md has "Experience & Feel"; this plan has "UI Plan";
+  tasks.md will end each page with the quality-gate tasks.
+
+## UI Plan *(mandatory for any feature with UI)*
+
+| Component / Page | Source (project / 21st / custom) | Tokens used | Hairline? |
+|------------------|----------------------------------|-------------|-----------|
+| [e.g., HeroSection] | [21st #id, adapted] | [--primary, --radius, font-display] | [yes / no] |
+
+**Tools & MCP servers used**: [e.g., 21st MCP, Hallmark, Playwright]
 
 ## Project Structure
 
