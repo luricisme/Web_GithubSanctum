@@ -20,9 +20,9 @@
 
 **Language/Version**: TypeScript (strict), Node 22 LTS (pinned in `.nvmrc`)
 
-**Primary Dependencies**: Next.js (App Router), Tailwind CSS v4, shadcn/ui, pnpm
+**Primary Dependencies**: Next.js (App Router; route handlers / server actions as the local backend), Tailwind CSS v4, shadcn/ui, Octokit, Zod, pnpm
 
-**Storage**: [if applicable, e.g., PostgreSQL, files or N/A]
+**Storage**: Local PostgreSQL (Docker Compose) via Drizzle ORM, versioned migrations, `DATABASE_URL` from `.env`; or N/A
 
 **Testing**: Unit tests (e.g., Vitest), Playwright (e2e, axe, visual regression), Lighthouse CI
 
@@ -63,8 +63,26 @@ justified in Complexity Tracking below.
   (API keys, tokens, OAuth credentials) committed; MCP auth via OAuth where supported, otherwise
   env vars; local-only files in `.gitignore`; component props/APIs verified via MCP, not
   guessed; tools named in this plan.
-- [ ] **X. Spec Kit integration**: spec.md has "Experience & Feel"; this plan has "UI Plan";
-  tasks.md will end each page with the quality-gate tasks.
+- [ ] **X. Spec Kit integration**: spec.md has "Experience & Feel" (and "Safety & Permissions"
+  if the feature writes to GitHub/git or runs Copilot CLI); this plan has "UI Plan"; tasks.md
+  will end each page with the quality-gate tasks.
+- [ ] **XI. Human in the loop** *(N/A if no GitHub/git writes)*: every write (push, commit,
+  review, comment, reply, resolve) is behind an explicit user action with a preview of the exact
+  content; AI output is proposal-only; every write is logged locally (what, where, when,
+  source proposal).
+- [ ] **XII. Safe AI & git execution** *(N/A if no Copilot CLI or git)*: Copilot CLI is
+  non-interactive with a tool allowlist, timeout, and an isolated per-PR worktree; commands use
+  argument arrays; PR titles, comments, paths and rule text treated as untrusted; pushes only to
+  the PR head branch, never force, never to base; output schema-validated (SHOULD).
+- [ ] **XIII. Local-first data & credentials**: tokens/credentials stay server-side, never in
+  the browser or repo; least-privilege GitHub scopes documented; team rules read from the repo;
+  personal rules/app state in local PostgreSQL (Docker Compose) via Drizzle with a documented
+  schema, changed only through versioned migrations; `DATABASE_URL` from gitignored `.env`,
+  `.env.example` committed with a placeholder.
+- [ ] **XIV. GitHub integration contracts** *(N/A if no GitHub access)*: all GitHub access
+  through the single typed module; contract tests on recorded fixtures; e2e never hits real
+  GitHub; line comments sent as one review with path/line/side validated against the diff; rate
+  limits and stale diffs handled (SHOULD).
 
 ## UI Plan *(mandatory for any feature with UI)*
 

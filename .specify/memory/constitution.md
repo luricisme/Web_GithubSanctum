@@ -1,24 +1,56 @@
 <!--
 Sync Impact Report
-Version change: 1.0.0 → 1.0.1 (PATCH: wording fixes and resolved placeholders)
-Modified principles: IX. Agents and Tooling (secrets rule reworded: MCP servers authenticate
-  via OAuth where supported, otherwise environment variables; scope widened from "API keys"
-  to API keys, tokens and OAuth credentials)
-Added principles: none
-Added sections: none
+Version change: 1.1.0 → 1.1.1 (PATCH, as requested: storage engine swapped from SQLite to
+  PostgreSQL; no principle added or removed)
+Modified principles: XIII. Local-First Data and Credentials (storage is a local PostgreSQL
+  database via Docker Compose, Drizzle ORM, versioned migrations only; DATABASE_URL from the
+  environment, `.env` gitignored, `.env.example` committed with a placeholder)
+Modified sections: Technology Stack (Storage line: PostgreSQL via Docker Compose + Drizzle ORM)
+Templates updated: .specify/templates/plan-template.md (Storage default; Constitution Check XIII)
+Agent files updated: .claude/CLAUDE.md, .github/copilot-instructions.md (Stack line)
+Follow-up TODOs (1.1.1):
+  - Add `.env` to `.gitignore` and commit `.env.example` (placeholder DATABASE_URL only) in the
+    first feature that adds storage.
+  - Document the PostgreSQL schema (Drizzle schema + migrations) in that same feature.
+
+--- History: 1.0.1 → 1.1.0 ---
+Version change: 1.0.1 → 1.1.0 (MINOR: four new principles, product scope, expanded stack)
+Modified principles: X. Integration with the Spec Kit Workflow (spec.md MUST include "Safety &
+  Permissions" for features that write to GitHub or run Copilot CLI; plan.md Constitution Check
+  covers XI–XIV)
+Added principles: XI. Human in the Loop; XII. Safe AI and Git Execution; XIII. Local-First Data
+  and Credentials; XIV. GitHub Integration Contracts
+Added sections: Product Scope
 Removed sections: none
-Resolved placeholders: TODO(FRAMEWORK) → Next.js (App Router); TODO(NODE_VERSION) → Node 22 LTS
-Templates updated: .specify/templates/plan-template.md (stack defaults: Node 22 LTS, Next.js
-  (App Router); Principle IX checklist line matches the reworded secrets rule)
-Templates unchanged: spec-template.md, tasks-template.md
+Changed sections: Technology Stack (local backend, Octokit, typed ORM storage, Zod, Copilot CLI)
+Templates updated: .specify/templates/plan-template.md (Constitution Check XI–XIV; stack
+  defaults), .specify/templates/spec-template.md ("Safety & Permissions" section)
+Templates unchanged: tasks-template.md
+Agent files updated: .claude/CLAUDE.md, .github/copilot-instructions.md (non-negotiables XI–XIV,
+  stack line)
 Follow-up TODOs:
   - `package.json` "engines" MUST mirror Node 22 when the project is scaffolded (`.nvmrc` exists).
+  - Pick the typed ORM (Drizzle or Prisma) in the first plan.md that adds storage. (Resolved in
+    1.1.1: Drizzle.)
+  - Document the GitHub scope list and the storage schema in the first feature that adds them.
 -->
 # GithubSanctum Constitution
 
 This constitution binds every contributor and every AI agent working in this repository,
 including Claude Code and GitHub Copilot. Every rule applies equally to both agents; neither
 agent may rely on a tool-specific exemption.
+
+## Product Scope
+
+GithubSanctum is a local-first web app that manages the user's GitHub pull requests.
+
+- **My PRs**: shows review comments, asks GitHub Copilot CLI to propose fixes, applies approved
+  fixes, pushes them, and replies to or resolves the reviewer threads.
+- **PRs awaiting my review**: shows changed files, runs a Copilot CLI review against
+  repo-specific rule sets, lets the user select findings, and posts them as one GitHub review
+  with line-level comments.
+- **Rule sets**: team rules live in each repository (e.g. `.github/review-rules/*.md`,
+  contributed via PR); personal rules are stored locally.
 
 ## Core Principles
 
@@ -138,19 +170,83 @@ leave the developer's machine.
 ### X. Integration with the Spec Kit Workflow
 - `spec.md` MUST include an "Experience & Feel" section (audience, intended emotional tone,
   reference sites if any).
+- `spec.md` MUST include a "Safety & Permissions" section for any feature that writes to GitHub
+  or git, or runs Copilot CLI (see XI–XIV).
 - `plan.md` MUST include a "UI Plan" section: component list, source (project / 21st /
   custom), token usage, and which pages use Hairline.
+- `plan.md` Constitution Check MUST cover principles XI–XIV.
 - `tasks.md` MUST end each page with tasks to run the Hallmark sloplint gate, check
   accessibility, and run visual regression tests.
 
 **Rationale**: Putting these requirements into the Spec Kit artifacts makes the principles
 actionable at each step instead of an afterthought.
 
+### XI. Human in the Loop
+- MUST: No write to GitHub or git (push, commit, review, comment, reply, resolve) happens
+  without an explicit user action that first previews the exact content (diff, comment text,
+  target file/line).
+- MUST: AI output is always a proposal; nothing is auto-applied or auto-posted.
+- MUST: Every write action is logged locally: what, where, when, and which AI proposal it came
+  from.
+
+**Rationale**: Writes to GitHub are public and hard to undo, and they carry the user's name. The
+user, not the model, is accountable for them, and the log makes every one auditable.
+
+### XII. Safe AI and Git Execution
+- MUST: Copilot CLI runs non-interactively with an explicit allowlist of tools, a timeout, and
+  its working directory confined to an isolated git worktree per PR; never the user's main
+  checkout.
+- MUST: Commands are spawned with argument arrays, never shell-interpolated strings. PR titles,
+  comments, file paths and rule text are untrusted input and MUST be handled as
+  prompt-injection-aware.
+- MUST: Pushes go only to the PR's own head branch; never force-push, never push to the base
+  branch.
+- SHOULD: Copilot CLI output is requested in a structured format and validated with a schema
+  (Zod) before it reaches the UI.
+
+**Rationale**: Review comments and PR content are written by third parties and can carry
+injected instructions or shell metacharacters. Confinement, allowlists and argument arrays limit
+the damage to a throwaway worktree.
+
+### XIII. Local-First Data and Credentials
+- MUST: The app runs on the user's machine. GitHub tokens and Copilot credentials stay
+  server-side in the local process and never reach the browser or the repository.
+- MUST: Use least-privilege GitHub scopes and document each scope's purpose.
+- MUST: Team rule sets are read from the repository. Personal rules and app state are stored in
+  a local PostgreSQL database run via Docker Compose, accessed through Drizzle ORM, with a
+  documented schema. Schema changes are made only through versioned migrations.
+- MUST: `DATABASE_URL` comes from the environment (`.env`, gitignored). `.env.example` is
+  committed with a placeholder value only, never real credentials.
+
+**Rationale**: Credentials and personal review data have no reason to leave the machine, and a
+documented minimal scope set keeps the blast radius of a leaked token small. Versioned
+migrations make the local schema reproducible across machines and reviewable in PRs.
+
+### XIV. GitHub Integration Contracts
+- MUST: All GitHub access goes through one typed integration module (REST + GraphQL), with
+  contract tests against recorded fixtures. End-to-end tests never hit the real GitHub API.
+- MUST: Line comments are submitted as a single review, with path/line/side validated against
+  the PR diff before sending.
+- SHOULD: Rate limits and stale diffs (PR updated since analysis) are handled explicitly,
+  prompting the user to re-run.
+
+**Rationale**: One module keeps the API surface testable and replaceable. Validating positions
+against the diff prevents rejected or misplaced comments, and fixtures keep tests deterministic.
+
 ## Technology Stack
 
 TypeScript (strict) · Tailwind CSS v4 · shadcn/ui · pnpm · Playwright · Lighthouse CI.
 
 - Framework: Next.js (App Router).
+- Backend: Next.js route handlers / server actions as the local backend; no separate server
+  and no hosted deployment.
+- GitHub: Octokit (REST + GraphQL), wrapped by the single module in Principle XIV.
+- Storage: local PostgreSQL via Docker Compose, accessed through Drizzle ORM; schema changes
+  only via versioned migrations; `DATABASE_URL` from `.env` (gitignored), `.env.example`
+  committed with a placeholder.
+- Validation: Zod for all external input (request payloads, GitHub responses, Copilot CLI
+  output).
+- AI: GitHub Copilot CLI, run under Principle XII.
 - Node: 22 LTS, pinned in `.nvmrc` and mirrored in `package.json` engines.
 - Package manager MUST be pnpm; committing other lockfiles is not allowed.
 
@@ -164,4 +260,4 @@ TypeScript (strict) · Tailwind CSS v4 · shadcn/ui · pnpm · Playwright · Lig
 - `plan.md` and code review MUST verify constitution compliance; any violation MUST be
   justified in the "Complexity Tracking" section of `plan.md`.
 
-**Version**: 1.0.1 | **Ratified**: 2026-12-10 | **Last Amended**: 2026-12-10
+**Version**: 1.1.1 | **Ratified**: 2026-12-10 | **Last Amended**: 2026-12-10

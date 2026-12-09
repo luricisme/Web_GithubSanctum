@@ -90,6 +90,24 @@
 - **Intended emotional tone**: [e.g., calm, confident, playful]
 - **Reference sites**: [optional URLs, or "None"]
 
+## Safety & Permissions *(mandatory if the feature writes to GitHub or git, or runs Copilot CLI; otherwise "N/A")*
+
+<!--
+  Constitution XI–XIV. Describe intent and limits, not implementation.
+-->
+
+- **Write actions**: [each GitHub/git write (push, commit, review, comment, reply, resolve) and
+  the user action that triggers it]
+- **Preview shown before each write**: [exact content the user sees: diff, comment text, target
+  file/line]
+- **AI proposals**: [what Copilot CLI proposes, and confirmation that nothing is auto-applied or
+  auto-posted]
+- **Audit log entry**: [what, where, when, source proposal]
+- **Copilot CLI scope**: [tools allowed, timeout, worktree isolation, structured output schema]
+- **Untrusted input**: [PR titles, comments, file paths, rule text that reach a prompt or command]
+- **GitHub scopes needed**: [each scope and its purpose]
+- **Failure handling**: [rate limit, stale diff (PR updated since analysis), push rejected]
+
 ## Requirements *(mandatory)*
 
 <!--

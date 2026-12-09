@@ -22,10 +22,14 @@ No UI or logic without a `spec.md` and `plan.md` (Principle I).
 - **Accessibility:** WCAG 2.2 AA, visible `:focus-visible`, `prefers-reduced-motion` fallbacks (VI).
 - **Secrets:** never commit API keys, tokens or OAuth credentials. 21st MCP signs in via browser OAuth; no keys in config (IX).
 - **MCP:** verify real component props/APIs through MCP instead of guessing (IX).
+- **Human in the loop:** no GitHub/git write without a user action that previews the exact content; AI output is proposal-only; every write is logged locally (XI).
+- **Safe execution:** Copilot CLI is non-interactive, tool-allowlisted, time-limited and confined to a per-PR worktree; argument arrays only; PR/comment/rule text is untrusted; push only to the PR head branch, never force (XII).
+- **Local-first credentials:** GitHub and Copilot credentials stay server-side, never in the browser or repo; least-privilege scopes (XIII).
+- **GitHub contracts:** one typed integration module; fixture-based contract tests, no real GitHub in e2e; line comments sent as one review, validated against the diff (XIV).
 
 ## Stack
 
-Next.js (App Router) · TypeScript strict · Tailwind CSS v4 · shadcn/ui · pnpm · Node 22 LTS (`.nvmrc`) · Playwright · Lighthouse CI.
+Next.js (App Router, route handlers/server actions as the local backend) · TypeScript strict · Tailwind CSS v4 · shadcn/ui · Octokit · PostgreSQL (Docker Compose) + Drizzle · Zod · pnpm · Node 22 LTS (`.nvmrc`) · Playwright · Lighthouse CI.
 
 ## MCP
 
