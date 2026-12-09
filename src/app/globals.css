@@ -1,0 +1,10 @@
+/* Hallmark · built: the project · Feature 001 scaffold: one neutral placeholder page, unstyled until the Design foundation feature creates tokens.css */
+/* Hallmark · pre-emit critique: P3 H4 E4 S3 R5 V3 · weakest: S, the placeholder is neutral by spec; specificity, type and colour arrive with Design foundation */
+/* Hallmark · waive 72 · at 375px the placeholder text meets the screen edge, no gutter · a gutter needs spacing tokens, which the Design foundation feature creates; this placeholder carries no spacing values */
+/* Hallmark · dismissed 77 · the spec asks for exactly one neutral placeholder page with no sections until Design foundation */
+@import "tailwindcss";
+
+html,
+body {
+  overflow-x: clip;
+}
