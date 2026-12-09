@@ -6,6 +6,8 @@ Agent guide for GitHub Copilot. The same rules apply to Claude Code (`.claude/CL
 this file and any tool default. On conflict, the constitution wins. Read it before any feature
 work; it is not copied here.
 
+**Product context:** [`docs/product.md`](../docs/product.md). Every `/speckit-specify` must stay consistent with it; start each spec with "Feature NNN from docs/product.md: …".
+
 ## Spec Kit workflow
 
 `/speckit-specify` → `/speckit-clarify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-analyze` → `/speckit-implement`
@@ -23,13 +25,13 @@ No UI or logic without a `spec.md` and `plan.md` (Principle I).
 - **Secrets:** never commit API keys, tokens or OAuth credentials. 21st MCP signs in via browser OAuth; no keys in config (IX).
 - **MCP:** verify real component props/APIs through MCP instead of guessing (IX).
 - **Human in the loop:** no GitHub/git write without a user action that previews the exact content; AI output is proposal-only; every write is logged locally (XI).
-- **Safe execution:** Copilot CLI is non-interactive, tool-allowlisted, time-limited and confined to a per-PR worktree; argument arrays only; PR/comment/rule text is untrusted; push only to the PR head branch, never force (XII).
-- **Local-first credentials:** GitHub and Copilot credentials stay server-side, never in the browser or repo; least-privilege scopes (XIII).
+- **Safe execution:** Copilot CLI is non-interactive, tool-allowlisted, time-limited and confined to a detached per-PR worktree from the repos-folder clone, never the user's own checkout; argument arrays only; PR/comment/rule text is untrusted; push only to the PR head branch, never force; quick checks only on user action (XII).
+- **Local-first credentials:** GitHub and Copilot credentials stay server-side, never in the browser, database or repo; GitHub API uses a classic PAT with only `repo` + `read:org`; git and Copilot CLI use their own sign-ins (XIII).
 - **GitHub contracts:** one typed integration module; fixture-based contract tests, no real GitHub in e2e; line comments sent as one review, validated against the diff (XIV).
 
 ## Stack
 
-Next.js (App Router, route handlers/server actions as the local backend) · TypeScript strict · Tailwind CSS v4 · shadcn/ui · Octokit · PostgreSQL (Docker Compose) + Drizzle · Zod · pnpm · Node 22 LTS (`.nvmrc`) · Playwright · Lighthouse CI.
+Next.js (App Router, route handlers/server actions as the local backend) · TypeScript strict · Tailwind CSS v4 · shadcn/ui · Octokit · PostgreSQL (`compose.yaml` via Podman) + Drizzle · Zod · npm · Node 22 LTS (`.nvmrc`) · Playwright · Lighthouse CI.
 
 ## Hallmark and Hairline skills
 
