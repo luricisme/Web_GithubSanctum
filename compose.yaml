@@ -1,0 +1,23 @@
+# Local PostgreSQL for GithubSanctum. Run with `npm run db:up` (podman compose up -d).
+# Runtime-neutral: fully qualified image, no Docker-only extensions (research 5a).
+services:
+  db:
+    image: docker.io/library/postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sanctum
+      POSTGRES_DB: sanctum
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    ports:
+      # Host port 5432 unless POSTGRES_PORT is set (e.g. another PostgreSQL already uses 5432).
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sanctum -d sanctum"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  pgdata:

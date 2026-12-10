@@ -1,0 +1,13 @@
+.next/
+drizzle/meta/
+tests/e2e/*-snapshots/
+.specify/
+package-lock.json
+playwright-report/
+test-results/
+.lighthouseci/
+# Spec Kit and agent docs are written by their own tools, not formatted code.
+.claude/
+specs/
+docs/
+.github/copilot-instructions.md

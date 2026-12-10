@@ -1,0 +1,15 @@
+{
+  "request": { "method": "GET", "path": "/rate_limit" },
+  "response": {
+    "status": 200,
+    "headers": { "content-type": "application/json; charset=utf-8" },
+    "body": {
+      "resources": {
+        "core": { "limit": 60, "used": 0, "remaining": 60, "reset": 1765400000 }
+      },
+      "rate": { "limit": 60, "used": 0, "remaining": 60, "reset": 1765400000 }
+    }
+  },
+  "recordedAt": "2026-12-10",
+  "note": "Seed fixture: minimal unauthenticated rate_limit response, proves the replay pattern."
+}

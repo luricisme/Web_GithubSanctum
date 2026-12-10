@@ -34,3 +34,8 @@ Thumbs.db
 # preflight.json and log.json are regenerated on every run and only add diff noise.
 .hallmark/preflight.json
 .hallmark/log.json
+
+# Next.js generated
+next-env.d.ts
+*.tsbuildinfo
+*.pem

@@ -20,9 +20,9 @@
 
 **Language/Version**: TypeScript (strict), Node 22 LTS (pinned in `.nvmrc`)
 
-**Primary Dependencies**: Next.js (App Router; route handlers / server actions as the local backend), Tailwind CSS v4, shadcn/ui, Octokit, Zod, pnpm
+**Primary Dependencies**: Next.js (App Router; route handlers / server actions as the local backend), Tailwind CSS v4, shadcn/ui, Octokit, Zod, npm
 
-**Storage**: Local PostgreSQL (Docker Compose) via Drizzle ORM, versioned migrations, `DATABASE_URL` from `.env`; or N/A
+**Storage**: Local PostgreSQL (`compose.yaml` run with Podman) via Drizzle ORM, versioned migrations, `DATABASE_URL` from `.env`; or N/A
 
 **Testing**: Unit tests (e.g., Vitest), Playwright (e2e, axe, visual regression), Lighthouse CI
 
@@ -71,12 +71,15 @@ justified in Complexity Tracking below.
   content; AI output is proposal-only; every write is logged locally (what, where, when,
   source proposal).
 - [ ] **XII. Safe AI & git execution** *(N/A if no Copilot CLI or git)*: Copilot CLI is
-  non-interactive with a tool allowlist, timeout, and an isolated per-PR worktree; commands use
-  argument arrays; PR titles, comments, paths and rule text treated as untrusted; pushes only to
-  the PR head branch, never force, never to base; output schema-validated (SHOULD).
+  non-interactive with a tool allowlist, timeout, and a detached per-PR worktree created from the
+  repos-folder clone, never the user's own checkout; commands use argument arrays; PR titles,
+  comments, paths and rule text treated as untrusted; pushes only `HEAD:<branch>` to the PR head
+  branch, never force, never to base; quick checks only on user action; output schema-validated
+  (SHOULD).
 - [ ] **XIII. Local-first data & credentials**: tokens/credentials stay server-side, never in
-  the browser or repo; least-privilege GitHub scopes documented; team rules read from the repo;
-  personal rules/app state in local PostgreSQL (Docker Compose) via Drizzle with a documented
+  the browser, the database or the repo; GitHub API via a classic PAT limited to `repo` +
+  `read:org`, each scope's purpose documented; git and Copilot CLI use their own sign-ins and get
+  no token from the app; personal rules/app state in local PostgreSQL (`compose.yaml` run with Podman) via Drizzle with a documented
   schema, changed only through versioned migrations; `DATABASE_URL` from gitignored `.env`,
   `.env.example` committed with a placeholder.
 - [ ] **XIV. GitHub integration contracts** *(N/A if no GitHub access)*: all GitHub access
