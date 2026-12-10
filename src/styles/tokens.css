@@ -1,0 +1,180 @@
+/*
+ * Design tokens: the only place a colour, font family, size, space, radius, shadow or motion
+ * value is written (constitution III). Direction: Wayfind (Hallmark, signage: cool grey paper,
+ * blue-black ink, Chivo Mono throughout, square 2px borders, cobalt for what is live). Light is
+ * its `platform` colourway; dark is its `night` colourway, chosen by the OS setting only.
+ * Names and roles: specs/002-design-foundation/contracts/tokens.md. Locked in design.md.
+ */
+:root {
+  color-scheme: light dark;
+
+  /* Base colour */
+  --color-paper: oklch(95.5% 0.006 250);
+  --color-paper-2: oklch(91% 0.009 250);
+  --color-paper-3: oklch(99.5% 0.005 250);
+  --color-ink: oklch(16% 0.014 262);
+  --color-ink-2: oklch(29% 0.014 262);
+  --color-muted: oklch(47% 0.016 260);
+  --color-rule: oklch(80% 0.011 250);
+  --color-ink-rule: oklch(34% 0.014 262);
+  --color-accent: oklch(51% 0.22 264);
+  --color-accent-2: oklch(81% 0.16 82);
+  --color-accent-2-ink: oklch(16% 0.014 262);
+  --color-accent-ink: oklch(99.5% 0.003 250);
+  --color-focus: oklch(51% 0.22 264);
+
+  /* Roles: a mark colour and a tint for each. Meaning is also carried by an icon and a text label. */
+  --color-source-github: oklch(34% 0.03 262);
+  --color-source-github-bg: oklch(91% 0.01 250);
+  --color-source-ai: oklch(44% 0.17 305);
+  --color-source-ai-bg: oklch(94% 0.03 305);
+  --color-source-mine: oklch(46% 0.2 264);
+  --color-source-mine-bg: oklch(94% 0.03 264);
+  --color-diff-add: oklch(40% 0.12 150);
+  --color-diff-add-bg: oklch(93% 0.05 150);
+  --color-diff-remove: oklch(42% 0.17 27);
+  --color-diff-remove-bg: oklch(94% 0.04 27);
+  --color-diff-context: oklch(47% 0.016 260);
+  --color-diff-context-bg: oklch(97% 0.004 250);
+  --color-diff-highlight: oklch(30% 0.07 82);
+  --color-diff-highlight-bg: oklch(90% 0.12 85);
+  --color-ci-passing: oklch(40% 0.12 150);
+  --color-ci-passing-bg: oklch(93% 0.05 150);
+  --color-ci-failing: oklch(42% 0.17 27);
+  --color-ci-failing-bg: oklch(94% 0.04 27);
+  --color-ci-pending: oklch(40% 0.09 70);
+  --color-ci-pending-bg: oklch(92% 0.09 85);
+  --color-ci-none: oklch(47% 0.016 260);
+  --color-ci-none-bg: oklch(94% 0.006 250);
+  --color-review-approved: oklch(38% 0.11 160);
+  --color-review-approved-bg: oklch(93% 0.05 160);
+  --color-review-changes: oklch(42% 0.15 50);
+  --color-review-changes-bg: oklch(93% 0.05 55);
+  --color-review-pending: oklch(36% 0.04 262);
+  --color-review-pending-bg: oklch(93% 0.01 250);
+  --color-label-draft: oklch(47% 0.016 260);
+  --color-label-draft-bg: oklch(91% 0.009 250);
+  --color-label-new: oklch(46% 0.2 264);
+  --color-label-new-bg: oklch(94% 0.03 264);
+  --color-label-changed: oklch(40% 0.09 195);
+  --color-label-changed-bg: oklch(93% 0.04 195);
+  --color-destructive: oklch(42% 0.19 27);
+  --color-destructive-bg: oklch(94% 0.04 27);
+
+  /* Type: one family, set in mono throughout (the board's face). */
+  --font-body:
+    var(--font-face-body), ui-monospace, "SFMono-Regular", Menlo, Consolas,
+    monospace;
+  --font-display: var(--font-body);
+  --font-mono: var(--font-body);
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5625rem;
+  --text-2xl: 1.953rem;
+  --text-3xl: 2.441rem;
+  --leading-tight: 1.05;
+  --leading-normal: 1.55;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-strong: 800;
+  --tracking-display: -0.03em;
+
+  /* Space */
+  --space-unit: 0.25rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-7: 2rem;
+  --space-8: 2.5rem;
+  --space-9: 3rem;
+  --space-10: 4rem;
+  --space-11: 5rem;
+  --space-12: 6rem;
+  --container: 90rem;
+
+  /* Shape and depth: square, bordered; depth only under a surface that floats. */
+  --radius-card: 0;
+  --radius-control: 0;
+  --radius-pill: 999px;
+  --rule-hair: 1px;
+  --rule-bar: 2px;
+  --shadow-card: none;
+  --shadow-pop: 0 24px 40px -24px oklch(8% 0.01 260 / 0.6);
+
+  /* Motion: board-stiff colour changes, one eased curve for things that move. */
+  --duration-fast: 120ms;
+  --duration-base: 220ms;
+  --duration-slow: 420ms;
+  --ease-standard: steps(1, end);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-paper: oklch(15% 0.012 262);
+    --color-paper-2: oklch(19.5% 0.013 262);
+    --color-paper-3: oklch(24% 0.014 262);
+    --color-ink: oklch(96% 0.005 250);
+    --color-ink-2: oklch(85% 0.008 255);
+    --color-muted: oklch(71% 0.014 258);
+    --color-rule: oklch(31% 0.014 262);
+    --color-ink-rule: oklch(55% 0.014 262);
+    --color-accent: oklch(62% 0.2 264);
+    --color-accent-2: oklch(81% 0.16 82);
+    --color-accent-2-ink: oklch(16% 0.014 262);
+    --color-accent-ink: oklch(15% 0.012 262);
+    --color-focus: oklch(72% 0.17 264);
+
+    --color-source-github: oklch(82% 0.02 255);
+    --color-source-github-bg: oklch(26% 0.014 262);
+    --color-source-ai: oklch(80% 0.12 305);
+    --color-source-ai-bg: oklch(26% 0.06 305);
+    --color-source-mine: oklch(80% 0.12 264);
+    --color-source-mine-bg: oklch(26% 0.07 264);
+    --color-diff-add: oklch(82% 0.13 150);
+    --color-diff-add-bg: oklch(26% 0.06 150);
+    --color-diff-remove: oklch(80% 0.12 27);
+    --color-diff-remove-bg: oklch(26% 0.06 27);
+    --color-diff-context: oklch(71% 0.014 258);
+    --color-diff-context-bg: oklch(21% 0.012 262);
+    --color-diff-highlight: oklch(93% 0.08 85);
+    --color-diff-highlight-bg: oklch(33% 0.07 82);
+    --color-ci-passing: oklch(82% 0.13 150);
+    --color-ci-passing-bg: oklch(26% 0.06 150);
+    --color-ci-failing: oklch(80% 0.12 27);
+    --color-ci-failing-bg: oklch(26% 0.06 27);
+    --color-ci-pending: oklch(84% 0.12 85);
+    --color-ci-pending-bg: oklch(28% 0.06 80);
+    --color-ci-none: oklch(71% 0.014 258);
+    --color-ci-none-bg: oklch(23% 0.012 262);
+    --color-review-approved: oklch(82% 0.12 160);
+    --color-review-approved-bg: oklch(26% 0.05 160);
+    --color-review-changes: oklch(82% 0.12 55);
+    --color-review-changes-bg: oklch(27% 0.06 55);
+    --color-review-pending: oklch(82% 0.03 255);
+    --color-review-pending-bg: oklch(26% 0.014 262);
+    --color-label-draft: oklch(75% 0.014 258);
+    --color-label-draft-bg: oklch(26% 0.014 262);
+    --color-label-new: oklch(80% 0.12 264);
+    --color-label-new-bg: oklch(26% 0.07 264);
+    --color-label-changed: oklch(82% 0.1 195);
+    --color-label-changed-bg: oklch(26% 0.05 195);
+    --color-destructive: oklch(80% 0.13 27);
+    --color-destructive-bg: oklch(26% 0.06 27);
+
+    --shadow-pop: 0 24px 40px -24px oklch(2% 0.01 260 / 0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+  }
+}

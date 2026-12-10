@@ -1,0 +1,12 @@
+import type { ReactNode } from "react";
+
+export function Good({ children }: { children: ReactNode }) {
+  return (
+    <div
+      className="p-4 bg-paper text-ink border-rule rounded-card w-full"
+      style={{ color: "var(--color-ink)", width: "100%", margin: 0 }}
+    >
+      {children}
+    </div>
+  );
+}

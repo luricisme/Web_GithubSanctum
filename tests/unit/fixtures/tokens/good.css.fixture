@@ -1,0 +1,10 @@
+@media (min-width: 640px) {
+  .card {
+    color: var(--color-ink);
+    margin: 0;
+    width: 100%;
+    border: var(--rule-hair) solid var(--color-rule);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+  }
+}

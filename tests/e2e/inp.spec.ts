@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/hydrated";
 
 // Lighthouse CI's navigation mode has no INP (research section 8), so INP is measured here.
 const webVitalsPath = resolve(
@@ -29,7 +29,9 @@ test("INP stays under 200 ms for real keyboard and pointer input (FR-016)", asyn
 
   await page.getByRole("heading", { level: 1 }).click();
   await page.keyboard.press("Tab");
-  await page.getByRole("main").locator("p").click();
+  // Typing in the search box filters the list on every key (FR-026).
+  await page.getByRole("searchbox", { name: /Search/ }).click();
+  await page.keyboard.type("proration", { delay: 30 });
   await page.keyboard.press("End");
 
   await expect

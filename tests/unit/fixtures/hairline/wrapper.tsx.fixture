@@ -1,0 +1,7 @@
+import dynamic from "next/dynamic";
+
+const Figure = dynamic(() => import("./empty-inbox-figure"), { ssr: false });
+
+export function HairlineFigure() {
+  return <Figure />;
+}

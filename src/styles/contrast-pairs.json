@@ -1,0 +1,320 @@
+[
+  {
+    "fg": "--color-ink",
+    "bg": "--color-paper",
+    "min": 4.5,
+    "note": "body text"
+  },
+  {
+    "fg": "--color-ink",
+    "bg": "--color-paper-2",
+    "min": 4.5,
+    "note": "body text on raised paper"
+  },
+  {
+    "fg": "--color-ink",
+    "bg": "--color-paper-3",
+    "min": 4.5,
+    "note": "body text on the brightest paper"
+  },
+  {
+    "fg": "--color-ink-2",
+    "bg": "--color-paper",
+    "min": 4.5,
+    "note": "secondary text"
+  },
+  {
+    "fg": "--color-ink-2",
+    "bg": "--color-paper-2",
+    "min": 4.5,
+    "note": "secondary text on raised paper"
+  },
+  {
+    "fg": "--color-ink-2",
+    "bg": "--color-paper-3",
+    "min": 4.5,
+    "note": "secondary text on the brightest paper"
+  },
+  {
+    "fg": "--color-muted",
+    "bg": "--color-paper",
+    "min": 4.5,
+    "note": "muted text"
+  },
+  {
+    "fg": "--color-muted",
+    "bg": "--color-paper-2",
+    "min": 4.5,
+    "note": "muted text on raised paper"
+  },
+  {
+    "fg": "--color-muted",
+    "bg": "--color-paper-3",
+    "min": 4.5,
+    "note": "muted text on the brightest paper"
+  },
+  {
+    "fg": "--color-accent-ink",
+    "bg": "--color-accent",
+    "min": 4.5,
+    "note": "primary button text"
+  },
+  {
+    "fg": "--color-accent-2-ink",
+    "bg": "--color-accent-2",
+    "min": 4.5,
+    "note": "text on the amber fill"
+  },
+  {
+    "fg": "--color-accent",
+    "bg": "--color-paper",
+    "min": 4.5,
+    "note": "links and live marks on paper"
+  },
+  {
+    "fg": "--color-focus",
+    "bg": "--color-paper",
+    "min": 3,
+    "note": "focus ring"
+  },
+  {
+    "fg": "--color-focus",
+    "bg": "--color-paper-2",
+    "min": 3,
+    "note": "focus ring on raised paper"
+  },
+  {
+    "fg": "--color-focus",
+    "bg": "--color-paper-3",
+    "min": 3,
+    "note": "focus ring on the brightest paper"
+  },
+  {
+    "fg": "--color-ink-rule",
+    "bg": "--color-paper",
+    "min": 3,
+    "note": "control border (non-text)"
+  },
+
+  {
+    "fg": "--color-source-github",
+    "bg": "--color-source-github-bg",
+    "min": 4.5,
+    "note": "source badge text"
+  },
+  {
+    "fg": "--color-source-github",
+    "bg": "--color-paper",
+    "min": 3,
+    "note": "source mark on paper"
+  },
+  {
+    "fg": "--color-source-ai",
+    "bg": "--color-source-ai-bg",
+    "min": 4.5,
+    "note": "source badge text"
+  },
+  {
+    "fg": "--color-source-ai",
+    "bg": "--color-paper",
+    "min": 3,
+    "note": "source mark on paper"
+  },
+  {
+    "fg": "--color-source-mine",
+    "bg": "--color-source-mine-bg",
+    "min": 4.5,
+    "note": "source badge text"
+  },
+  {
+    "fg": "--color-source-mine",
+    "bg": "--color-paper",
+    "min": 3,
+    "note": "source mark on paper"
+  },
+
+  {
+    "fg": "--color-diff-add",
+    "bg": "--color-diff-add-bg",
+    "min": 4.5,
+    "note": "added line text"
+  },
+  {
+    "fg": "--color-diff-add",
+    "bg": "--color-paper",
+    "min": 3,
+    "note": "added mark on paper"
+  },
+  {
+    "fg": "--color-diff-remove",
+    "bg": "--color-diff-remove-bg",
+    "min": 4.5,
+    "note": "removed line text"
+  },
+  {
+    "fg": "--color-diff-remove",
+    "bg": "--color-paper",
+    "min": 3,
+    "note": "removed mark on paper"
+  },
+  {
+    "fg": "--color-diff-context",
+    "bg": "--color-diff-context-bg",
+    "min": 4.5,
+    "note": "context line text"
+  },
+  {
+    "fg": "--color-diff-context",
+    "bg": "--color-paper",
+    "min": 3,
+    "note": "context mark on paper"
+  },
+  {
+    "fg": "--color-diff-highlight",
+    "bg": "--color-diff-highlight-bg",
+    "min": 4.5,
+    "note": "highlighted text"
+  },
+  {
+    "fg": "--color-diff-highlight",
+    "bg": "--color-paper",
+    "min": 3,
+    "note": "highlight mark on paper"
+  },
+
+  {
+    "fg": "--color-ci-passing",
+    "bg": "--color-ci-passing-bg",
+    "min": 4.5,
+    "note": "CI badge text"
+  },
+  {
+    "fg": "--color-ci-passing",
+    "bg": "--color-paper",
+    "min": 3,
+    "note": "CI mark on paper"
+  },
+  {
+    "fg": "--color-ci-failing",
+    "bg": "--color-ci-failing-bg",
+    "min": 4.5,
+    "note": "CI badge text"
+  },
+  {
+    "fg": "--color-ci-failing",
+    "bg": "--color-paper",
+    "min": 3,
+    "note": "CI mark on paper"
+  },
+  {
+    "fg": "--color-ci-pending",
+    "bg": "--color-ci-pending-bg",
+    "min": 4.5,
+    "note": "CI badge text"
+  },
+  {
+    "fg": "--color-ci-pending",
+    "bg": "--color-paper",
+    "min": 3,
+    "note": "CI mark on paper"
+  },
+  {
+    "fg": "--color-ci-none",
+    "bg": "--color-ci-none-bg",
+    "min": 4.5,
+    "note": "CI badge text"
+  },
+  {
+    "fg": "--color-ci-none",
+    "bg": "--color-paper",
+    "min": 3,
+    "note": "CI mark on paper"
+  },
+
+  {
+    "fg": "--color-review-approved",
+    "bg": "--color-review-approved-bg",
+    "min": 4.5,
+    "note": "review badge text"
+  },
+  {
+    "fg": "--color-review-approved",
+    "bg": "--color-paper",
+    "min": 3,
+    "note": "review mark on paper"
+  },
+  {
+    "fg": "--color-review-changes",
+    "bg": "--color-review-changes-bg",
+    "min": 4.5,
+    "note": "review badge text"
+  },
+  {
+    "fg": "--color-review-changes",
+    "bg": "--color-paper",
+    "min": 3,
+    "note": "review mark on paper"
+  },
+  {
+    "fg": "--color-review-pending",
+    "bg": "--color-review-pending-bg",
+    "min": 4.5,
+    "note": "review badge text"
+  },
+  {
+    "fg": "--color-review-pending",
+    "bg": "--color-paper",
+    "min": 3,
+    "note": "review mark on paper"
+  },
+
+  {
+    "fg": "--color-label-draft",
+    "bg": "--color-label-draft-bg",
+    "min": 4.5,
+    "note": "label text"
+  },
+  {
+    "fg": "--color-label-draft",
+    "bg": "--color-paper",
+    "min": 3,
+    "note": "label mark on paper"
+  },
+  {
+    "fg": "--color-label-new",
+    "bg": "--color-label-new-bg",
+    "min": 4.5,
+    "note": "label text"
+  },
+  {
+    "fg": "--color-label-new",
+    "bg": "--color-paper",
+    "min": 3,
+    "note": "label mark on paper"
+  },
+  {
+    "fg": "--color-label-changed",
+    "bg": "--color-label-changed-bg",
+    "min": 4.5,
+    "note": "label text"
+  },
+  {
+    "fg": "--color-label-changed",
+    "bg": "--color-paper",
+    "min": 3,
+    "note": "label mark on paper"
+  },
+
+  {
+    "fg": "--color-destructive",
+    "bg": "--color-destructive-bg",
+    "min": 4.5,
+    "note": "destructive text"
+  },
+  {
+    "fg": "--color-destructive",
+    "bg": "--color-paper",
+    "min": 3,
+    "note": "destructive mark on paper"
+  }
+]
