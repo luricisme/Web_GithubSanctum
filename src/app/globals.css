@@ -1,10 +1,282 @@
-/* Hallmark · built: the project · Feature 001 scaffold: one neutral placeholder page, unstyled until the Design foundation feature creates tokens.css */
-/* Hallmark · pre-emit critique: P3 H4 E4 S3 R5 V3 · weakest: S, the placeholder is neutral by spec; specificity, type and colour arrive with Design foundation */
-/* Hallmark · waive 72 · at 375px the placeholder text meets the screen edge, no gutter · a gutter needs spacing tokens, which the Design foundation feature creates; this placeholder carries no spacing values */
-/* Hallmark · dismissed 77 · the spec asks for exactly one neutral placeholder page with no sections until Design foundation */
+/* Hallmark · shape: Workbench (app screen) · genre: modern-minimal · theme: Wayfind (deal 2/3, seed local-first-desktop-style-web-workbench-118c·caa94ce4·2026-12-10·r0) · job: review pull requests · draw: manual
+ * hero: none (app screen) · nav: none · footer: none · imagery: none · signature: the PR row set like a departure-board line · wayfind: platform (light) and night (dark)
+ * axes: light/mono/cool · posture: committed · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: P, the screen is a sample-data mock until Feature 003 connects real pull requests */
+/* Hallmark · dismissed F18 · data-slot="badge" is shadcn's component marker on a status pill, not a picture slot; the pill is meant to be 24px high and as wide as its text */
 @import "tailwindcss";
+@import "shadcn/tailwind.css";
+@import "../styles/tokens.css";
 
-html,
-body {
-  overflow-x: clip;
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+/* Border widths from the rule tokens: 1px dividers (hair) and 2px surface borders (bar). They are
+   named bw-* on purpose: a name starting with border- is read by the class merger as a colour and
+   dropped next to a real colour class. */
+@utility bw-hair {
+  border-width: var(--rule-hair);
+}
+@utility bw-bar {
+  border-width: var(--rule-bar);
+}
+@utility bw-t-hair {
+  border-top-width: var(--rule-hair);
+}
+@utility bw-b-hair {
+  border-bottom-width: var(--rule-hair);
+}
+@utility bw-t-bar {
+  border-top-width: var(--rule-bar);
+}
+@utility bw-b-bar {
+  border-bottom-width: var(--rule-bar);
+}
+@utility bw-l-bar {
+  border-left-width: var(--rule-bar);
+}
+@utility bw-r-bar {
+  border-right-width: var(--rule-bar);
+}
+@utility bw-l-hair {
+  border-left-width: var(--rule-hair);
+}
+
+/* Tokens as Tailwind utilities. Values are var() references only; src/styles/tokens.css is the
+   one place they are written (contracts/tokens.md). The default Tailwind palette is removed so
+   no utility can bypass the tokens. */
+@theme inline {
+  --color-*: initial;
+  --color-paper: var(--color-paper);
+  --color-paper-2: var(--color-paper-2);
+  --color-paper-3: var(--color-paper-3);
+  --color-ink: var(--color-ink);
+  --color-ink-2: var(--color-ink-2);
+  --color-muted: var(--color-muted);
+  --color-rule: var(--color-rule);
+  --color-ink-rule: var(--color-ink-rule);
+  --color-accent: var(--color-accent);
+  --color-accent-ink: var(--color-accent-ink);
+  --color-accent-2: var(--color-accent-2);
+  --color-accent-2-ink: var(--color-accent-2-ink);
+  --color-focus: var(--color-focus);
+
+  --color-source-github: var(--color-source-github);
+  --color-source-github-bg: var(--color-source-github-bg);
+  --color-source-ai: var(--color-source-ai);
+  --color-source-ai-bg: var(--color-source-ai-bg);
+  --color-source-mine: var(--color-source-mine);
+  --color-source-mine-bg: var(--color-source-mine-bg);
+  --color-diff-add: var(--color-diff-add);
+  --color-diff-add-bg: var(--color-diff-add-bg);
+  --color-diff-remove: var(--color-diff-remove);
+  --color-diff-remove-bg: var(--color-diff-remove-bg);
+  --color-diff-context: var(--color-diff-context);
+  --color-diff-context-bg: var(--color-diff-context-bg);
+  --color-diff-highlight: var(--color-diff-highlight);
+  --color-diff-highlight-bg: var(--color-diff-highlight-bg);
+  --color-ci-passing: var(--color-ci-passing);
+  --color-ci-passing-bg: var(--color-ci-passing-bg);
+  --color-ci-failing: var(--color-ci-failing);
+  --color-ci-failing-bg: var(--color-ci-failing-bg);
+  --color-ci-pending: var(--color-ci-pending);
+  --color-ci-pending-bg: var(--color-ci-pending-bg);
+  --color-ci-none: var(--color-ci-none);
+  --color-ci-none-bg: var(--color-ci-none-bg);
+  --color-review-approved: var(--color-review-approved);
+  --color-review-approved-bg: var(--color-review-approved-bg);
+  --color-review-changes: var(--color-review-changes);
+  --color-review-changes-bg: var(--color-review-changes-bg);
+  --color-review-pending: var(--color-review-pending);
+  --color-review-pending-bg: var(--color-review-pending-bg);
+  --color-label-draft: var(--color-label-draft);
+  --color-label-draft-bg: var(--color-label-draft-bg);
+  --color-label-new: var(--color-label-new);
+  --color-label-new-bg: var(--color-label-new-bg);
+  --color-label-changed: var(--color-label-changed);
+  --color-label-changed-bg: var(--color-label-changed-bg);
+  --color-destructive: var(--color-destructive);
+  --color-destructive-bg: var(--color-destructive-bg);
+
+  /* shadcn's own names, kept so generated components resolve to tokens. Its "accent" and "muted"
+     backgrounds are not mapped: here accent is the cobalt and muted is the text colour. */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-display);
+  --font-mono: var(--font-mono);
+
+  --text-xs: var(--text-xs);
+  --text-sm: var(--text-sm);
+  --text-base: var(--text-base);
+  --text-lg: var(--text-lg);
+  --text-xl: var(--text-xl);
+  --text-2xl: var(--text-2xl);
+  --text-3xl: var(--text-3xl);
+  --leading-tight: var(--leading-tight);
+  --leading-normal: var(--leading-normal);
+  --font-weight-normal: var(--weight-regular);
+  --font-weight-medium: var(--weight-medium);
+  --font-weight-semibold: var(--weight-strong);
+  --font-weight-bold: var(--weight-strong);
+
+  --spacing: var(--space-unit);
+
+  --radius-card: var(--radius-card);
+  --radius-control: var(--radius-control);
+  --radius-pill: var(--radius-pill);
+  --radius-sm: var(--radius-control);
+  --radius-md: var(--radius-control);
+  --radius-lg: var(--radius-control);
+  --radius-xl: var(--radius-control);
+  --radius-2xl: var(--radius-control);
+  --radius-3xl: var(--radius-control);
+  --radius-4xl: var(--radius-control);
+
+  --shadow-card: var(--shadow-card);
+  --shadow-pop: var(--shadow-pop);
+  --ease-standard: var(--ease-standard);
+  --ease-out: var(--ease-out);
+}
+
+/* shadcn variable block: every value is a token reference (contracts/tokens.md, Mappings). */
+:root {
+  --background: var(--color-paper);
+  --foreground: var(--color-ink);
+  --card: var(--color-paper-2);
+  --card-foreground: var(--color-ink);
+  --popover: var(--color-paper-3);
+  --popover-foreground: var(--color-ink);
+  --primary: var(--color-accent);
+  --primary-foreground: var(--color-accent-ink);
+  --secondary: var(--color-paper-2);
+  --secondary-foreground: var(--color-ink);
+  --muted-foreground: var(--color-muted);
+  --accent-foreground: var(--color-ink);
+  --destructive: var(--color-destructive);
+  --border: var(--color-rule);
+  --input: var(--color-ink-rule);
+  --ring: var(--color-focus);
+  --radius: var(--radius-control);
+}
+
+@layer base {
+  /* Colours for the Hairline engine come from tokens, in both themes (contracts/hairline-figure.md). */
+  [data-hairline] {
+    --hairline-plate: var(--color-paper);
+    --hairline-hi: var(--color-accent);
+    --hairline-edge: var(--color-ink);
+    --hairline-mid: var(--color-muted);
+    --hairline-lo: var(--color-rule);
+    --hairline-stroke: var(--rule-hair);
+  }
+
+  * {
+    border-color: var(--color-rule);
+  }
+
+  html,
+  body {
+    overflow-x: clip;
+  }
+
+  html {
+    scrollbar-color: var(--color-muted) var(--color-paper);
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: var(--text-base);
+    line-height: var(--leading-normal);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    caret-color: var(--color-accent);
+  }
+
+  ::selection {
+    background: var(--color-accent-2);
+    color: var(--color-accent-2-ink);
+  }
+
+  :focus-visible {
+    outline: var(--rule-bar) solid var(--color-focus);
+    outline-offset: var(--space-1);
+  }
+
+  h1,
+  h2,
+  h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: var(--weight-strong);
+    font-synthesis: none;
+    letter-spacing: var(--tracking-display);
+    line-height: var(--leading-tight);
+    overflow-wrap: break-word;
+    min-width: 0;
+    text-wrap: balance;
+  }
+
+  a {
+    text-decoration-thickness: var(--rule-hair);
+    text-underline-offset: var(--space-1);
+  }
+
+  /* Escape hides the row tooltips until the pointer or focus moves. */
+  [data-tip-off] [data-tooltip] {
+    display: none !important;
+  }
+
+  /* Pressed: a one-hairline nudge down, on top of the hover colour (transform only). */
+  button:active:not(:disabled),
+  [role="tab"]:active,
+  [role="switch"]:active {
+    translate: 0 var(--rule-hair);
+  }
+
+  p {
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+  /* The Hairline engine times its own stroke fades; under reduced motion they end at once. */
+  @media (prefers-reduced-motion: reduce) {
+    [data-hairline] * {
+      transition: none !important;
+    }
+  }
+
+  /* Forced colours drop fills, so state is carried by borders, outlines and text: the selected
+     tab is underlined, and loading blocks get an outline. */
+  @media (forced-colors: active) {
+    [role="tab"][aria-selected="true"] {
+      text-decoration: underline;
+      text-decoration-thickness: var(--rule-bar);
+      text-underline-offset: var(--space-1);
+    }
+    [data-slot="skeleton"] {
+      border: var(--rule-hair) solid currentColor;
+    }
+  }
+
+  img,
+  svg,
+  video {
+    max-width: 100%;
+  }
 }

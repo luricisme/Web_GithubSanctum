@@ -41,6 +41,8 @@ const eslintConfig = defineConfig([
     ".lighthouseci/**",
     ".claude/**",
     ".specify/**",
+    // Vendored Hairline engine, unchanged (MIT).
+    "src/components/illustrations/hairline-kernel.js",
   ]),
 ]);
 

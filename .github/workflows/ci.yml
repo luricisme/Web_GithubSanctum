@@ -26,6 +26,8 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run lockfile:check
+      - name: Design checks
+        run: npm run check:tokens && npm run check:contrast && npm run check:hairline
 
   unit:
     runs-on: ubuntu-latest

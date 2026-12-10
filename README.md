@@ -61,22 +61,25 @@ migration: edit the schema, then `npx drizzle-kit generate`, and commit the SQL 
 Every check is one npm script. CI runs the same scripts, so a local result matches the pull
 request result. Exit code 0 is a pass.
 
-| Script                       | What it checks                                                                   | Fails when                                                              |
-| ---------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `npm run typecheck`          | strict TypeScript                                                                | any type error (file, line, message)                                    |
-| `npm run lint`               | ESLint, including "pages never import `src/server`"                              | any lint error (file, line, rule)                                       |
-| `npm run format:check`       | Prettier                                                                         | any unformatted file (run `npx prettier --write .`)                     |
-| `npm run lockfile:check`     | npm is the only package manager                                                  | a lockfile other than `package-lock.json` is tracked                    |
-| `npm run test:unit`          | Vitest unit tests, GitHub contract tests, tooling guards                         | a failing test, or any request not served by a recorded fixture         |
-| `npm run test:integration`   | Vitest against the database (start it first)                                     | a failing test; a stopped database gives one message with the fix       |
-| `npm run test:e2e`           | Playwright on the production build: pages, accessibility (axe, WCAG 2.2 AA), INP | a failing test, an axe violation (rule and node), INP of 200 ms or more |
-| `npm run test:visual`        | screenshots at 375, 768 and 1280 px                                              | any pixel difference; diff images land in `test-results/`               |
-| `npm run test:visual:podman` | the same, inside the pinned Playwright image (use this locally)                  | any pixel difference                                                    |
-| `npm run test:visual:update` | regenerates the baselines in the pinned image                                    | not a check                                                             |
-| `npm run perf`               | Lighthouse CI, 3 runs, median (run `npm run build` first)                        | LCP of 2.5 s or more, CLS of 0.1 or more, TBT over 200 ms               |
-| `npm run sloplint`           | Hallmark sloplint gate, rendered (run `npm run build` first)                     | any FAIL, any unwaived REFLEX, or the render tier did not run           |
-| `npm run db:check`           | database connectivity                                                            | unreachable, with the command that fixes it                             |
-| `npm run verify`             | typecheck, lint, format, unit, build, e2e, perf, sloplint in order               | the first failing step                                                  |
+| Script                       | What it checks                                                                    | Fails when                                                              |
+| ---------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `npm run typecheck`          | strict TypeScript                                                                 | any type error (file, line, message)                                    |
+| `npm run lint`               | ESLint, including "pages never import `src/server`"                               | any lint error (file, line, rule)                                       |
+| `npm run format:check`       | Prettier                                                                          | any unformatted file (run `npx prettier --write .`)                     |
+| `npm run lockfile:check`     | npm is the only package manager                                                   | a lockfile other than `package-lock.json` is tracked                    |
+| `npm run check:tokens`       | no raw colour, font, size or spacing value outside `src/styles/tokens.css`        | a literal value (file:line and the value)                               |
+| `npm run check:contrast`     | WCAG AA contrast of every pair in `src/styles/contrast-pairs.json`, light + dark  | a pair below its minimum, or a missing token (theme, tokens, ratio)     |
+| `npm run check:hairline`     | the Hairline figure is reached only through `HairlineFigure.tsx`                  | another file imports the figure or engine, or the wrapper               |
+| `npm run test:unit`          | Vitest unit tests, GitHub contract tests, tooling guards                          | a failing test, or any request not served by a recorded fixture         |
+| `npm run test:integration`   | Vitest against the database (start it first)                                      | a failing test; a stopped database gives one message with the fix       |
+| `npm run test:e2e`           | Playwright on the production build: pages, accessibility (axe, WCAG 2.2 AA), INP  | a failing test, an axe violation (rule and node), INP of 200 ms or more |
+| `npm run test:visual`        | screenshots at 375, 768 and 1280 px                                               | any pixel difference; diff images land in `test-results/`               |
+| `npm run test:visual:podman` | the same, inside the pinned Playwright image (use this locally)                   | any pixel difference                                                    |
+| `npm run test:visual:update` | regenerates the baselines in the pinned image                                     | not a check                                                             |
+| `npm run perf`               | Lighthouse CI, 3 runs, median (run `npm run build` first)                         | LCP of 2.5 s or more, CLS of 0.1 or more, TBT over 200 ms               |
+| `npm run sloplint`           | Hallmark sloplint gate on `/` and the six state addresses, rendered (build first) | any FAIL, any unwaived REFLEX, or the render tier did not run           |
+| `npm run db:check`           | database connectivity                                                             | unreachable, with the command that fixes it                             |
+| `npm run verify`             | typecheck, lint, format, design checks, unit, build, e2e, perf, sloplint in order | the first failing step                                                  |
 
 `verify` needs neither the database nor Podman. Run `test:integration` and `test:visual:podman`
 separately.
@@ -84,9 +87,29 @@ separately.
 `perf` uses the Chrome that Lighthouse finds (set `CHROME_PATH` to choose one). `sloplint` uses
 `CHROME_PATH`, or the Playwright Chromium.
 
+## Inbox states
+
+The home page is a mock inbox on bundled sample data. Each state has its own address, so it can be
+reviewed and screenshotted:
+
+| Address                     | State                                 |
+| --------------------------- | ------------------------------------- |
+| `/`                         | the populated inbox                   |
+| `/?state=loading`           | loading (skeleton rows)               |
+| `/?state=empty-none`        | empty: nothing open (Hairline figure) |
+| `/?state=empty-hidden`      | empty: no repositories selected       |
+| `/?state=empty-unconnected` | empty: not connected to GitHub        |
+| `/?state=empty-no-match`    | empty: filters match nothing          |
+| `/?state=failed`            | fetch failed (no figure)              |
+
+An unknown or repeated value shows the populated inbox. The design system is `design.md` and
+`src/styles/tokens.css`; they change only through a dedicated spec.
+
 ## Visual baselines
 
-The baselines in `tests/e2e/visual.spec.ts-snapshots/` are generated in the same Playwright image
+The baselines in `tests/e2e/visual.spec.ts-snapshots/` cover the default inbox in light and dark
+and each state in light, at 375, 768 and 1280 px (24 images). They are generated in the same
+Playwright image
 CI uses, so they match pixel for pixel. Screenshots taken directly on Windows or macOS will not
 match. To compare locally, use `npm run test:visual:podman`.
 

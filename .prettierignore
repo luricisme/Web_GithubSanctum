@@ -6,6 +6,9 @@ package-lock.json
 playwright-report/
 test-results/
 .lighthouseci/
+# Vendored Hairline engine, kept byte-identical to the skill's kernel.js
+src/components/illustrations/hairline-kernel.js
+tests/unit/fixtures/
 # Spec Kit and agent docs are written by their own tools, not formatted code.
 .claude/
 specs/

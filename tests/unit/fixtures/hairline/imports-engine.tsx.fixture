@@ -1,0 +1,4 @@
+import { createFigure } from "@/components/illustrations/empty-inbox-figure";
+import { kernel } from "@/components/illustrations/kernel";
+
+export const Bad = () => <div ref={(el) => createFigure(el, kernel)} />;

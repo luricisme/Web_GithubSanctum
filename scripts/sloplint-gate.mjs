@@ -5,6 +5,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
+import { PAGES } from "./inbox-pages.mjs";
 
 const require = createRequire(import.meta.url);
 
@@ -43,7 +44,7 @@ const chrome =
   process.env.CHROME_PATH ||
   require("playwright-core").chromium.executablePath();
 const port = await freePort();
-const url = `http://127.0.0.1:${port}/`;
+const origin = `http://127.0.0.1:${port}`;
 const nextBin = require.resolve("next/dist/bin/next");
 const server = spawn(
   process.execPath,
@@ -53,45 +54,51 @@ const server = spawn(
   },
 );
 
+// One production server; each inbox view is rendered in turn and any view that fails fails the gate.
 let problems = [];
 try {
-  await waitFor(url, 60_000);
-  const run = spawnSync(
-    process.execPath,
-    [
-      ".claude/skills/hallmark/scripts/sloplint.mjs",
-      "src/app",
-      "--url",
-      url,
-      "--render",
-      "--json",
-    ],
-    {
-      env: { ...process.env, CHROME_PATH: chrome },
-      encoding: "utf8",
-      maxBuffer: 64 * 1024 * 1024,
-    },
-  );
-  let report;
-  try {
-    report = JSON.parse(run.stdout);
-  } catch {
-    throw new Error(
-      `sloplint printed no JSON report.\n${run.stdout}\n${run.stderr}`,
+  await waitFor(`${origin}/`, 60_000);
+  for (const page of PAGES) {
+    const run = spawnSync(
+      process.execPath,
+      [
+        ".claude/skills/hallmark/scripts/sloplint.mjs",
+        "src/app",
+        "--url",
+        `${origin}${page}`,
+        "--render",
+        // An app screen, not a landing page: no hero or section-count judgements.
+        "--scope",
+        "app",
+        "--json",
+      ],
+      {
+        env: { ...process.env, CHROME_PATH: chrome },
+        encoding: "utf8",
+        maxBuffer: 64 * 1024 * 1024,
+      },
     );
-  }
-  for (const f of report.findings) {
+    let report;
+    try {
+      report = JSON.parse(run.stdout);
+    } catch {
+      throw new Error(
+        `sloplint printed no JSON report for ${page}.\n${run.stdout}\n${run.stderr}`,
+      );
+    }
+    for (const f of report.findings) {
+      console.log(
+        `${page} ${f.grade} ${f.gate} ${f.file}:${f.line} ${f.evidence}${f.fix ? ` | fix: ${f.fix}` : ""}`,
+      );
+    }
+    const s = report.summary;
     console.log(
-      `${f.grade} ${f.gate} ${f.file}:${f.line} ${f.evidence}${f.fix ? ` | fix: ${f.fix}` : ""}`,
+      `sloplint ${page}: ${s.fails} FAIL, ${s.reflex} REFLEX, ${s.warns} WARN, ${s.waived} WAIVED; render ${s.render}`,
     );
+    if (s.render !== "ran") problems.push(`${page}: render tier ${s.render}`);
+    if (s.fails > 0) problems.push(`${page}: ${s.fails} FAIL`);
+    if (s.reflex > 0) problems.push(`${page}: ${s.reflex} unwaived REFLEX`);
   }
-  const s = report.summary;
-  console.log(
-    `sloplint: ${s.fails} FAIL, ${s.reflex} REFLEX, ${s.warns} WARN, ${s.waived} WAIVED; render ${s.render}`,
-  );
-  if (s.render !== "ran") problems.push(`render tier ${s.render}`);
-  if (s.fails > 0) problems.push(`${s.fails} FAIL`);
-  if (s.reflex > 0) problems.push(`${s.reflex} unwaived REFLEX`);
 } catch (error) {
   problems.push(error instanceof Error ? error.message : String(error));
 } finally {

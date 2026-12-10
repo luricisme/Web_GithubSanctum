@@ -1,14 +1,66 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "./helpers/hydrated";
+import { SCHEMES, VIEWS } from "./helpers/views";
 
-test("home page has no WCAG 2.2 AA violations (FR-014)", async ({ page }) => {
-  await page.goto("/");
-  const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .analyze();
-  // One line per offending node: rule id, selector and what to fix (FR-021).
-  const violations = results.violations.flatMap((v) =>
+const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+// One line per offending node: rule id, selector and what to fix (FR-021).
+async function violations(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  return results.violations.flatMap((v) =>
     v.nodes.map((n) => `${v.id}: ${n.target.join(" ")} (${v.help})`),
   );
-  expect(violations).toEqual([]);
+}
+
+// The figure loads after the page; test the drawing, not the empty box.
+async function settled(page: Page, figures: number) {
+  if (figures > 0) {
+    await expect(page.locator("[data-hairline-figure]")).toHaveAttribute(
+      "data-state",
+      "ready",
+    );
+  }
+}
+
+for (const colorScheme of SCHEMES) {
+  test.describe(`${colorScheme} theme`, () => {
+    test.use({ colorScheme });
+
+    for (const view of VIEWS) {
+      test(`${view.path} has no WCAG 2.2 AA violations (FR-022)`, async ({
+        page,
+      }) => {
+        await page.goto(view.path);
+        await settled(page, view.figures);
+        expect(await violations(page)).toEqual([]);
+      });
+    }
+  });
+}
+
+test.describe("forced colors", () => {
+  test.use({ forcedColors: "active" });
+
+  test("state badges keep their text and a visible border (SC-006)", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const badge = page
+      .getByRole("listitem")
+      .first()
+      .locator('[data-slot="badge"]')
+      .first();
+    await expect(badge).toBeVisible();
+    for (const text of ["Failing", "Changes requested"]) {
+      await expect(page.getByText(new RegExp(text)).first()).toBeVisible();
+    }
+    const border = await badge.evaluate(
+      (el) => getComputedStyle(el).borderTopWidth,
+    );
+    expect(parseFloat(border)).toBeGreaterThan(0);
+    const selected = await page
+      .getByRole("tab", { name: "My PRs" })
+      .evaluate((el) => getComputedStyle(el).textDecorationLine);
+    expect(selected).toContain("underline");
+  });
 });

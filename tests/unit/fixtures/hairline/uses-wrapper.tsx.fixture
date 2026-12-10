@@ -1,0 +1,3 @@
+import { HairlineFigure } from "@/components/illustrations/HairlineFigure";
+
+export const State = () => <HairlineFigure label="Nothing open" />;
