@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { InboxScreen } from "@/components/sections/inbox/InboxScreen";
 import { parseNotice, parseState } from "@/lib/inbox/state";
 import { loadInboxView } from "@/server/inbox/view";
@@ -11,6 +12,8 @@ export const instant = false;
 // (contracts/inbox-states.md). Awaiting searchParams first makes everything after it request-time,
 // so the clock and the database are only read when a request arrives.
 export default async function Home({ searchParams }: PageProps<"/">) {
+  // searchParams alone does not make the dev prerender wait for a request; connection() does.
+  await connection();
   const { state, notice } = await searchParams;
   const view = await loadInboxView(parseState(state), parseNotice(notice));
   return (
