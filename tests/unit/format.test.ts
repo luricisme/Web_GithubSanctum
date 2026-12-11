@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { formatCount, formatExact, formatRelative } from "@/lib/inbox/format";
+import {
+  formatCount,
+  formatExactDate,
+  formatRelative,
+  minutesBetween,
+} from "@/lib/inbox/format";
 import { SAMPLE_NOW } from "@/lib/inbox/sample-data";
 
 describe("formatCount", () => {
@@ -22,11 +27,20 @@ describe("formatRelative", () => {
   });
 });
 
-describe("formatExact", () => {
+describe("formatExactDate", () => {
   it("gives the exact UTC time for hover, focus and assistive technology", () => {
-    const expected = new Date(Date.parse(SAMPLE_NOW) - 90 * 60_000);
-    expect(formatExact(90)).toContain(String(expected.getUTCFullYear()));
-    expect(formatExact(90)).toMatch(/UTC$/);
-    expect(formatExact(0)).not.toBe(formatExact(90));
+    const at = (offset: number) =>
+      new Date(Date.parse(SAMPLE_NOW) - offset * 60_000);
+    expect(formatExactDate(at(90))).toContain(String(at(90).getUTCFullYear()));
+    expect(formatExactDate(at(90))).toMatch(/UTC$/);
+    expect(formatExactDate(at(0))).not.toBe(formatExactDate(at(90)));
+  });
+});
+
+describe("minutesBetween", () => {
+  it("counts whole minutes and never goes negative", () => {
+    const a = new Date("2026-12-10T01:00:00Z");
+    expect(minutesBetween(a, new Date("2026-12-10T01:05:59Z"))).toBe(5);
+    expect(minutesBetween(a, new Date("2026-12-10T00:00:00Z"))).toBe(0);
   });
 });

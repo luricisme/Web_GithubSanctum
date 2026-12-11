@@ -13,7 +13,7 @@ const STOPS: ((page: Page) => Locator)[] = [
   (page) =>
     page.getByRole("list", { name: "Pull requests" }).getByRole("link").first(),
   (page) => page.getByRole("button", { name: /^Open in app/ }).first(),
-  (page) => page.getByRole("button", { name: /^Open on GitHub/ }).first(),
+  (page) => page.getByRole("link", { name: /^Open on GitHub/ }).first(),
 ];
 
 test("Tab reaches every control in reading order, each with a visible outline (FR-022)", async ({
@@ -55,7 +55,7 @@ test("a truncated title shows its full value in the tooltip on keyboard focus, a
 }) => {
   await page.goto("/");
   const link = page.getByRole("link", {
-    name: /Replace the legacy synchronous notification dispatcher/,
+    name: /^Replace the legacy synchronous notification dispatcher/,
   });
   const tooltip = page
     .locator("[data-tooltip]")
@@ -74,7 +74,7 @@ test("a truncated title shows its full value in the tooltip on hover", async ({
 }) => {
   await page.goto("/");
   const link = page.getByRole("link", {
-    name: /Replace the legacy synchronous notification dispatcher/,
+    name: /^Replace the legacy synchronous notification dispatcher/,
   });
   await link.scrollIntoViewIfNeeded();
   await link.hover();

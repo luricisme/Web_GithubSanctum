@@ -4,21 +4,10 @@
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
-import { createServer } from "node:net";
 import { PAGES } from "./inbox-pages.mjs";
+import { SETUP_PAGES } from "./setup-pages.mjs";
 
 const require = createRequire(import.meta.url);
-
-function freePort() {
-  return new Promise((resolve, reject) => {
-    const probe = createServer();
-    probe.on("error", reject);
-    probe.listen(0, "127.0.0.1", () => {
-      const { port } = probe.address();
-      probe.close(() => resolve(port));
-    });
-  });
-}
 
 async function waitFor(url, timeoutMs) {
   const deadline = Date.now() + timeoutMs;
@@ -43,22 +32,30 @@ if (!existsSync(".next/BUILD_ID")) {
 const chrome =
   process.env.CHROME_PATH ||
   require("playwright-core").chromium.executablePath();
-const port = await freePort();
-const origin = `http://127.0.0.1:${port}`;
-const nextBin = require.resolve("next/dist/bin/next");
-const server = spawn(
-  process.execPath,
-  [nextBin, "start", "-p", String(port), "-H", "127.0.0.1"],
-  {
-    stdio: "ignore",
-  },
-);
+// The app runs through the fixture stack (a local fixture GitHub server and a database of its own),
+// which serves on port 3000 and needs no token (specs/003, contracts/ci-checks.md).
+const origin = "http://127.0.0.1:3000";
+const tsxCli = require.resolve("tsx/cli");
+const server = spawn(process.execPath, [tsxCli, "scripts/fixture-stack.ts"], {
+  stdio: "ignore",
+});
+
+// Stops the stack and the app it started (killing only the parent would leave `next start` behind).
+function stopServer() {
+  if (process.platform === "win32") {
+    spawnSync("taskkill", ["/pid", String(server.pid), "/T", "/F"], {
+      stdio: "ignore",
+    });
+  } else {
+    server.kill();
+  }
+}
 
 // One production server; each inbox view is rendered in turn and any view that fails fails the gate.
 let problems = [];
 try {
   await waitFor(`${origin}/`, 60_000);
-  for (const page of PAGES) {
+  for (const page of [...PAGES, ...SETUP_PAGES]) {
     const run = spawnSync(
       process.execPath,
       [
@@ -102,7 +99,7 @@ try {
 } catch (error) {
   problems.push(error instanceof Error ? error.message : String(error));
 } finally {
-  server.kill();
+  stopServer();
 }
 
 if (problems.length) {

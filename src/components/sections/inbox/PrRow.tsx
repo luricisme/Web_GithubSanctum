@@ -2,16 +2,11 @@
 
 import { ExternalLinkIcon, MonitorIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  formatCount,
-  formatExact,
-  formatRelative,
-  isoAt,
-} from "@/lib/inbox/format";
-import type { SamplePr } from "@/lib/inbox/schema";
+import { formatCount } from "@/lib/inbox/format";
+import type { InboxRow } from "@/lib/inbox/schema";
 import { CiBadge, LabelBadge, ReviewBadge } from "./StatusBadges";
 
-type Props = { pr: SamplePr; notify: (what: string) => void };
+type Props = { pr: InboxRow; notify: (what: string) => void };
 
 const plural = (n: number, one: string, many: string) =>
   `${formatCount(n)} ${n === 1 ? one : many}`;
@@ -19,20 +14,19 @@ const plural = (n: number, one: string, many: string) =>
 // One row: a primary link, the repository, number and branch, status badges, and the fields
 // that belong to the tab. Long values truncate with an ellipsis; the full value stays in the DOM
 // and in the tooltip (FR-021). The row reflows rather than hiding fields (FR-023, research R12).
+// Everything that comes from GitHub (title, branch, names) is rendered as plain text by React.
 export function PrRow({ pr, notify }: Props) {
   const repository = `${pr.repository.owner}/${pr.repository.name}`;
-  const exact = formatExact(pr.updatedOffsetMinutes);
+  const exact = pr.updatedExact;
 
   return (
     <li className="grid gap-2 bw-b-hair py-2 lg:h-16 lg:py-1.5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-6">
       <div className="min-w-0">
         <div className="relative flex min-w-0 items-center gap-2">
           <a
-            href={`#${pr.id}`}
-            onClick={(event) => {
-              event.preventDefault();
-              notify(`Open ${repository} #${pr.number}`);
-            }}
+            href={pr.url}
+            target="_blank"
+            rel="noopener noreferrer"
             className="peer min-w-0 truncate text-sm font-bold text-ink hover:text-accent"
           >
             {pr.title}
@@ -97,10 +91,10 @@ export function PrRow({ pr, notify }: Props) {
         <CiBadge state={pr.ci} />
         <ReviewBadge state={pr.review} />
         <time
-          dateTime={isoAt(pr.updatedOffsetMinutes)}
+          dateTime={pr.updatedAt}
           className="w-20 shrink-0 text-xs text-muted lg:text-right"
         >
-          {formatRelative(pr.updatedOffsetMinutes)}
+          {pr.updatedLabel}
           <span className="sr-only">, {exact}</span>
         </time>
         <Button
@@ -113,13 +107,15 @@ export function PrRow({ pr, notify }: Props) {
           Open in app
         </Button>
         <Button
+          asChild
           variant="outline"
           size="xs"
           aria-label={`Open on GitHub: ${pr.title}`}
-          onClick={() => notify("Open on GitHub")}
         >
-          <ExternalLinkIcon aria-hidden="true" />
-          Open on GitHub
+          <a href={pr.url} target="_blank" rel="noopener noreferrer">
+            <ExternalLinkIcon aria-hidden="true" />
+            Open on GitHub
+          </a>
         </Button>
       </div>
     </li>

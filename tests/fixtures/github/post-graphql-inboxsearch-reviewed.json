@@ -1,0 +1,194 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/graphql",
+    "operation": "InboxSearch",
+    "variables": {
+      "q": "is:pr is:open reviewed-by:octo-dev -author:octo-dev",
+      "after": null
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "data": {
+        "search": {
+          "issueCount": 3,
+          "pageInfo": {
+            "hasNextPage": false,
+            "endCursor": null
+          },
+          "nodes": [
+            {
+              "__typename": "PullRequest",
+              "id": "PR_v1",
+              "number": 301,
+              "title": "Cache the catalogue",
+              "url": "https://github.com/acme-web/service-06/pull/301",
+              "isDraft": false,
+              "updatedAt": "2026-12-10T01:00:00Z",
+              "repository": {
+                "nameWithOwner": "acme-web/service-06"
+              },
+              "author": {
+                "login": "mia-chen"
+              },
+              "headRefName": "feature/301",
+              "baseRefName": "main",
+              "headRefOid": "0000000000000000000000000000000000000bc3",
+              "changedFiles": 3,
+              "additions": 40,
+              "deletions": 8,
+              "reviewDecision": "APPROVED",
+              "latestOpinionatedReviews": {
+                "nodes": []
+              },
+              "commits": {
+                "nodes": [
+                  {
+                    "commit": {
+                      "oid": "000000000000000000000000000000000000012d",
+                      "statusCheckRollup": {
+                        "state": "SUCCESS"
+                      }
+                    }
+                  }
+                ]
+              },
+              "viewerLatestReview": {
+                "commit": {
+                  "oid": "0000000000000000000000000000000000000bc2"
+                }
+              },
+              "reviewThreads": {
+                "totalCount": 0,
+                "pageInfo": {
+                  "hasNextPage": false,
+                  "endCursor": null
+                },
+                "nodes": []
+              },
+              "totalCommentsCount": 2,
+              "reviews": {
+                "totalCount": 1
+              }
+            },
+            {
+              "__typename": "PullRequest",
+              "id": "PR_v2",
+              "number": 302,
+              "title": "Unchanged since my review",
+              "url": "https://github.com/acme-web/service-07/pull/302",
+              "isDraft": false,
+              "updatedAt": "2026-12-10T01:00:00Z",
+              "repository": {
+                "nameWithOwner": "acme-web/service-07"
+              },
+              "author": {
+                "login": "sam-ito"
+              },
+              "headRefName": "feature/302",
+              "baseRefName": "main",
+              "headRefOid": "000000000000000000000000000000000000012e",
+              "changedFiles": 3,
+              "additions": 40,
+              "deletions": 8,
+              "reviewDecision": null,
+              "latestOpinionatedReviews": {
+                "nodes": []
+              },
+              "commits": {
+                "nodes": [
+                  {
+                    "commit": {
+                      "oid": "000000000000000000000000000000000000012e",
+                      "statusCheckRollup": {
+                        "state": "SUCCESS"
+                      }
+                    }
+                  }
+                ]
+              },
+              "viewerLatestReview": {
+                "commit": {
+                  "oid": "000000000000000000000000000000000000012e"
+                }
+              },
+              "reviewThreads": {
+                "totalCount": 0,
+                "pageInfo": {
+                  "hasNextPage": false,
+                  "endCursor": null
+                },
+                "nodes": []
+              },
+              "totalCommentsCount": 2,
+              "reviews": {
+                "totalCount": 1
+              }
+            },
+            {
+              "__typename": "PullRequest",
+              "id": "PR_r3",
+              "number": 203,
+              "title": "Retry on timeout",
+              "url": "https://github.com/acme-tools/service-02/pull/203",
+              "isDraft": false,
+              "updatedAt": "2026-12-10T01:00:00Z",
+              "repository": {
+                "nameWithOwner": "acme-tools/service-02"
+              },
+              "author": {
+                "login": "lena-park"
+              },
+              "headRefName": "feature/203",
+              "baseRefName": "main",
+              "headRefOid": "00000000000000000000000000000000000007ee",
+              "changedFiles": 3,
+              "additions": 40,
+              "deletions": 8,
+              "reviewDecision": null,
+              "latestOpinionatedReviews": {
+                "nodes": []
+              },
+              "commits": {
+                "nodes": [
+                  {
+                    "commit": {
+                      "oid": "00000000000000000000000000000000000000cb",
+                      "statusCheckRollup": {
+                        "state": "SUCCESS"
+                      }
+                    }
+                  }
+                ]
+              },
+              "viewerLatestReview": {
+                "commit": {
+                  "oid": "00000000000000000000000000000000000007ed"
+                }
+              },
+              "reviewThreads": {
+                "totalCount": 0,
+                "pageInfo": {
+                  "hasNextPage": false,
+                  "endCursor": null
+                },
+                "nodes": []
+              },
+              "totalCommentsCount": 2,
+              "reviews": {
+                "totalCount": 1
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "recordedAt": "2026-12-10",
+  "note": "PRs I reviewed: one has new commits since (kept), one is unchanged (dropped), one is also requested again (requested wins)."
+}

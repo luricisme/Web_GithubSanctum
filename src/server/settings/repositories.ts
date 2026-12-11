@@ -1,0 +1,45 @@
+import { max } from "drizzle-orm";
+import {
+  countOpenPrs,
+  groupByOwner,
+  type RepositoriesPage,
+} from "@/lib/settings/repositories";
+import { getDb } from "@/server/db/client";
+import { knownRepositories } from "@/server/db/schema";
+import { readKnownRepositories, readRows } from "@/server/inbox/store";
+import { getSettings, listRules } from "./store";
+
+export type { RepositoriesPage };
+
+/** Everything the Repositories section shows (contracts/setup-page.md). */
+export async function loadRepositoriesPage(): Promise<RepositoriesPage> {
+  const [{ settings }, rules, known, rows, listed] = await Promise.all([
+    getSettings(),
+    listRules(),
+    readKnownRepositories(),
+    readRows(),
+    getDb()
+      .select({ at: max(knownRepositories.lastSeenAt) })
+      .from(knownRepositories),
+  ]);
+  return {
+    settings: {
+      repoScope: settings.repoScope,
+      keepReviewed: settings.keepReviewed,
+      reposFolder: settings.reposFolder,
+    },
+    rules,
+    groups: groupByOwner(
+      known.map((repo) => ({
+        owner: repo.owner,
+        name: repo.name,
+        isPrivate: repo.isPrivate,
+        isArchived: repo.isArchived,
+      })),
+      rules,
+      settings,
+      countOpenPrs(rows),
+    ),
+    listedAt: listed[0]?.at?.toISOString() ?? null,
+  };
+}

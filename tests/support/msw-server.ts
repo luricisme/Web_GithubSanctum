@@ -7,7 +7,14 @@ import { http, HttpResponse } from "msw/http";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll } from "vitest";
 import { GITHUB_API_BASE_URL } from "@/server/github";
-import { loadFixtures } from "./fixtures";
+import {
+  describeRequest,
+  loadFixtures,
+  matchFixture,
+  parseGraphqlBody,
+  type Fixture,
+  type IncomingRequest,
+} from "./fixtures";
 
 const unhandled: string[] = [];
 
@@ -16,16 +23,47 @@ export function takeUnhandled(): string[] {
   return unhandled.splice(0);
 }
 
-const handlers = loadFixtures().map((fixture) => {
-  const method = fixture.request.method.toLowerCase() as
-    "get" | "post" | "put" | "patch" | "delete";
-  const { status, headers, body } = fixture.response;
-  return http[method](`${GITHUB_API_BASE_URL}${fixture.request.path}`, () =>
-    body === undefined
+const fixtures = loadFixtures();
+
+// Fixtures a single test adds on top of the recorded ones (for example a rate-limited answer);
+// they win over the recorded files and are cleared after each test.
+let overrides: Fixture[] = [];
+
+/** Answers matching requests with these fixtures for the rest of the current test. */
+export function useFixtures(list: Fixture[]): void {
+  overrides = list;
+}
+
+const handlers = [
+  http.all(`${GITHUB_API_BASE_URL}/*`, async ({ request }) => {
+    const url = new URL(request.url);
+    const incoming: IncomingRequest = {
+      method: request.method,
+      path: url.pathname,
+      search: url.searchParams,
+    };
+    if (request.method === "POST" && url.pathname === "/graphql") {
+      try {
+        incoming.graphql = parseGraphqlBody(await request.clone().json());
+      } catch {
+        // not JSON: matches only a fixture that names no operation
+      }
+    }
+    const fixture =
+      matchFixture(overrides, incoming) ?? matchFixture(fixtures, incoming);
+    if (!fixture) {
+      // Answer 500 and record the message: it fails the test in afterEach even if the code under
+      // test swallows the error response.
+      const message = `No recorded fixture for ${describeRequest(incoming)}. Record one (see tests/fixtures/github/README.md).`;
+      unhandled.push(message);
+      return new HttpResponse(message, { status: 500 });
+    }
+    const { status, headers, body } = fixture.response;
+    return body === undefined
       ? new HttpResponse(null, { status, headers })
-      : new HttpResponse(JSON.stringify(body), { status, headers }),
-  );
-});
+      : new HttpResponse(JSON.stringify(body), { status, headers });
+  }),
+];
 
 const server = setupServer(...handlers);
 const githubOrigin = new URL(GITHUB_API_BASE_URL).origin;
@@ -48,6 +86,7 @@ beforeAll(() => {
 
 afterEach(() => {
   server.resetHandlers();
+  overrides = [];
   const messages = takeUnhandled();
   if (messages.length) throw new Error(messages.join("\n"));
 });

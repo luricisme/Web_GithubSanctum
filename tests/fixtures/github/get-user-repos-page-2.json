@@ -1,0 +1,115 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/user/repos",
+    "query": {
+      "page": "2"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": [
+      {
+        "name": "service-11",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "northwind"
+        }
+      },
+      {
+        "name": "service-12",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "northwind"
+        }
+      },
+      {
+        "name": "service-13",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "northwind"
+        }
+      },
+      {
+        "name": "service-14",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "northwind"
+        }
+      },
+      {
+        "name": "service-15",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "northwind"
+        }
+      },
+      {
+        "name": "service-16",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "northwind"
+        }
+      },
+      {
+        "name": "service-17",
+        "private": false,
+        "archived": true,
+        "owner": {
+          "login": "northwind"
+        }
+      },
+      {
+        "name": "service-18",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "northwind"
+        }
+      },
+      {
+        "name": "service-19",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "northwind"
+        }
+      },
+      {
+        "name": "service-20",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "northwind"
+        }
+      },
+      {
+        "name": "service-21",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "northwind"
+        }
+      },
+      {
+        "name": "service-22",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "northwind"
+        }
+      }
+    ]
+  },
+  "recordedAt": "2026-12-10",
+  "note": "Second page (12 repositories); fewer than 100 means it is the last."
+}

@@ -8,9 +8,10 @@ import {
   type InboxQuery,
   type Tab,
 } from "@/lib/inbox/query";
-import { SAMPLE_PRS } from "@/lib/inbox/sample-data";
+import type { InboxView } from "@/lib/inbox/schema";
 import type { InboxState as InboxStateName } from "@/lib/inbox/state";
 import { InboxHeader } from "./InboxHeader";
+import { FetchNotice } from "./FetchNotice";
 import { InboxState } from "./InboxState";
 import { InboxToolbar } from "./InboxToolbar";
 import { NoticeStatus, useNotice } from "./NoticeStatus";
@@ -21,23 +22,13 @@ const TABS: { value: Tab; label: string }[] = [
   { value: "review", label: "Awaiting my review" },
 ];
 
-const repositoriesOn = (tab: Tab) =>
-  [
-    ...new Set(
-      SAMPLE_PRS.filter((pr) => pr.tab === tab).map(
-        (pr) => `${pr.repository.owner}/${pr.repository.name}`,
-      ),
-    ),
-  ].sort();
-
-// `forcedState` comes from the ?state= address so every state can be reviewed (contracts/inbox-states.md).
-export function InboxScreen({
-  forcedState = "ready",
-}: {
-  forcedState?: InboxStateName;
-}) {
+// The server decides the state from the stored data (contracts/inbox-data-and-states.md); the
+// client keeps the tabs, search, sort and filters on the rows it was given. A ?state= address
+// forces a state so each can be reviewed; `empty-no-match` also keeps the rows, so clearing the
+// filters brings the list back.
+export function InboxScreen({ view }: { view: InboxView }) {
   const [query, setQuery] = useState<InboxQuery>(defaultQuery);
-  const [forced, setForced] = useState<InboxStateName>(forcedState);
+  const [noMatchDismissed, setNoMatchDismissed] = useState(false);
   const { notice, notify } = useNotice();
   // Tests wait for data-hydrated before they type. A ref callback runs once the screen is
   // interactive and, unlike state, costs no second render.
@@ -45,21 +36,28 @@ export function InboxScreen({
     if (element) element.dataset.hydrated = "true";
   };
 
-  const repositories = useMemo(() => repositoriesOn(query.tab), [query.tab]);
+  const repositoriesOn = (tab: Tab) => view.repositories[tab];
+  const repositories = repositoriesOn(query.tab);
   const { rows, isNoMatch } = useMemo(
-    () => applyQuery(SAMPLE_PRS, query),
-    [query],
+    () => applyQuery(view.rows, query),
+    [view.rows, query],
   );
-  // A forced state wins; otherwise filters that remove every row derive the no-match state.
+  // A state other than ready or no-match comes straight from the server; filters that remove
+  // every row (or the no-match address) derive the no-match state.
+  const forcedNoMatch = view.state === "empty-no-match" && !noMatchDismissed;
   const state: InboxStateName =
-    forced !== "ready" ? forced : isNoMatch ? "empty-no-match" : "ready";
+    view.state !== "ready" && view.state !== "empty-no-match"
+      ? view.state
+      : forcedNoMatch || isNoMatch
+        ? "empty-no-match"
+        : "ready";
 
   const change = (patch: Partial<InboxQuery>) =>
     setQuery((current) => ({ ...current, ...patch }));
 
   const clearFilters = () => {
     setQuery((current) => ({ ...defaultQuery, tab: current.tab }));
-    setForced("ready");
+    setNoMatchDismissed(true);
   };
 
   const changeTab = (tab: Tab) =>
@@ -83,7 +81,12 @@ export function InboxScreen({
         ))}
       </ul>
     ) : (
-      <InboxState state={state} notify={notify} onClearFilters={clearFilters} />
+      <InboxState
+        state={state}
+        links={view.links}
+        failure={view.failure}
+        onClearFilters={clearFilters}
+      />
     );
 
   return (
@@ -99,7 +102,18 @@ export function InboxScreen({
         onPointerMove={(event) => delete event.currentTarget.dataset.tipOff}
         onFocusCapture={(event) => delete event.currentTarget.dataset.tipOff}
       >
-        <InboxHeader onRefresh={() => notify("Refresh")} />
+        <InboxHeader
+          lastFetch={view.lastFetch}
+          running={view.running}
+          retryInMs={
+            view.notice?.kind === "rate_limited" ? view.notice.retryInMs : null
+          }
+          connectionsHref={view.links.connections}
+        />
+        <FetchNotice
+          notice={state === "ready" ? view.notice : null}
+          connectionsHref={view.links.connections}
+        />
         <Tabs
           value={query.tab}
           onValueChange={(value) => changeTab(value as Tab)}

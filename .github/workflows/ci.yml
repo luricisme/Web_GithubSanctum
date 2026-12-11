@@ -28,6 +28,9 @@ jobs:
       - run: npm run lockfile:check
       - name: Design checks
         run: npm run check:tokens && npm run check:contrast && npm run check:hairline
+      # No server code or token may reach the client files (specs/003 contracts/ci-checks.md).
+      - run: npm run build
+      - run: npm run check:bundle
 
   unit:
     runs-on: ubuntu-latest
@@ -66,10 +69,25 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     container:
       image: mcr.microsoft.com/playwright:v1.65.2-noble
       options: --ipc=host
+    # The app runs through the fixture stack (a local fixture GitHub and a database of its own);
+    # no job reaches the real GitHub API or needs a token. The database host is the service name.
+    services:
+      postgres:
+        image: docker.io/library/postgres:17
+        env:
+          POSTGRES_USER: sanctum
+          POSTGRES_DB: sanctum
+          # Throwaway value for a job-scoped database; protects nothing and is not a secret.
+          POSTGRES_PASSWORD: ci-throwaway
+        options: >-
+          --health-cmd "pg_isready -U sanctum -d sanctum"
+          --health-interval 2s --health-timeout 3s --health-retries 15
+    env:
+      DATABASE_URL: postgres://sanctum:ci-throwaway@postgres:5432/sanctum
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -80,10 +98,22 @@ jobs:
 
   visual:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     container:
       image: mcr.microsoft.com/playwright:v1.65.2-noble
       options: --ipc=host
+    services:
+      postgres:
+        image: docker.io/library/postgres:17
+        env:
+          POSTGRES_USER: sanctum
+          POSTGRES_DB: sanctum
+          POSTGRES_PASSWORD: ci-throwaway
+        options: >-
+          --health-cmd "pg_isready -U sanctum -d sanctum"
+          --health-interval 2s --health-timeout 3s --health-retries 15
+    env:
+      DATABASE_URL: postgres://sanctum:ci-throwaway@postgres:5432/sanctum
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -102,6 +132,19 @@ jobs:
   perf:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: docker.io/library/postgres:17
+        env:
+          POSTGRES_USER: sanctum
+          POSTGRES_DB: sanctum
+          POSTGRES_PASSWORD: ci-throwaway
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U sanctum -d sanctum"
+          --health-interval 2s --health-timeout 3s --health-retries 15
+    env:
+      DATABASE_URL: postgres://sanctum:ci-throwaway@127.0.0.1:5432/sanctum
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -113,8 +156,20 @@ jobs:
   sloplint:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      postgres:
+        image: docker.io/library/postgres:17
+        env:
+          POSTGRES_USER: sanctum
+          POSTGRES_DB: sanctum
+          POSTGRES_PASSWORD: ci-throwaway
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U sanctum -d sanctum"
+          --health-interval 2s --health-timeout 3s --health-retries 15
     env:
       CHROME_PATH: /usr/bin/google-chrome
+      DATABASE_URL: postgres://sanctum:ci-throwaway@127.0.0.1:5432/sanctum
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

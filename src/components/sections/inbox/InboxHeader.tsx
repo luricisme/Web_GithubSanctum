@@ -1,28 +1,42 @@
-"use client";
+import type { InboxView } from "@/lib/inbox/schema";
+import { RefreshButton } from "./RefreshButton";
 
-import { RefreshCwIcon } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { formatExact, isoAt } from "@/lib/inbox/format";
+type Props = {
+  lastFetch: InboxView["lastFetch"];
+  running: boolean;
+  retryInMs: number | null;
+  connectionsHref: string;
+};
 
-type Props = { onRefresh: () => void };
-
-// The page's single h1, the sample-data marker, the fixed "last fetched" time and Refresh.
-export function InboxHeader({ onRefresh }: Props) {
+// The page's single h1, when the data was last fetched, and Refresh. The time always shows
+// (product brief 6.1); "Never fetched" until the first run has stored data.
+export function InboxHeader({
+  lastFetch,
+  running,
+  retryInMs,
+  connectionsHref,
+}: Props) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl">Pull requests</h1>
-        <Badge variant="outline">Sample data</Badge>
-      </div>
-      <div className="flex items-center gap-3">
+    <header className="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4">
+      <h1 className="text-xl">Pull requests</h1>
+      <div className="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
         <p className="text-xs text-muted">
-          Last fetched <time dateTime={isoAt(0)}>{formatExact(0)}</time>
+          {lastFetch ? (
+            <>
+              Last fetched{" "}
+              <time dateTime={lastFetch.finishedAt}>
+                {lastFetch.finishedLabel}
+              </time>
+            </>
+          ) : (
+            "Never fetched"
+          )}
         </p>
-        <Button variant="default" size="sm" onClick={onRefresh}>
-          <RefreshCwIcon aria-hidden="true" />
-          Refresh
-        </Button>
+        <RefreshButton
+          running={running}
+          retryInMs={retryInMs}
+          connectionsHref={connectionsHref}
+        />
       </div>
     </header>
   );

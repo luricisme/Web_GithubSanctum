@@ -24,9 +24,13 @@ One file per recorded exchange, named `<method>-<path-slug>.json`, for example
 }
 ```
 
-Matching is by method and path (the query string is not part of the match). A malformed file, or
-one that still has an `authorization`, `cookie`, `set-cookie` or `x-github-sso` header, fails the
-whole run with the file name.
+Matching is by method and path. For GraphQL (`POST /graphql`) a file may also name the
+`operation` (the request's `operationName`) and `variables` (a subset the request's variables must
+equal), and for REST a `query` object of URL parameters that must be present; a file with more of
+these wins over a more general one, and two files that answer the same request fail the whole run.
+A malformed file, or one that still has an `authorization`, `cookie` or `set-cookie` header, fails
+the whole run with the file name. The `x-github-sso` header is allowed because it carries only
+organisation ids (replace the real ones with neutral values such as `1001` when recording).
 
 ## Record a fixture
 

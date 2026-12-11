@@ -1,0 +1,16 @@
+{
+  "git --version": { "stdout": "git version 2.50.0.windows.1" },
+  "git config --get-all credential.helper": {
+    "stdout": "!gh auth git-credential"
+  },
+  "git ls-remote": {
+    "stdout": "0123456789abcdef0123456789abcdef01234567\tHEAD"
+  },
+  "gh auth status": {
+    "stdout": "github.com\n  Logged in to github.com account alex-rivera (keyring)"
+  },
+  "copilot --version": { "stdout": "GitHub Copilot CLI 1.0.121." },
+  "copilot-config": {
+    "stdout": "// User settings belong in settings.json.\n// This file is managed automatically.\n{\"loggedInUsers\":[{\"host\":\"https://github.com\",\"login\":\"alex-rivera\"}]}"
+  }
+}

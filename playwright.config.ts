@@ -27,11 +27,12 @@ export default defineConfig({
     name: `w${width}`,
     use: { ...devices["Desktop Chrome"], viewport: { width, height: 800 } },
   })),
-  // The production build, never the dev server. No GitHub credentials are passed.
+  // The production build behind the fixture stack (a local fixture GitHub server and a database of
+  // its own), never the dev server and never the real GitHub API. No credentials are passed.
   webServer: {
-    command: "npm run start",
+    command: "npm run stack:fixture",
     url: baseURL,
     reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
+    timeout: 180_000,
   },
 });
