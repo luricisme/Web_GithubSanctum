@@ -162,3 +162,55 @@ test.describe("PR page, Files changed", () => {
     expect(checkbox).toBe(summary - 1);
   });
 });
+
+test.describe("PR page, thread panel", () => {
+  test("Tab order is header, tabs, panel, then the view; a jump moves focus to its target and Escape brings it back", async ({
+    page,
+  }) => {
+    await page.goto("/pr/lumen-works/billing-api/482");
+    await expect(page.getByRole("list", { name: "Timeline" })).toBeVisible();
+    const wide = page.viewportSize()!.width >= 1024;
+    const seen: string[] = [];
+    for (let step = 0; step < 12; step++) {
+      await page.keyboard.press("Tab");
+      const name = await page.evaluate(() => {
+        const el = document.activeElement as HTMLElement | null;
+        if (!el || el === document.body) return null;
+        return el.getAttribute("data-panel-entry") !== null
+          ? "panel-entry"
+          : el.getAttribute("role") === "tab"
+            ? `tab:${el.textContent?.trim()}`
+            : el.tagName === "SUMMARY"
+              ? "summary"
+              : (el.getAttribute("aria-label") ??
+                el.textContent?.trim().slice(0, 40) ??
+                "");
+      });
+      if (!name) break;
+      seen.push(name);
+    }
+    const at = (needle: string) =>
+      seen.findIndex((entry) => entry.includes(needle));
+    expect(at("Back to inbox")).toBe(0);
+    expect(at("tab:Conversation")).toBeGreaterThan(at("Open on GitHub"));
+    // The panel comes after the tabs: its button (wide) or its summary (narrow, closed).
+    const panel = wide ? at("Unresolved") : at("summary");
+    expect(panel).toBeGreaterThan(at("tab:Conversation"));
+    // And before anything in the view (the first control there is a link in the timeline).
+    const view = seen.findIndex(
+      (entry, index) => index > panel && entry === "Open on GitHub",
+    );
+    if (view !== -1) expect(view).toBeGreaterThan(panel);
+
+    // A jump moves focus to the target, and Escape gives it back to the entry.
+    if (!wide) await page.getByText(/^Threads and comments \(\d+\)$/).click();
+    const entry = page.getByRole("button", {
+      name: /src\/proration\/calc\.ts:8 /,
+    });
+    await entry.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("[data-current]")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(entry).toBeFocused();
+  });
+});

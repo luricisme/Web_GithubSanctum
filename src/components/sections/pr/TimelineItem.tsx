@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CURRENT_RING, timelineDomId } from "@/lib/pr/dom";
 import { visibleEscapes } from "@/lib/pr/text";
 import { cn } from "@/lib/utils";
 
@@ -10,8 +11,11 @@ export function TimelineItem({
   children,
   meta,
   className,
+  itemId,
 }: {
   kind: "comment" | "review" | "commit";
+  // Gives the entry an id, so the thread panel can jump to it (general comments and reviews).
+  itemId?: string;
   author: string;
   meta: ReactNode;
   children?: ReactNode;
@@ -20,7 +24,11 @@ export function TimelineItem({
   return (
     <li
       data-kind={kind}
+      id={itemId ? timelineDomId(itemId) : undefined}
+      data-item-id={itemId}
+      tabIndex={itemId ? -1 : undefined}
       className={cn(
+        itemId && `scroll-mt-16 ${CURRENT_RING}`,
         "bw-b-hair border-b-rule bw-l-bar border-l-source-github py-3 pl-4",
         className,
       )}

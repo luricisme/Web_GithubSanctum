@@ -1,4 +1,5 @@
 import type { PrDetail } from "@/lib/pr/schema";
+import { DoneStatus } from "./DoneToggle";
 import { Markdown } from "./Markdown";
 import { Timeline } from "./Timeline";
 import { TRUNCATED_BODY } from "./TimelineItem";
@@ -7,12 +8,16 @@ import { TRUNCATED_BODY } from "./TimelineItem";
 export function ConversationView({
   detail,
   now,
+  tracked = false,
 }: {
   detail: PrDetail;
   now: Date;
+  // Done marks are saved for a PR that is in the inbox only.
+  tracked?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-6">
+      {tracked ? <DoneStatus /> : null}
       <section aria-labelledby="pr-description" className="min-w-0">
         <h2
           id="pr-description"

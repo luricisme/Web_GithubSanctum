@@ -1,4 +1,5 @@
 import type { TimelineEntry } from "@/lib/pr/schema";
+import { DoneToggle } from "./DoneToggle";
 import { Markdown } from "./Markdown";
 import { TimeStamp } from "./TimeStamp";
 import { GithubLink, TimelineItem, TRUNCATED_BODY } from "./TimelineItem";
@@ -10,10 +11,12 @@ export function TimelineComment({ entry, now }: { entry: Comment; now: Date }) {
     <TimelineItem
       kind="comment"
       author={entry.author}
+      itemId={entry.id}
       meta={
         <>
           <TimeStamp iso={entry.createdAt} now={now} />
           <GithubLink href={entry.url}>Open on GitHub</GithubLink>
+          <DoneToggle itemId={entry.id} />
         </>
       }
     >

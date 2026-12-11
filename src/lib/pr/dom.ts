@@ -8,3 +8,11 @@ export const threadDomId = (threadId: string, prefix = "") =>
   `${prefix}thread-${threadId.replace(unsafe, "-")}`;
 
 export const fileDomId = (index: number) => `file-${index}`;
+
+/** The id of a general comment or review in the timeline. */
+export const timelineDomId = (itemId: string) =>
+  `timeline-${itemId.replace(unsafe, "-")}`;
+
+// The ring on the item the panel last jumped to; the frame sets `data-current="true"` on it.
+export const CURRENT_RING =
+  "data-[current=true]:outline-2 data-[current=true]:outline-offset-2 data-[current=true]:outline-focus data-[current=true]:outline-solid";

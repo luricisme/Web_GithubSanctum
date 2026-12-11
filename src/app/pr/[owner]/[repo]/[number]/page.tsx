@@ -3,9 +3,11 @@ import { connection } from "next/server";
 import { PrBodySkeleton } from "@/components/sections/pr/PrBodySkeleton";
 import { PrFrame } from "@/components/sections/pr/PrFrame";
 import { ConversationView } from "@/components/sections/pr/ConversationView";
+import { DoneProvider } from "@/components/sections/pr/DoneToggle";
 import { FilesView } from "@/components/sections/pr/FilesView";
 import { PrHeader, type PrHeaderData } from "@/components/sections/pr/PrHeader";
 import { PrState } from "@/components/sections/pr/PrState";
+import { ThreadPanel } from "@/components/sections/pr/ThreadPanel";
 import {
   CI_STATES,
   REVIEW_STATES,
@@ -15,6 +17,11 @@ import {
 import { storedCopyNotice } from "@/lib/inbox/messages";
 import { formatExactDate } from "@/lib/inbox/format";
 import { parsePrAddress } from "@/lib/pr/address";
+import {
+  buildPanelEntries,
+  defaultFilter,
+  unresolvedThreadCount,
+} from "@/lib/pr/panel";
 import type { PrDetail, PrPageResult } from "@/lib/pr/schema";
 import { diffLayoutSchema, type DiffLayout } from "@/lib/settings/schema";
 import { now as clockNow } from "@/server/clock";
@@ -177,6 +184,44 @@ async function Body({
       const layout = forcedLayout ?? (await readLayout());
       // A pull request that is in the inbox can hold marks; one that is not cannot (research R12).
       const tracked = result.result === "ready_stored" || result.tracked;
+      const frame = (
+        <PrFrame
+          initialTab={tab}
+          panel={
+            <ThreadPanel
+              entries={buildPanelEntries(result.detail, result.marks.done)}
+              initialFilter={defaultFilter(result.list)}
+              unresolvedThreads={unresolvedThreadCount(result.detail.threads)}
+            />
+          }
+          views={[
+            {
+              value: "conversation",
+              label: "Conversation",
+              content: (
+                <ConversationView
+                  detail={result.detail}
+                  now={now}
+                  tracked={tracked}
+                />
+              ),
+            },
+            {
+              value: "files",
+              label: `Files changed (${result.detail.totals.files})`,
+              content: (
+                <FilesView
+                  detail={result.detail}
+                  marks={result.marks}
+                  tracked={tracked}
+                  layout={layout}
+                  now={now}
+                />
+              ),
+            },
+          ]}
+        />
+      );
       return (
         <>
           {result.result === "ready_stored" ? (
@@ -190,29 +235,16 @@ async function Body({
               )}
             </p>
           ) : null}
-          <PrFrame
-            initialTab={tab}
-            views={[
-              {
-                value: "conversation",
-                label: "Conversation",
-                content: <ConversationView detail={result.detail} now={now} />,
-              },
-              {
-                value: "files",
-                label: `Files changed (${result.detail.totals.files})`,
-                content: (
-                  <FilesView
-                    detail={result.detail}
-                    marks={result.marks}
-                    tracked={tracked}
-                    layout={layout}
-                    now={now}
-                  />
-                ),
-              },
-            ]}
-          />
+          {tracked ? (
+            <DoneProvider
+              nodeId={result.detail.nodeId}
+              initial={Object.keys(result.marks.done)}
+            >
+              {frame}
+            </DoneProvider>
+          ) : (
+            frame
+          )}
         </>
       );
     }

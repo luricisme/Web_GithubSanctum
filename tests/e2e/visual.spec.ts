@@ -72,3 +72,25 @@ for (const { view, scheme } of SHOTS) {
     );
   });
 }
+
+// The thread panel open: beside the view from 1024 px, and the opened <details> below it.
+for (const scheme of ["light", "dark"] as const) {
+  test.describe(`pr-panel-open ${scheme}`, () => {
+    test.use({ colorScheme: scheme });
+
+    test(
+      "/pr/lumen-works/billing-api/482 with the panel open matches the approved baseline",
+      { tag: "@visual" },
+      async ({ page }) => {
+        await page.goto("/pr/lumen-works/billing-api/482");
+        const summary = page.getByText(/^Threads and comments \(\d+\)$/);
+        if (await summary.isVisible()) await summary.click();
+        await page.getByRole("button", { name: "All", exact: true }).click();
+        await page.evaluate(() => document.fonts.ready);
+        await expect(page).toHaveScreenshot(`pr-panel-open-${scheme}.png`, {
+          fullPage: true,
+        });
+      },
+    );
+  });
+}

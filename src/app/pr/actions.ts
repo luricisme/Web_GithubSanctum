@@ -3,6 +3,7 @@
 import {
   failure,
   setDiffLayoutInput,
+  setDoneInput,
   setViewedInput,
   SUCCESS,
   type PrActionResult,
@@ -10,7 +11,7 @@ import {
 import { now } from "@/server/clock";
 import { getDb } from "@/server/db/client";
 import { logSafe } from "@/server/log";
-import { setViewedMark } from "@/server/pr/marks";
+import { setDoneMark, setViewedMark } from "@/server/pr/marks";
 import { updateSettings } from "@/server/settings/store";
 
 // Server actions of the PR page (contracts/pr-detail-data-and-states.md, "Server actions"). Each
@@ -26,6 +27,19 @@ export async function setViewed(input: unknown): Promise<PrActionResult> {
     return refused ? failure(refused) : SUCCESS;
   } catch (error) {
     logSafe("the viewed mark could not be saved", error);
+    return failure("unavailable");
+  }
+}
+
+/** Marks a general comment or review summary of a stored pull request done or not. */
+export async function setDone(input: unknown): Promise<PrActionResult> {
+  const parsed = setDoneInput.safeParse(input);
+  if (!parsed.success) return failure("invalid_input");
+  try {
+    const refused = await setDoneMark(getDb(), parsed.data, now());
+    return refused ? failure(refused) : SUCCESS;
+  } catch (error) {
+    logSafe("the done mark could not be saved", error);
     return failure("unavailable");
   }
 }

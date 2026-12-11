@@ -1,5 +1,5 @@
 import { threadState, type ReviewThread } from "@/lib/pr/schema";
-import { threadDomId } from "@/lib/pr/dom";
+import { CURRENT_RING, threadDomId } from "@/lib/pr/dom";
 import { excerpt, visibleEscapes } from "@/lib/pr/text";
 import { cn } from "@/lib/utils";
 import { ThreadComment } from "./ThreadComment";
@@ -72,6 +72,7 @@ export function ThreadBox({
     "data-thread-state": threadState(thread),
     tabIndex: -1,
     className: cn(
+      `scroll-mt-16 ${CURRENT_RING}`,
       "my-1 w-full max-w-prose bw-l-bar border-l-source-github bg-paper px-3 py-2 text-sm",
     ),
   };

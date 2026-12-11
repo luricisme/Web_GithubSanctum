@@ -128,3 +128,51 @@ export async function setViewedMark(
   }
   return null;
 }
+
+/**
+ * Marks a general comment or review summary done (or not). The mark is local: it hides the item
+ * under the panel's Unresolved filter and is never sent anywhere. Refuses a PR that is not in the
+ * inbox and an id that is not a comment or review of the cached timeline (a thread comment, a
+ * commit or something made up); returns the reason, or null on success.
+ */
+export async function setDoneMark(
+  db: Db,
+  input: { nodeId: string; itemId: string; done: boolean },
+  now: Date,
+): Promise<PrActionCode | null> {
+  const [stored] = await db
+    .select({ nodeId: pullRequests.nodeId })
+    .from(pullRequests)
+    .where(eq(pullRequests.nodeId, input.nodeId))
+    .limit(1);
+  if (!stored) return "not_stored";
+
+  const [item] = await db.execute<{ id: string }>(
+    sql`select t->>'id' as id
+        from pr_detail_cache c, jsonb_array_elements(c.payload->'timeline') t
+        where c.node_id = ${input.nodeId} and t->>'id' = ${input.itemId}
+          and t->>'kind' in ('comment', 'review')
+        limit 1`,
+  );
+  if (!item) return "unknown_item";
+
+  if (input.done) {
+    await db
+      .insert(prDoneItems)
+      .values({ nodeId: input.nodeId, itemId: input.itemId, doneAt: now })
+      .onConflictDoUpdate({
+        target: [prDoneItems.nodeId, prDoneItems.itemId],
+        set: { doneAt: now },
+      });
+  } else {
+    await db
+      .delete(prDoneItems)
+      .where(
+        and(
+          eq(prDoneItems.nodeId, input.nodeId),
+          eq(prDoneItems.itemId, input.itemId),
+        ),
+      );
+  }
+  return null;
+}

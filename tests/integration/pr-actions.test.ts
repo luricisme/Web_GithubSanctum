@@ -8,7 +8,7 @@ import {
   it,
   vi,
 } from "vitest";
-import { setDiffLayout, setViewed } from "@/app/pr/actions";
+import { setDiffLayout, setDone, setViewed } from "@/app/pr/actions";
 import { prDetailSchema } from "@/lib/pr/schema";
 import { getDb } from "@/server/db/client";
 import { writeCache } from "@/server/pr/cache";
@@ -55,6 +55,11 @@ async function cacheDetail() {
     }),
   );
 }
+
+const doneRows = () =>
+  db.execute<{ item_id: string }>(
+    sql`select item_id from pr_done_items order by item_id`,
+  );
 
 const viewedRows = () =>
   db.execute<{ path: string; content_sha: string }>(
@@ -190,6 +195,78 @@ describe("setDiffLayout", () => {
 
   it("never calls GitHub", async () => {
     await setDiffLayout({ layout: "split" });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("setDone", () => {
+  const input = { nodeId: SAMPLE_NODE_ID, itemId: "IC_1", done: true };
+
+  it("inserts the mark for a general comment or a review, and deletes it again", async () => {
+    await storeRow();
+    await cacheDetail();
+    expect(await setDone(input)).toEqual({ ok: true });
+    expect(await setDone({ ...input, itemId: "PRR_1" })).toEqual({ ok: true });
+    expect([...(await doneRows())].map((row) => row.item_id)).toEqual([
+      "IC_1",
+      "PRR_1",
+    ]);
+    // Marking twice is one row.
+    expect(await setDone(input)).toEqual({ ok: true });
+    expect([...(await doneRows())]).toHaveLength(2);
+
+    expect(await setDone({ ...input, done: false })).toEqual({ ok: true });
+    expect([...(await doneRows())].map((row) => row.item_id)).toEqual([
+      "PRR_1",
+    ]);
+  });
+
+  it("refuses a pull request that is not stored", async () => {
+    await cacheDetail();
+    expect(await setDone(input)).toMatchObject({
+      ok: false,
+      code: "not_stored",
+    });
+    expect([...(await doneRows())]).toEqual([]);
+  });
+
+  it("refuses a commit, a thread comment, a thread and an id that does not exist", async () => {
+    await storeRow();
+    await cacheDetail();
+    for (const itemId of ["PRC_1", "TC_1", "PRT_1", "IC_unknown"]) {
+      expect(await setDone({ ...input, itemId })).toMatchObject({
+        ok: false,
+        code: "unknown_item",
+      });
+    }
+    expect([...(await doneRows())]).toEqual([]);
+  });
+
+  it("refuses malformed input", async () => {
+    await storeRow();
+    await cacheDetail();
+    for (const bad of [
+      null,
+      {},
+      { nodeId: SAMPLE_NODE_ID, itemId: "IC_1" },
+      { nodeId: SAMPLE_NODE_ID, itemId: "IC_1", done: "yes" },
+      { nodeId: "", itemId: "IC_1", done: true },
+      { nodeId: SAMPLE_NODE_ID, itemId: "", done: true },
+      { nodeId: SAMPLE_NODE_ID, itemId: "x".repeat(300), done: true },
+    ]) {
+      expect(await setDone(bad)).toMatchObject({
+        ok: false,
+        code: "invalid_input",
+      });
+    }
+    expect([...(await doneRows())]).toEqual([]);
+  });
+
+  it("writes locally and never calls GitHub", async () => {
+    await storeRow();
+    await cacheDetail();
+    await setDone(input);
+    await setDone({ ...input, done: false });
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

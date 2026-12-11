@@ -38,6 +38,29 @@ for (const colorScheme of SCHEMES) {
   });
 }
 
+// The panel is a closed <details> below 1024 px: check it open too, and with an entry jumped to.
+for (const colorScheme of SCHEMES) {
+  test.describe(`${colorScheme} theme, thread panel open`, () => {
+    test.use({ colorScheme });
+
+    test("the panel open, and after a jump, has no WCAG 2.2 AA violations", async ({
+      page,
+    }) => {
+      await page.goto("/pr/lumen-works/billing-api/482");
+      const summary = page.getByText(/^Threads and comments \(\d+\)$/);
+      if (await summary.isVisible()) await summary.click();
+      await page.getByRole("button", { name: "All", exact: true }).click();
+      expect(await violations(page)).toEqual([]);
+
+      await page
+        .getByRole("button", { name: /src\/proration\/calc\.ts:8 / })
+        .click();
+      await expect(page.locator("[data-current]")).toBeFocused();
+      expect(await violations(page)).toEqual([]);
+    });
+  });
+}
+
 test.describe("forced colors", () => {
   test.use({ forcedColors: "active" });
 

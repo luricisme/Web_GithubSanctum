@@ -5,6 +5,7 @@ import {
   MessageSquareIcon,
 } from "lucide-react";
 import type { TimelineEntry } from "@/lib/pr/schema";
+import { DoneToggle } from "./DoneToggle";
 import { Markdown } from "./Markdown";
 import { TimeStamp } from "./TimeStamp";
 import { GithubLink, TimelineItem, TRUNCATED_BODY } from "./TimelineItem";
@@ -33,6 +34,7 @@ export function TimelineReview({ entry, now }: { entry: Review; now: Date }) {
     <TimelineItem
       kind="review"
       author={entry.author}
+      itemId={entry.body.trim() !== "" ? entry.id : undefined}
       meta={
         <>
           <span
@@ -44,6 +46,7 @@ export function TimelineReview({ entry, now }: { entry: Review; now: Date }) {
           </span>
           <TimeStamp iso={entry.submittedAt} now={now} />
           <GithubLink href={entry.url}>Open on GitHub</GithubLink>
+          {entry.body.trim() !== "" ? <DoneToggle itemId={entry.id} /> : null}
         </>
       }
     >

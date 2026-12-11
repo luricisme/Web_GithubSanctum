@@ -11,10 +11,21 @@ export const setViewedInput = z.object({
 });
 export type SetViewedInput = z.infer<typeof setViewedInput>;
 
+export const setDoneInput = z.object({
+  nodeId: z.string().min(1).max(200),
+  itemId: z.string().min(1).max(200),
+  done: z.boolean(),
+});
+export type SetDoneInput = z.infer<typeof setDoneInput>;
+
 export const setDiffLayoutInput = z.object({ layout: diffLayoutSchema });
 
 export type PrActionCode =
-  "invalid_input" | "not_stored" | "unknown_file" | "unavailable";
+  | "invalid_input"
+  | "not_stored"
+  | "unknown_file"
+  | "unknown_item"
+  | "unavailable";
 
 export type PrActionResult =
   { ok: true } | { ok: false; code: PrActionCode; message: string };
@@ -24,6 +35,8 @@ const MESSAGES: Record<PrActionCode, string> = {
   invalid_input: "That change was not understood, so nothing was saved.",
   not_stored: "This pull request is not in your inbox, so marks are not saved.",
   unknown_file: "That file is not in this pull request, so nothing was saved.",
+  unknown_item:
+    "That comment is not in this pull request, so nothing was saved.",
   unavailable:
     "That could not be saved. Check that the local database is running, then try again.",
 };
