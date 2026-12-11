@@ -1,7 +1,3 @@
-import { SAMPLE_NOW } from "./sample-data";
-
-export { SAMPLE_NOW };
-
 const MINUTE = 1;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -14,7 +10,8 @@ export function formatCount(value: number): string {
   return `${Number.isInteger(thousands) ? thousands : thousands.toFixed(1)}k`;
 }
 
-// Relative text counts back from the fixed SAMPLE_NOW offset, so it never depends on the clock.
+// Relative text for a number of minutes ago. The server computes it from its clock and passes the
+// words to the client, so the two never disagree.
 export function formatRelative(offsetMinutes: number): string {
   if (offsetMinutes < 1) return "just now";
   if (offsetMinutes < HOUR) return `${offsetMinutes} min ago`;
@@ -23,19 +20,30 @@ export function formatRelative(offsetMinutes: number): string {
   return `${Math.floor(offsetMinutes / WEEK)} w ago`;
 }
 
+/** Whole minutes between two instants, never negative. */
+export function minutesBetween(from: Date, to: Date): number {
+  return Math.max(0, Math.floor((to.getTime() - from.getTime()) / 60_000));
+}
+
 const exactFormat = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "medium",
   timeStyle: "short",
   timeZone: "UTC",
 });
 
-export function isoAt(offsetMinutes: number): string {
-  return new Date(
-    Date.parse(SAMPLE_NOW) - offsetMinutes * 60_000,
-  ).toISOString();
+// Same value on server and client (UTC), so hydration never differs.
+export function formatExactDate(date: Date): string {
+  return `${exactFormat.format(date)} UTC`;
 }
 
-// Same value on server and client (UTC), so hydration never differs.
-export function formatExact(offsetMinutes: number): string {
-  return `${exactFormat.format(new Date(isoAt(offsetMinutes)))} UTC`;
+// The machine's own time zone, for the Setup pages: they are drawn on the server only, so there is
+// no client rendering to disagree with.
+const localFormat = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  hour12: false,
+});
+
+export function formatLocalDate(date: Date): string {
+  return localFormat.format(date);
 }

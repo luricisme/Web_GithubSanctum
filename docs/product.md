@@ -354,7 +354,7 @@ Measured locally from the activity log and draft history; no telemetry leaves th
 | D14 | 2026-12-10 | **One commit per Resolve run** for all approved changes. |
 | D15 | 2026-12-10 | **Draft PRs shown** with a label and a hide filter. **Windows notification** after the daily fetch when something is new (counts only), can be turned off. |
 | D16 | 2026-12-10 | **Success metrics** are the table in section 8, computed locally. |
-| D17 | 2026-12-10 | **Inbox scope is a setting**, default **All, except hidden**; the alternative is Only selected. Both map to GitHub search qualifiers (`-repo:` / `repo:` / `org:`). Awaiting my review also keeps PRs I reviewed that got new commits since (setting, default on). |
+| D17 | 2026-12-10 | **Inbox scope is a setting**, default **All, except hidden**; the alternative is Only selected. Both map to GitHub search qualifiers (`-repo:` / `repo:` / `org:`). Awaiting my review also keeps PRs I reviewed that got new commits since (setting, default on). *Note (feature 003): GitHub search limits a query to 256 characters and 5 operators, so the scope is applied locally when the inbox is read; the behaviour is the same.* |
 
 ## 11. Open questions
 

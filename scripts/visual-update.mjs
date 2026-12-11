@@ -56,8 +56,22 @@ const args = [
 console.log(
   `${check ? "Checking" : "Updating"} visual baselines in ${image} ...`,
 );
+
+// The app runs through the fixture stack, which needs a PostgreSQL server. The container shares the
+// network of the Podman machine, where the database container publishes its port on 127.0.0.1, so
+// the host's DATABASE_URL works unchanged. The URL goes in the environment of the podman client
+// (`-e DATABASE_URL` with no value), never in the command line.
+process.loadEnvFile?.();
+if (!process.env.DATABASE_URL) {
+  console.error(
+    "DATABASE_URL is not set. Copy .env.example to .env and start the database with `npm run db:up`.",
+  );
+  process.exit(1);
+}
+args.splice(args.indexOf("-w"), 0, "-e", "DATABASE_URL", "--network=host");
+
 try {
-  execFileSync("podman", args, { stdio: "inherit" });
+  execFileSync("podman", args, { stdio: "inherit", env: process.env });
 } catch {
   console.error(
     `Visual ${check ? "check" : "update"} failed. Diffs are in test-results/. If Podman could not start, run \`podman machine start\`.`,

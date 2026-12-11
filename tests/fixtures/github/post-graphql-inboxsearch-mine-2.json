@@ -1,0 +1,84 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/graphql",
+    "operation": "InboxSearch",
+    "variables": {
+      "q": "is:pr is:open author:octo-dev",
+      "after": "cursor-mine-1"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "data": {
+        "search": {
+          "issueCount": 8,
+          "pageInfo": {
+            "hasNextPage": false,
+            "endCursor": null
+          },
+          "nodes": [
+            {
+              "__typename": "PullRequest",
+              "id": "PR_m7",
+              "number": 107,
+              "title": "Deleted author",
+              "url": "https://github.com/acme-web/service-05/pull/107",
+              "isDraft": false,
+              "updatedAt": "2026-12-10T01:00:00Z",
+              "repository": {
+                "nameWithOwner": "acme-web/service-05"
+              },
+              "author": null,
+              "headRefName": "feature/107",
+              "baseRefName": "main",
+              "headRefOid": "000000000000000000000000000000000000006b",
+              "changedFiles": 3,
+              "additions": 40,
+              "deletions": 8,
+              "reviewDecision": null,
+              "latestOpinionatedReviews": {
+                "nodes": []
+              },
+              "commits": {
+                "nodes": [
+                  {
+                    "commit": {
+                      "oid": "000000000000000000000000000000000000006b",
+                      "statusCheckRollup": {
+                        "state": "SUCCESS"
+                      }
+                    }
+                  }
+                ]
+              },
+              "viewerLatestReview": null,
+              "reviewThreads": {
+                "totalCount": 0,
+                "pageInfo": {
+                  "hasNextPage": false,
+                  "endCursor": null
+                },
+                "nodes": []
+              },
+              "totalCommentsCount": 2,
+              "reviews": {
+                "totalCount": 1
+              }
+            },
+            {
+              "__typename": "Issue"
+            },
+            null
+          ]
+        }
+      }
+    }
+  },
+  "recordedAt": "2026-12-10",
+  "note": "Second page: an author who no longer exists, a node that is not a PR and a hidden (null) node."
+}

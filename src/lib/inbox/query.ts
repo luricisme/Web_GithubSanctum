@@ -1,6 +1,14 @@
-import type { SamplePr } from "./schema";
+export type Tab = "mine" | "review";
 
-export type Tab = SamplePr["tab"];
+// The fields filtering, search and sorting read; both the sample set and the real rows have them.
+export type QueryRow = {
+  tab: Tab;
+  title: string;
+  number: number;
+  repository: { owner: string; name: string };
+  isDraft: boolean;
+  updatedOffsetMinutes: number;
+};
 
 export type InboxQuery = {
   tab: Tab;
@@ -25,7 +33,7 @@ const hasActiveFilter = (q: InboxQuery) =>
   q.search.trim() !== "" ||
   q.hideDrafts;
 
-function matchesSearch(pr: SamplePr, search: string): boolean {
+function matchesSearch(pr: QueryRow, search: string): boolean {
   const term = search.trim().toLowerCase();
   if (term === "") return true;
   if (pr.title.toLowerCase().includes(term)) return true;
@@ -33,10 +41,10 @@ function matchesSearch(pr: SamplePr, search: string): boolean {
   return /^\d+$/.test(digits) && String(pr.number) === digits;
 }
 
-export function applyQuery(
-  prs: readonly SamplePr[],
+export function applyQuery<T extends QueryRow>(
+  prs: readonly T[],
   query: InboxQuery,
-): { rows: SamplePr[]; isNoMatch: boolean } {
+): { rows: T[]; isNoMatch: boolean } {
   const direction = query.sortDirection === "newest" ? 1 : -1;
   const rows = prs
     .filter(

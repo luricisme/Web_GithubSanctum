@@ -1,16 +1,20 @@
 import { expect, test, type Page } from "./helpers/hydrated";
+import { fixtureLog } from "./helpers/stack";
 import { trackExternalRequests } from "./helpers/network";
+import { MARKUP_TITLE } from "../support/seed-from-sample";
 
 const rows = (page: Page) =>
   page.getByRole("list", { name: "Pull requests" }).getByRole("listitem");
 
-test("shows the sample-data marker, the header and My PRs by default", async ({
+test("shows the header, the real last-fetched time and My PRs by default, with no sample marker", async ({
   page,
 }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByText("Sample data", { exact: true })).toBeVisible();
-  await expect(page.getByText(/Last fetched/)).toBeVisible();
+  await expect(page.getByText("Sample data")).toHaveCount(0);
+  await expect(page.getByText(/Last fetched/)).toContainText(
+    "10 Dec 2026, 08:00 UTC",
+  );
   await expect(page.getByRole("button", { name: "Refresh" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "My PRs" })).toHaveAttribute(
     "aria-selected",
@@ -28,7 +32,7 @@ test("My PRs rows carry the fields from the product brief", async ({
   const first = rows(page).first();
   await expect(
     first.getByRole("link", {
-      name: /Add proration for mid-cycle plan changes/,
+      name: /^Add proration for mid-cycle plan changes$/,
     }),
   ).toBeVisible();
   await expect(first).toContainText("lumen-works/billing-api");
@@ -48,11 +52,11 @@ test("My PRs rows carry the fields from the product brief", async ({
     first.getByRole("button", { name: /^Open in app/ }),
   ).toBeVisible();
   await expect(
-    first.getByRole("button", { name: /^Open on GitHub/ }),
+    first.getByRole("link", { name: /^Open on GitHub/ }),
   ).toBeVisible();
 });
 
-test("Awaiting my review rows show author, files and line counts", async ({
+test("Awaiting my review rows show author, files and line counts, and the labels", async ({
   page,
 }) => {
   await page.goto("/");
@@ -62,13 +66,13 @@ test("Awaiting my review rows show author, files and line counts", async ({
   await expect(first).toContainText("14 files");
   await expect(first).toContainText("+420");
   await expect(first).toContainText("188");
-  await expect(first).toContainText("New");
   const labelled = rows(page).filter({
     hasText: "Draft: stream parser rewrite",
   });
   await expect(labelled).toContainText("Draft");
-  await expect(labelled).toContainText("New", { useInnerText: true });
   await expect(labelled).toContainText("New changes since my review");
+  // The "new since I last opened" badge belongs to feature 004: no row shows it.
+  await expect(page.getByText("New", { exact: true })).toHaveCount(0);
 });
 
 test("repository filter, search, sort and hide drafts change the rows", async ({
@@ -103,30 +107,65 @@ test("repository filter, search, sort and hide drafts change the rows", async ({
   await expect(rows(page)).toHaveCount(11);
 });
 
-test("Refresh and row actions only show a notice and send nothing off the machine", async ({
+test("Open on GitHub is a real link to the PR, in a new tab; Open in app waits for feature 004", async ({
   page,
 }) => {
   const external = trackExternalRequests(page);
   await page.goto("/");
-  const notice = page.getByRole("status");
-
-  await page.getByRole("button", { name: "Refresh" }).click();
-  await expect(notice).toContainText("Not available yet");
+  const link = rows(page)
+    .first()
+    .getByRole("link", { name: /^Open on GitHub/ });
+  await expect(link).toHaveAttribute(
+    "href",
+    "https://github.com/lumen-works/billing-api/pull/482",
+  );
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("rel", /noopener/);
 
   await rows(page)
     .first()
     .getByRole("button", { name: /^Open in app/ })
     .click();
-  await expect(notice).toContainText("Not available yet");
-
-  await rows(page)
-    .first()
-    .getByRole("button", { name: /^Open on GitHub/ })
-    .click();
-  await expect(notice).toContainText("Not available yet");
-
+  await expect(page.getByRole("status").last()).toContainText(
+    "Not available yet",
+  );
   await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/);
+  // Nothing was requested from outside this machine just by looking at the page.
   expect(external).toEqual([]);
+});
+
+test("a title with markup is shown as plain text and creates no element (spec FR-027)", async ({
+  page,
+}) => {
+  const dialogs: string[] = [];
+  page.on("dialog", (dialog) => {
+    dialogs.push(dialog.message());
+    void dialog.dismiss();
+  });
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Awaiting my review" }).click();
+  const row = rows(page).filter({ hasText: "onerror" });
+  await expect(row).toHaveCount(1);
+  await expect(row.getByRole("link").first()).toHaveText(MARKUP_TITLE);
+  await expect(page.locator("main img[src='x']")).toHaveCount(0);
+  await expect(page.locator("main script")).toHaveCount(0);
+  expect(dialogs).toEqual([]);
+});
+
+test("opening the inbox asks GitHub for nothing and answers quickly (SC-001)", async ({
+  page,
+  request,
+}) => {
+  await request.get("/"); // warm up
+  const before = (await fixtureLog()).length;
+  const started = Date.now();
+  const response = await request.get("/");
+  const elapsed = Date.now() - started;
+  expect(response.status()).toBe(200);
+  expect(elapsed).toBeLessThan(1000);
+
+  await page.goto("/");
+  expect((await fixtureLog()).length).toBe(before);
 });
 
 test("at 1280 x 800 at least 10 rows are fully visible without scrolling (SC-003)", async ({
@@ -143,7 +182,7 @@ test("at 1280 x 800 at least 10 rows are fully visible without scrolling (SC-003
   ).toBeGreaterThanOrEqual(10);
 });
 
-test("every CI, review and label state appears in the sample", async ({
+test("every CI, review and label state appears in the data", async ({
   page,
 }) => {
   await page.goto("/");
@@ -168,5 +207,4 @@ test("every CI, review and label state appears in the sample", async ({
   ]) {
     expect(all, text).toContain(text);
   }
-  await expect(page.getByText("New", { exact: true }).first()).toBeVisible();
 });

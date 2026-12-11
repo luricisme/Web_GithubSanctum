@@ -39,3 +39,6 @@ Thumbs.db
 next-env.d.ts
 *.tsbuildinfo
 *.pem
+
+# Test-only override of the canned tool results (tests/e2e/helpers/stack.ts)
+tests/support/fixture-tools.override.json

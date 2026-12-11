@@ -1,9 +1,16 @@
 import { expect, it } from "vitest";
 import * as github from "@/server/github";
 
-it("exposes only the transport, no GitHub operations (Story 3, scenario 4)", () => {
+it("exposes the transport and the read-only operations, nothing else (contracts/github-operations.md)", () => {
   expect(Object.keys(github).sort()).toEqual([
     "GITHUB_API_BASE_URL",
+    "GithubError",
+    "createGithubClient",
+    "fetchInboxPullRequests",
+    "getConfiguredClient",
+    "getViewer",
     "githubFetch",
+    "hasGithubToken",
+    "listAccessibleRepositories",
   ]);
 });

@@ -1,5 +1,8 @@
 import type { PrLabel, SamplePr } from "./schema";
 
+// Used by tests and the fixture stack only (tests/support/seed-from-sample.ts builds the fixture
+// GitHub answers from it); no production page imports it (Feature 003, FR-013).
+//
 // Fixed reference time: relative text ("3 h ago") counts back from this, never from the clock, so
 // screenshots and tests do not change from one day to the next (research R11).
 export const SAMPLE_NOW = "2026-12-10T08:00:00.000Z";

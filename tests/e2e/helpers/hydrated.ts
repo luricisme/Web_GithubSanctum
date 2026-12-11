@@ -17,6 +17,11 @@ export const test = base.extend({
           `[data-hydrated="true"]${loading ? "" : ':not([data-inbox-state="loading"])'}`,
         )
         .waitFor({ state: "attached" });
+      // Connection checks stream in after the shell; wait until every row has its result.
+      await page
+        .locator("[data-connection-pending]")
+        .first()
+        .waitFor({ state: "detached" });
       return response;
     };
     await provide(page);

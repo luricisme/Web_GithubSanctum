@@ -1,73 +1,92 @@
 "use client";
 
+import Link from "next/link";
 import { HairlineFigure } from "@/components/illustrations/HairlineFigure";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { InboxView } from "@/lib/inbox/schema";
 import type { ForcedState } from "@/lib/inbox/state";
+import { RefreshAction } from "./RefreshAction";
 
-type Action = {
-  label: string;
-  // What the notice names for an action that waits for a later feature; omitted when it works now.
-  later?: string;
+type Props = {
+  state: ForcedState;
+  links: InboxView["links"];
+  /** The reason of the `failed` state, when the stored run has one. */
+  failure: InboxView["failure"];
+  onClearFilters: () => void;
 };
 
-type Copy = {
-  title: string;
-  reason: string;
-  actions: Action[];
-  figure: boolean;
-};
+const SKELETON_ROWS = 10;
+const GITHUB_PULLS_URL = "https://github.com/pulls";
 
-// The reason in plain words, the next step, and a figure on the four empty states only
-// (contracts/inbox-states.md). The text and actions are the same markup with or without the figure.
-const COPY: Record<Exclude<ForcedState, "loading">, Copy> = {
+const COPY = {
   "empty-none": {
     title: "No open pull requests",
     reason: "Nothing is waiting for you in your repositories right now.",
-    actions: [
-      { label: "Refresh", later: "Refresh" },
-      { label: "Open GitHub", later: "Open GitHub" },
-    ],
     figure: true,
   },
   "empty-hidden": {
     title: "No repositories selected",
     reason:
       "All repositories are hidden, or none is selected. Choose the repositories to follow.",
-    actions: [{ label: "Choose repositories", later: "Choose repositories" }],
     figure: true,
   },
   "empty-unconnected": {
     title: "Not connected to GitHub yet",
     reason:
       "Connect your GitHub account in setup to see your pull requests here.",
-    actions: [{ label: "Go to setup", later: "Go to setup" }],
     figure: true,
   },
   "empty-no-match": {
     title: "No pull requests match",
     reason: "No pull request matches the current filters or search.",
-    actions: [{ label: "Clear filters" }],
     figure: true,
   },
   failed: {
     title: "Could not load pull requests",
     reason:
       "GitHub did not answer, so nothing was updated. Check your connection, then try again.",
-    actions: [{ label: "Retry", later: "Retry" }],
     figure: false,
   },
-};
+  "service-down": {
+    title: "The local service is not running",
+    reason:
+      "The database or the .env file is missing, so nothing can be shown yet. Start the database, and check that .env has DATABASE_URL.",
+    figure: false,
+  },
+} satisfies Record<
+  Exclude<ForcedState, "loading">,
+  { title: string; reason: string; figure: boolean }
+>;
 
-type Props = {
-  state: ForcedState;
-  notify: (what: string) => void;
-  onClearFilters: () => void;
-};
+function LinkAction({
+  href,
+  children,
+  external,
+  primary,
+}: {
+  href: string;
+  children: string;
+  external?: boolean;
+  primary?: boolean;
+}) {
+  return (
+    <Button asChild variant={primary ? "default" : "outline"}>
+      {external ? (
+        <a href={href} target="_blank" rel="noopener noreferrer">
+          {children}
+        </a>
+      ) : (
+        <Link href={href}>{children}</Link>
+      )}
+    </Button>
+  );
+}
 
-const SKELETON_ROWS = 10;
-
-export function InboxState({ state, notify, onClearFilters }: Props) {
+// The reason in plain words, the next step as a real action, and a figure on the four empty states
+// only (contracts/inbox-data-and-states.md "Copy and next steps"). The text and actions are the
+// same markup with or without the figure.
+export function InboxState({ state, links, failure, onClearFilters }: Props) {
   if (state === "loading") {
     // Rows of the final height, so nothing shifts when the real ones arrive (FR-020).
     return (
@@ -94,6 +113,7 @@ export function InboxState({ state, notify, onClearFilters }: Props) {
   }
 
   const copy = COPY[state];
+  const reason = state === "failed" && failure ? failure.text : copy.reason;
   return (
     <section
       aria-labelledby="inbox-state-title"
@@ -103,19 +123,35 @@ export function InboxState({ state, notify, onClearFilters }: Props) {
       <h2 id="inbox-state-title" className="text-lg">
         {copy.title}
       </h2>
-      <p className="max-w-md text-sm text-ink-2">{copy.reason}</p>
-      <div className="flex flex-wrap justify-center gap-3">
-        {copy.actions.map((action, index) => (
-          <Button
-            key={action.label}
-            variant={index === 0 ? "default" : "outline"}
-            onClick={() =>
-              action.later ? notify(action.later) : onClearFilters()
-            }
-          >
-            {action.label}
-          </Button>
-        ))}
+      <p className="max-w-md text-sm text-ink-2">{reason}</p>
+      <div className="flex flex-wrap items-start justify-center gap-3">
+        {state === "empty-none" ? (
+          <>
+            <RefreshAction label="Refresh" primary />
+            <LinkAction href={GITHUB_PULLS_URL} external>
+              Open GitHub
+            </LinkAction>
+          </>
+        ) : null}
+        {state === "empty-hidden" ? (
+          <LinkAction href={links.repositories} primary>
+            Choose repositories
+          </LinkAction>
+        ) : null}
+        {state === "empty-unconnected" ? (
+          <LinkAction href={links.connections} primary>
+            Go to Connections
+          </LinkAction>
+        ) : null}
+        {state === "empty-no-match" ? (
+          <Button onClick={onClearFilters}>Clear filters</Button>
+        ) : null}
+        {state === "failed" ? <RefreshAction label="Retry" primary /> : null}
+        {state === "service-down" ? (
+          <LinkAction href={links.schedule} primary>
+            Show how to start
+          </LinkAction>
+        ) : null}
       </div>
     </section>
   );

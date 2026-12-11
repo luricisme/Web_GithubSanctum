@@ -4,8 +4,10 @@ A local-first web app for managing your GitHub pull requests. It runs on your ow
 no hosted deployment. Product context is in [docs/product.md](docs/product.md) and the engineering
 rules are in the [constitution](.specify/memory/constitution.md).
 
-This is the project scaffold (Feature 001): one placeholder page, a local PostgreSQL database, a
-GitHub integration module with no operations yet, and the full set of quality checks.
+This is a working local app: it fetches your open pull requests and the ones waiting for your review
+from GitHub (read-only), stores them in a local PostgreSQL database and shows them as an inbox. It
+fetches once a day by itself and can start in the background when you sign in to Windows
+([Background app](#background-app)).
 
 ## Prerequisites
 
@@ -32,16 +34,53 @@ cp .env.example .env        # Windows cmd: copy .env.example .env
 work as they are. If another PostgreSQL already listens on port 5432, set `POSTGRES_PORT` in `.env`
 to a free port (for example 55432) and use the same port in `DATABASE_URL`.
 
-No secret, token or credential is needed to build, run or test the project.
+No secret, token or credential is needed to build, run or test the project. To see your own pull
+requests you add a GitHub token as described in [Connect GitHub](#connect-github).
 
 ## Run the app
 
 ```sh
 npm run build
-npm start                   # http://localhost:3000
+npm start                   # http://127.0.0.1:3000 (loopback only, never the network)
 ```
 
-Or `npm run dev` for the development server. The app does not need the database to run.
+Or `npm run dev` for the development server. The app needs the database for the inbox; without it
+the home page says so and points to how to start it.
+
+## Connect GitHub
+
+1. On GitHub create a **classic** personal access token with only the `repo` and `read:org`
+   permissions. Fine-grained tokens are not supported.
+2. Put it in the `.env` file as `GITHUB_TOKEN=` followed by the token. Never commit it: `.env` is
+   gitignored, and the token stays on the server (it is never sent to the browser, stored in the
+   database or logged).
+3. Restart the app, open **Setup, Connections** and press **Check again**. If your organisation uses
+   single sign-on, authorise the token for it on GitHub.
+4. Open the inbox and press **Refresh** for the first fetch.
+
+The app only reads from GitHub. Git and the Copilot CLI use their own sign-ins; the app never gives
+them the token.
+
+## Background app
+
+On Windows the app can start by itself when you sign in. No window opens, and nothing is sent anywhere
+but GitHub.
+
+- **Setup, Schedule** has the daily fetch time, a switch for a counts-only Windows notification
+  after the daily fetch, and two switches: **Start when I sign in to Windows** (on by default, and
+  switched off the same way) and **Open the inbox in the browser at sign-in** (off by default).
+- From a terminal: `npm run service:install` (add `-- --open-browser` to open the inbox too),
+  `npm run service:uninstall` and `npm run service:status`. They add, remove and read one value
+  under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`; nothing else outside the project changes.
+- The start script is [scripts/windows/start-background.ps1](scripts/windows/start-background.ps1). It
+  starts Podman and the database, applies migrations and starts the app. Its log is
+  `%LOCALAPPDATA%\GithubSanctum\logs\background.log` (rotated at 5 MB).
+- If the computer was off at the fetch time, the first fetch after it is back catches up once.
+- Only one copy schedules at a time. The app answers on `127.0.0.1` only and refuses a request whose
+  `Host` is not loopback.
+
+The full walkthrough, including checks on a real machine, is in the
+[quickstart](specs/003-github-connection-inbox/quickstart.md).
 
 ## Run the database
 
@@ -77,38 +116,43 @@ request result. Exit code 0 is a pass.
 | `npm run test:visual:podman` | the same, inside the pinned Playwright image (use this locally)                   | any pixel difference                                                    |
 | `npm run test:visual:update` | regenerates the baselines in the pinned image                                     | not a check                                                             |
 | `npm run perf`               | Lighthouse CI, 3 runs, median (run `npm run build` first)                         | LCP of 2.5 s or more, CLS of 0.1 or more, TBT over 200 ms               |
-| `npm run sloplint`           | Hallmark sloplint gate on `/` and the six state addresses, rendered (build first) | any FAIL, any unwaived REFLEX, or the render tier did not run           |
+| `npm run sloplint`           | Hallmark sloplint gate on every inbox view and Setup page, rendered (build first) | any FAIL, any unwaived REFLEX, or the render tier did not run           |
 | `npm run db:check`           | database connectivity                                                             | unreachable, with the command that fixes it                             |
 | `npm run verify`             | typecheck, lint, format, design checks, unit, build, e2e, perf, sloplint in order | the first failing step                                                  |
 
-`verify` needs neither the database nor Podman. Run `test:integration` and `test:visual:podman`
-separately.
+`verify` needs the database running (`npm run db:up`): the browser, performance and design checks start
+the fixture stack, which creates a database of its own (`sanctum_e2e`) next to yours. Run
+`test:integration` and `test:visual:podman` separately.
 
 `perf` uses the Chrome that Lighthouse finds (set `CHROME_PATH` to choose one). `sloplint` uses
 `CHROME_PATH`, or the Playwright Chromium.
 
 ## Inbox states
 
-The home page is a mock inbox on bundled sample data. Each state has its own address, so it can be
-reviewed and screenshotted:
+The home page reads your stored pull requests from the local database. Each state and notice has its
+own address, so it can be reviewed and screenshotted:
 
-| Address                     | State                                 |
-| --------------------------- | ------------------------------------- |
-| `/`                         | the populated inbox                   |
-| `/?state=loading`           | loading (skeleton rows)               |
-| `/?state=empty-none`        | empty: nothing open (Hairline figure) |
-| `/?state=empty-hidden`      | empty: no repositories selected       |
-| `/?state=empty-unconnected` | empty: not connected to GitHub        |
-| `/?state=empty-no-match`    | empty: filters match nothing          |
-| `/?state=failed`            | fetch failed (no figure)              |
+| Address                     | State                                                  |
+| --------------------------- | ------------------------------------------------------ |
+| `/`                         | the inbox                                              |
+| `/?state=loading`           | loading (skeleton rows)                                |
+| `/?state=empty-none`        | empty: nothing open (Hairline figure)                  |
+| `/?state=empty-hidden`      | empty: no repositories selected                        |
+| `/?state=empty-unconnected` | empty: not connected to GitHub                         |
+| `/?state=empty-no-match`    | empty: filters match nothing                           |
+| `/?state=failed`            | fetch failed (no figure)                               |
+| `/?state=service-down`      | the database or `.env` is missing (no figure)          |
+| `/?notice=out_of_date`      | the inbox with the "latest fetch failed" notice        |
+| `/?notice=partial`          | the inbox with the "some organisations missing" notice |
+| `/?notice=rate_limited`     | the inbox with the rate-limit notice                   |
 
-An unknown or repeated value shows the populated inbox. The design system is `design.md` and
+An unknown or repeated value shows the normal inbox. The design system is `design.md` and
 `src/styles/tokens.css`; they change only through a dedicated spec.
 
 ## Visual baselines
 
-The baselines in `tests/e2e/visual.spec.ts-snapshots/` cover the default inbox in light and dark
-and each state in light, at 375, 768 and 1280 px (24 images). They are generated in the same
+The baselines in `tests/e2e/visual.spec.ts-snapshots/` cover the default inbox in light and dark,
+each state and notice in light, and each Setup page in light and dark, at 375, 768 and 1280 px. They are generated in the same
 Playwright image
 CI uses, so they match pixel for pixel. Screenshots taken directly on Windows or macOS will not
 match. To compare locally, use `npm run test:visual:podman`.
@@ -127,7 +171,9 @@ Review the new images before committing them. CI never updates baselines: a diff
 Tests never call the real GitHub API. All GitHub access goes through
 [src/server/github](src/server/github/README.md), and unit tests answer it from recorded files in
 [tests/fixtures/github](tests/fixtures/github/README.md). That README explains how to record a
-fixture with `gh api` and strip private data before saving it.
+fixture with `gh api` and strip private data before saving it. The browser tests and the
+performance and design checks run against `npm run stack:fixture`: a local fixture GitHub server,
+a database of its own and the production build, with no token and no network.
 
 ## Continuous integration
 

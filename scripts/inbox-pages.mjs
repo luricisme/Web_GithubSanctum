@@ -9,4 +9,8 @@ export const PAGES = [
   "/?state=empty-unconnected",
   "/?state=empty-no-match",
   "/?state=failed",
+  "/?state=service-down",
+  "/?notice=out_of_date",
+  "/?notice=partial",
+  "/?notice=rate_limited",
 ];

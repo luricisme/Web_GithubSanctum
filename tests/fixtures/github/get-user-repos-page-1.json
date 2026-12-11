@@ -1,0 +1,819 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/user/repos",
+    "query": {
+      "page": "1"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": [
+      {
+        "name": "storefront",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "octo-dev"
+        }
+      },
+      {
+        "name": "service-02",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "octo-dev"
+        }
+      },
+      {
+        "name": "service-03",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "octo-dev"
+        }
+      },
+      {
+        "name": "service-04",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "octo-dev"
+        }
+      },
+      {
+        "name": "service-05",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "octo-dev"
+        }
+      },
+      {
+        "name": "service-06",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "octo-dev"
+        }
+      },
+      {
+        "name": "service-07",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "octo-dev"
+        }
+      },
+      {
+        "name": "service-08",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "octo-dev"
+        }
+      },
+      {
+        "name": "service-09",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "octo-dev"
+        }
+      },
+      {
+        "name": "service-10",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "octo-dev"
+        }
+      },
+      {
+        "name": "service-11",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "octo-dev"
+        }
+      },
+      {
+        "name": "service-12",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "octo-dev"
+        }
+      },
+      {
+        "name": "service-13",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "octo-dev"
+        }
+      },
+      {
+        "name": "service-14",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "octo-dev"
+        }
+      },
+      {
+        "name": "service-15",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "octo-dev"
+        }
+      },
+      {
+        "name": "service-16",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "octo-dev"
+        }
+      },
+      {
+        "name": "service-17",
+        "private": false,
+        "archived": true,
+        "owner": {
+          "login": "octo-dev"
+        }
+      },
+      {
+        "name": "service-18",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "octo-dev"
+        }
+      },
+      {
+        "name": "service-19",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "octo-dev"
+        }
+      },
+      {
+        "name": "service-20",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "octo-dev"
+        }
+      },
+      {
+        "name": "storefront",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-02",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-03",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-04",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-05",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-06",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-07",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-08",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-09",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-10",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-11",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-12",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-13",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-14",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-15",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-16",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-17",
+        "private": false,
+        "archived": true,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-18",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-19",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-20",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-21",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-22",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-23",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-24",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-25",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-26",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-27",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-28",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-29",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-30",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-31",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-32",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-33",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-34",
+        "private": false,
+        "archived": true,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-35",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-36",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-37",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-38",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-39",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "service-40",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-web"
+        }
+      },
+      {
+        "name": "storefront",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-tools"
+        }
+      },
+      {
+        "name": "service-02",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-tools"
+        }
+      },
+      {
+        "name": "service-03",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "acme-tools"
+        }
+      },
+      {
+        "name": "service-04",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-tools"
+        }
+      },
+      {
+        "name": "service-05",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-tools"
+        }
+      },
+      {
+        "name": "service-06",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "acme-tools"
+        }
+      },
+      {
+        "name": "service-07",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-tools"
+        }
+      },
+      {
+        "name": "service-08",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-tools"
+        }
+      },
+      {
+        "name": "service-09",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "acme-tools"
+        }
+      },
+      {
+        "name": "service-10",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-tools"
+        }
+      },
+      {
+        "name": "service-11",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-tools"
+        }
+      },
+      {
+        "name": "service-12",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "acme-tools"
+        }
+      },
+      {
+        "name": "service-13",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-tools"
+        }
+      },
+      {
+        "name": "service-14",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-tools"
+        }
+      },
+      {
+        "name": "service-15",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "acme-tools"
+        }
+      },
+      {
+        "name": "service-16",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-tools"
+        }
+      },
+      {
+        "name": "service-17",
+        "private": false,
+        "archived": true,
+        "owner": {
+          "login": "acme-tools"
+        }
+      },
+      {
+        "name": "service-18",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "acme-tools"
+        }
+      },
+      {
+        "name": "service-19",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-tools"
+        }
+      },
+      {
+        "name": "service-20",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-tools"
+        }
+      },
+      {
+        "name": "service-21",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "acme-tools"
+        }
+      },
+      {
+        "name": "service-22",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-tools"
+        }
+      },
+      {
+        "name": "service-23",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-tools"
+        }
+      },
+      {
+        "name": "service-24",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "acme-tools"
+        }
+      },
+      {
+        "name": "service-25",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-tools"
+        }
+      },
+      {
+        "name": "service-26",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-tools"
+        }
+      },
+      {
+        "name": "service-27",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "acme-tools"
+        }
+      },
+      {
+        "name": "service-28",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-tools"
+        }
+      },
+      {
+        "name": "service-29",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "acme-tools"
+        }
+      },
+      {
+        "name": "service-30",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "acme-tools"
+        }
+      },
+      {
+        "name": "storefront",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "northwind"
+        }
+      },
+      {
+        "name": "service-02",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "northwind"
+        }
+      },
+      {
+        "name": "service-03",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "northwind"
+        }
+      },
+      {
+        "name": "service-04",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "northwind"
+        }
+      },
+      {
+        "name": "service-05",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "northwind"
+        }
+      },
+      {
+        "name": "service-06",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "northwind"
+        }
+      },
+      {
+        "name": "service-07",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "northwind"
+        }
+      },
+      {
+        "name": "service-08",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "northwind"
+        }
+      },
+      {
+        "name": "service-09",
+        "private": true,
+        "archived": false,
+        "owner": {
+          "login": "northwind"
+        }
+      },
+      {
+        "name": "service-10",
+        "private": false,
+        "archived": false,
+        "owner": {
+          "login": "northwind"
+        }
+      }
+    ]
+  },
+  "recordedAt": "2026-12-10",
+  "note": "First of two pages (100 repositories); the app asks for the next page because this one is full."
+}

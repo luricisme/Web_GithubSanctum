@@ -1,0 +1,186 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/graphql",
+    "operation": "InboxSearch",
+    "variables": {
+      "q": "is:pr is:open review-requested:octo-dev",
+      "after": null
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "data": {
+        "search": {
+          "issueCount": 3,
+          "pageInfo": {
+            "hasNextPage": false,
+            "endCursor": null
+          },
+          "nodes": [
+            {
+              "__typename": "PullRequest",
+              "id": "PR_r1",
+              "number": 201,
+              "title": "Fix the cart total",
+              "url": "https://github.com/acme-web/storefront/pull/201",
+              "isDraft": false,
+              "updatedAt": "2026-12-10T01:00:00Z",
+              "repository": {
+                "nameWithOwner": "acme-web/storefront"
+              },
+              "author": {
+                "login": "mia-chen"
+              },
+              "headRefName": "feature/201",
+              "baseRefName": "main",
+              "headRefOid": "00000000000000000000000000000000000000c9",
+              "changedFiles": 6,
+              "additions": 120,
+              "deletions": 30,
+              "reviewDecision": "REVIEW_REQUIRED",
+              "latestOpinionatedReviews": {
+                "nodes": []
+              },
+              "commits": {
+                "nodes": [
+                  {
+                    "commit": {
+                      "oid": "00000000000000000000000000000000000000c9",
+                      "statusCheckRollup": {
+                        "state": "SUCCESS"
+                      }
+                    }
+                  }
+                ]
+              },
+              "viewerLatestReview": null,
+              "reviewThreads": {
+                "totalCount": 0,
+                "pageInfo": {
+                  "hasNextPage": false,
+                  "endCursor": null
+                },
+                "nodes": []
+              },
+              "totalCommentsCount": 2,
+              "reviews": {
+                "totalCount": 1
+              }
+            },
+            {
+              "__typename": "PullRequest",
+              "id": "PR_r2",
+              "number": 202,
+              "title": "Draft: tracing",
+              "url": "https://github.com/northwind/service-03/pull/202",
+              "isDraft": true,
+              "updatedAt": "2026-12-10T01:00:00Z",
+              "repository": {
+                "nameWithOwner": "northwind/service-03"
+              },
+              "author": {
+                "login": "sam-ito"
+              },
+              "headRefName": "feature/202",
+              "baseRefName": "main",
+              "headRefOid": "00000000000000000000000000000000000000ca",
+              "changedFiles": 3,
+              "additions": 40,
+              "deletions": 8,
+              "reviewDecision": null,
+              "latestOpinionatedReviews": {
+                "nodes": []
+              },
+              "commits": {
+                "nodes": [
+                  {
+                    "commit": {
+                      "oid": "deadbeef",
+                      "statusCheckRollup": {
+                        "state": "PENDING"
+                      }
+                    }
+                  }
+                ]
+              },
+              "viewerLatestReview": null,
+              "reviewThreads": {
+                "totalCount": 0,
+                "pageInfo": {
+                  "hasNextPage": false,
+                  "endCursor": null
+                },
+                "nodes": []
+              },
+              "totalCommentsCount": 2,
+              "reviews": {
+                "totalCount": 1
+              }
+            },
+            {
+              "__typename": "PullRequest",
+              "id": "PR_r3",
+              "number": 203,
+              "title": "Retry on timeout",
+              "url": "https://github.com/acme-tools/service-02/pull/203",
+              "isDraft": false,
+              "updatedAt": "2026-12-10T01:00:00Z",
+              "repository": {
+                "nameWithOwner": "acme-tools/service-02"
+              },
+              "author": {
+                "login": "lena-park"
+              },
+              "headRefName": "feature/203",
+              "baseRefName": "main",
+              "headRefOid": "00000000000000000000000000000000000007ee",
+              "changedFiles": 3,
+              "additions": 40,
+              "deletions": 8,
+              "reviewDecision": null,
+              "latestOpinionatedReviews": {
+                "nodes": []
+              },
+              "commits": {
+                "nodes": [
+                  {
+                    "commit": {
+                      "oid": "00000000000000000000000000000000000000cb",
+                      "statusCheckRollup": {
+                        "state": "SUCCESS"
+                      }
+                    }
+                  }
+                ]
+              },
+              "viewerLatestReview": {
+                "commit": {
+                  "oid": "00000000000000000000000000000000000007ed"
+                }
+              },
+              "reviewThreads": {
+                "totalCount": 0,
+                "pageInfo": {
+                  "hasNextPage": false,
+                  "endCursor": null
+                },
+                "nodes": []
+              },
+              "totalCommentsCount": 2,
+              "reviews": {
+                "totalCount": 1
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "recordedAt": "2026-12-10",
+  "note": "PRs where my review (or my team's) is requested; the last one was also reviewed by me before."
+}

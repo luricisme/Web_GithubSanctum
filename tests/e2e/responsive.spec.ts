@@ -34,7 +34,7 @@ test("at 375px each row still shows repository, number, title, CI and review (SC
     .getByRole("list", { name: "Pull requests" })
     .getByRole("listitem")
     .first();
-  await expect(row.getByRole("link")).toBeVisible();
+  await expect(row.getByRole("link").first()).toBeVisible();
   await expect(
     row.getByText("lumen-works/billing-api", { exact: true }),
   ).toBeVisible();

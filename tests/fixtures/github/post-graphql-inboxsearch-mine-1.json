@@ -1,0 +1,655 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/graphql",
+    "operation": "InboxSearch",
+    "variables": {
+      "q": "is:pr is:open author:octo-dev",
+      "after": null
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "data": {
+        "search": {
+          "issueCount": 8,
+          "pageInfo": {
+            "hasNextPage": true,
+            "endCursor": "cursor-mine-1"
+          },
+          "nodes": [
+            {
+              "__typename": "PullRequest",
+              "id": "PR_m1",
+              "number": 101,
+              "title": "Add checkout summary",
+              "url": "https://github.com/acme-web/storefront/pull/101",
+              "isDraft": false,
+              "updatedAt": "2026-12-10T01:00:00Z",
+              "repository": {
+                "nameWithOwner": "acme-web/storefront"
+              },
+              "author": {
+                "login": "octo-dev"
+              },
+              "headRefName": "feature/101",
+              "baseRefName": "main",
+              "headRefOid": "0000000000000000000000000000000000000065",
+              "changedFiles": 3,
+              "additions": 40,
+              "deletions": 8,
+              "reviewDecision": "APPROVED",
+              "latestOpinionatedReviews": {
+                "nodes": []
+              },
+              "commits": {
+                "nodes": [
+                  {
+                    "commit": {
+                      "oid": "0000000000000000000000000000000000000065",
+                      "statusCheckRollup": {
+                        "state": "SUCCESS"
+                      }
+                    }
+                  }
+                ]
+              },
+              "viewerLatestReview": null,
+              "reviewThreads": {
+                "totalCount": 2,
+                "pageInfo": {
+                  "hasNextPage": false,
+                  "endCursor": null
+                },
+                "nodes": [
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  }
+                ]
+              },
+              "totalCommentsCount": 5,
+              "reviews": {
+                "totalCount": 2
+              }
+            },
+            {
+              "__typename": "PullRequest",
+              "id": "PR_m2",
+              "number": 102,
+              "title": "WIP: new pricing rules",
+              "url": "https://github.com/acme-web/storefront/pull/102",
+              "isDraft": true,
+              "updatedAt": "2026-12-10T01:00:00Z",
+              "repository": {
+                "nameWithOwner": "acme-web/storefront"
+              },
+              "author": {
+                "login": "octo-dev"
+              },
+              "headRefName": "feature/102",
+              "baseRefName": "main",
+              "headRefOid": "0000000000000000000000000000000000000066",
+              "changedFiles": 3,
+              "additions": 40,
+              "deletions": 8,
+              "reviewDecision": "CHANGES_REQUESTED",
+              "latestOpinionatedReviews": {
+                "nodes": []
+              },
+              "commits": {
+                "nodes": [
+                  {
+                    "commit": {
+                      "oid": "deadbeef",
+                      "statusCheckRollup": {
+                        "state": "FAILURE"
+                      }
+                    }
+                  }
+                ]
+              },
+              "viewerLatestReview": null,
+              "reviewThreads": {
+                "totalCount": 4,
+                "pageInfo": {
+                  "hasNextPage": false,
+                  "endCursor": null
+                },
+                "nodes": [
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  }
+                ]
+              },
+              "totalCommentsCount": 2,
+              "reviews": {
+                "totalCount": 1
+              }
+            },
+            {
+              "__typename": "PullRequest",
+              "id": "PR_m3",
+              "number": 103,
+              "title": "Bump the parser",
+              "url": "https://github.com/acme-tools/service-02/pull/103",
+              "isDraft": false,
+              "updatedAt": "2026-12-10T01:00:00Z",
+              "repository": {
+                "nameWithOwner": "acme-tools/service-02"
+              },
+              "author": {
+                "login": "octo-dev"
+              },
+              "headRefName": "feature/103",
+              "baseRefName": "main",
+              "headRefOid": "0000000000000000000000000000000000000067",
+              "changedFiles": 3,
+              "additions": 40,
+              "deletions": 8,
+              "reviewDecision": "REVIEW_REQUIRED",
+              "latestOpinionatedReviews": {
+                "nodes": []
+              },
+              "commits": {
+                "nodes": [
+                  {
+                    "commit": {
+                      "oid": "deadbeef",
+                      "statusCheckRollup": {
+                        "state": "PENDING"
+                      }
+                    }
+                  }
+                ]
+              },
+              "viewerLatestReview": null,
+              "reviewThreads": {
+                "totalCount": 0,
+                "pageInfo": {
+                  "hasNextPage": false,
+                  "endCursor": null
+                },
+                "nodes": []
+              },
+              "totalCommentsCount": 2,
+              "reviews": {
+                "totalCount": 1
+              }
+            },
+            {
+              "__typename": "PullRequest",
+              "id": "PR_m4",
+              "number": 104,
+              "title": "Docs only",
+              "url": "https://github.com/octo-dev/storefront/pull/104",
+              "isDraft": false,
+              "updatedAt": "2026-12-10T01:00:00Z",
+              "repository": {
+                "nameWithOwner": "octo-dev/storefront"
+              },
+              "author": {
+                "login": "octo-dev"
+              },
+              "headRefName": "feature/104",
+              "baseRefName": "main",
+              "headRefOid": "0000000000000000000000000000000000000068",
+              "changedFiles": 3,
+              "additions": 40,
+              "deletions": 8,
+              "reviewDecision": null,
+              "latestOpinionatedReviews": {
+                "nodes": [
+                  {
+                    "state": "APPROVED"
+                  }
+                ]
+              },
+              "commits": {
+                "nodes": [
+                  {
+                    "commit": {
+                      "oid": "deadbeef",
+                      "statusCheckRollup": null
+                    }
+                  }
+                ]
+              },
+              "viewerLatestReview": null,
+              "reviewThreads": {
+                "totalCount": 0,
+                "pageInfo": {
+                  "hasNextPage": false,
+                  "endCursor": null
+                },
+                "nodes": []
+              },
+              "totalCommentsCount": 2,
+              "reviews": {
+                "totalCount": 1
+              }
+            },
+            {
+              "__typename": "PullRequest",
+              "id": "PR_m5",
+              "number": 105,
+              "title": "Large refactor",
+              "url": "https://github.com/northwind/service-03/pull/105",
+              "isDraft": false,
+              "updatedAt": "2026-12-10T01:00:00Z",
+              "repository": {
+                "nameWithOwner": "northwind/service-03"
+              },
+              "author": {
+                "login": "octo-dev"
+              },
+              "headRefName": "feature/105",
+              "baseRefName": "main",
+              "headRefOid": "0000000000000000000000000000000000000069",
+              "changedFiles": 312,
+              "additions": 12345,
+              "deletions": 9876,
+              "reviewDecision": null,
+              "latestOpinionatedReviews": {
+                "nodes": []
+              },
+              "commits": {
+                "nodes": [
+                  {
+                    "commit": {
+                      "oid": "deadbeef",
+                      "statusCheckRollup": {
+                        "state": "ERROR"
+                      }
+                    }
+                  }
+                ]
+              },
+              "viewerLatestReview": null,
+              "reviewThreads": {
+                "totalCount": 100,
+                "pageInfo": {
+                  "hasNextPage": true,
+                  "endCursor": "t1"
+                },
+                "nodes": [
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": true
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  },
+                  {
+                    "isResolved": false
+                  }
+                ]
+              },
+              "totalCommentsCount": 2,
+              "reviews": {
+                "totalCount": 1
+              }
+            },
+            {
+              "__typename": "PullRequest",
+              "id": "PR_m6",
+              "number": 106,
+              "title": "<img src=x onerror=alert(1)> & \"quotes\" <script>x</script>",
+              "url": "https://github.com/acme-web/service-04/pull/106",
+              "isDraft": false,
+              "updatedAt": "2026-12-10T01:00:00Z",
+              "repository": {
+                "nameWithOwner": "acme-web/service-04"
+              },
+              "author": {
+                "login": "octo-dev"
+              },
+              "headRefName": "feature/106",
+              "baseRefName": "main",
+              "headRefOid": "000000000000000000000000000000000000006a",
+              "changedFiles": 3,
+              "additions": 40,
+              "deletions": 8,
+              "reviewDecision": null,
+              "latestOpinionatedReviews": {
+                "nodes": []
+              },
+              "commits": {
+                "nodes": [
+                  {
+                    "commit": {
+                      "oid": "deadbeef",
+                      "statusCheckRollup": {
+                        "state": "EXPECTED"
+                      }
+                    }
+                  }
+                ]
+              },
+              "viewerLatestReview": null,
+              "reviewThreads": {
+                "totalCount": 0,
+                "pageInfo": {
+                  "hasNextPage": false,
+                  "endCursor": null
+                },
+                "nodes": []
+              },
+              "totalCommentsCount": 2,
+              "reviews": {
+                "totalCount": 1
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "recordedAt": "2026-12-10",
+  "note": "First page of my open PRs (author search): approved, draft with changes requested, pending, no CI, 100+ threads, markup in the title."
+}

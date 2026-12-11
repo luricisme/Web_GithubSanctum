@@ -11,6 +11,12 @@ const REASON: Record<string, string | RegExp> = {
   "empty-unconnected": "Not connected to GitHub yet",
   "empty-no-match": "No pull requests match",
   failed: "Could not load pull requests",
+  "service-down": "The local service is not running",
+  "notice-out-of-date":
+    /The latest fetch failed\. GitHub could not be reached\./,
+  "notice-partial": /Some organisations could not be fetched: acme, globex\./,
+  "notice-rate-limited":
+    /GitHub's request limit is reached\. You can fetch again after/,
 };
 
 const rows = (page: Page) =>
@@ -60,31 +66,79 @@ test("empty-no-match is also reached by a search with no result, and Clear filte
   await expect(page.getByRole("searchbox", { name: /Search/ })).toHaveValue("");
 });
 
-test("failed offers Retry and shows no figure; Retry only shows a notice", async ({
-  page,
-}) => {
+test("failed offers Retry and shows no figure", async ({ page }) => {
   await page.goto("/?state=failed");
   await expect(page.locator("[data-hairline-figure]")).toHaveCount(0);
-  await page.getByRole("button", { name: "Retry" }).click();
-  await expect(page.getByRole("status")).toContainText("Not available yet");
+  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
 });
 
-test("empty states with a later-feature action only show a notice", async ({
+test("each state's next step is a real action", async ({ page }) => {
+  await page.goto("/?state=empty-unconnected");
+  await expect(
+    page.getByRole("link", { name: "Go to Connections" }),
+  ).toHaveAttribute("href", "/setup/connections");
+
+  await page.goto("/?state=empty-hidden");
+  await expect(
+    page.getByRole("link", { name: "Choose repositories" }),
+  ).toHaveAttribute("href", "/setup/repositories");
+
+  await page.goto("/?state=empty-none");
+  await expect(
+    page.getByRole("button", { name: "Refresh" }).last(),
+  ).toBeVisible();
+  const github = page.getByRole("link", { name: "Open GitHub" });
+  await expect(github).toHaveAttribute("href", "https://github.com/pulls");
+  await expect(github).toHaveAttribute("target", "_blank");
+  await expect(github).toHaveAttribute("rel", /noopener/);
+});
+
+test("service-down names what is missing and links to the Schedule section, with no secrets", async ({
   page,
 }) => {
-  const cases: [string, string][] = [
-    ["/?state=empty-none", "Refresh"],
-    ["/?state=empty-hidden", "Choose repositories"],
-    ["/?state=empty-unconnected", "Go to setup"],
-  ];
-  for (const [path, action] of cases) {
-    await page.goto(path);
-    await page
-      .getByRole("button", { name: action, exact: true })
-      .last()
-      .click();
-    await expect(page.getByRole("status")).toContainText("Not available yet");
-  }
+  await page.goto("/?state=service-down");
+  await expect(
+    page.getByText("The local service is not running"),
+  ).toBeVisible();
+  await expect(page.getByText(/\.env file is missing/)).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Show how to start" }),
+  ).toHaveAttribute("href", "/setup/schedule");
+  await expect(page.locator("[data-hairline-figure]")).toHaveCount(0);
+  const text = await page.content();
+  expect(text).not.toMatch(/postgres(ql)?:\/\//);
+  expect(text).not.toMatch(/\n\s+at \S+ \(/);
+});
+
+test("the notice views keep the rows and say what is wrong in words", async ({
+  page,
+}) => {
+  await page.goto("/?notice=out_of_date");
+  await expect(rows(page).first()).toBeVisible();
+  const notice = page.locator("[data-notice='out_of_date']");
+  await expect(notice).toContainText("Showing the fetch from");
+  await expect(notice.getByRole("button", { name: "Retry" })).toBeVisible();
+
+  await page.goto("/?notice=partial");
+  await expect(
+    page
+      .locator("[data-notice='partial']")
+      .getByRole("link", { name: "Open Connections" }),
+  ).toHaveAttribute("href", "/setup/connections");
+
+  await page.goto("/?notice=rate_limited");
+  await expect(page.locator("[data-notice='rate_limited']")).toContainText(
+    "You can fetch again after",
+  );
+  await expect(page.getByRole("button", { name: "Refresh" })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
+});
+
+test("an unknown notice value shows no notice", async ({ page }) => {
+  await page.goto("/?notice=nope");
+  await expect(page.locator("[data-notice]")).toHaveCount(0);
 });
 
 test("loading is a busy list whose rows reserve the final layout (FR-020)", async ({
