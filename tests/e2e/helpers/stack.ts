@@ -4,6 +4,7 @@ import type {
   FixtureMode,
   LoggedRequest,
 } from "../../support/github-fixture-server";
+import type { FixtureVariant } from "../../support/fixtures";
 
 const TOOLS_OVERRIDE = resolve("tests/support/fixture-tools.override.json");
 
@@ -31,6 +32,21 @@ export async function setFixtureMode(mode: FixtureMode): Promise<void> {
   });
   if (!response.ok)
     throw new Error(`Could not set the fixture mode to ${mode}`);
+}
+
+/**
+ * Switches the fixture GitHub to the `later` data (a second round: one more comment, review and
+ * commit) or back to the `plain` data; `resetStack` also returns to `plain`.
+ */
+export async function setFixtureVariant(
+  variant: FixtureVariant,
+): Promise<void> {
+  const response = await fetch(`${FIXTURE}/__control`, {
+    method: "POST",
+    body: JSON.stringify({ variant }),
+  });
+  if (!response.ok)
+    throw new Error(`Could not set the fixture variant to ${variant}`);
 }
 
 /** Clears the mode and the request log and re-seeds the database (or only clears it). */

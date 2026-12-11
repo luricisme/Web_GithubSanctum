@@ -12,7 +12,7 @@ const STOPS: ((page: Page) => Locator)[] = [
   (page) => page.getByRole("tabpanel"),
   (page) =>
     page.getByRole("list", { name: "Pull requests" }).getByRole("link").first(),
-  (page) => page.getByRole("button", { name: /^Open in app/ }).first(),
+  (page) => page.getByRole("link", { name: /^Open in app/ }).first(),
   (page) => page.getByRole("link", { name: /^Open on GitHub/ }).first(),
 ];
 
@@ -83,4 +83,82 @@ test("a truncated title shows its full value in the tooltip on hover", async ({
       .locator("[data-tooltip]")
       .filter({ hasText: "reports delivery metrics" }),
   ).toBeVisible();
+});
+
+test.describe("PR page", () => {
+  test("Tab reaches the header controls first, then the content in order, each with a visible outline and no trap", async ({
+    page,
+  }) => {
+    await page.goto("/pr/lumen-works/billing-api/482");
+    // The body streams in behind the header; tab once it is there.
+    await expect(page.getByRole("list", { name: "Timeline" })).toBeVisible();
+    const seen: string[] = [];
+    for (let step = 0; step < 40; step++) {
+      await page.keyboard.press("Tab");
+      const info = await page.evaluate(() => {
+        const el = document.activeElement as HTMLElement | null;
+        if (!el || el === document.body) return null;
+        const style = getComputedStyle(el);
+        return {
+          name:
+            el.getAttribute("aria-label") ??
+            el.textContent?.trim().slice(0, 40) ??
+            "",
+          outlineStyle: style.outlineStyle,
+          outlineWidth: parseFloat(style.outlineWidth),
+          top: el.getBoundingClientRect().top + window.scrollY,
+        };
+      });
+      // Focus left the page (back to the browser): there is no trap.
+      if (!info) break;
+      expect(info.outlineStyle, info.name).not.toBe("none");
+      expect(info.outlineWidth, info.name).toBeGreaterThan(0);
+      seen.push(info.name);
+    }
+    expect(seen[0]).toBe("Back to inbox");
+    expect(seen[1]).toBe("Open on GitHub");
+    expect(seen.length).toBeGreaterThan(4);
+  });
+});
+
+test.describe("PR page, Files changed", () => {
+  test("Tab reaches the tab, each file's summary and its Viewed checkbox in order, with a visible outline", async ({
+    page,
+  }) => {
+    await page.goto("/pr/lumen-works/billing-api/482?tab=files");
+    await expect(
+      page.getByRole("navigation", { name: "Changed files" }),
+    ).toBeVisible();
+    const seen: string[] = [];
+    for (let step = 0; step < 80; step++) {
+      await page.keyboard.press("Tab");
+      const info = await page.evaluate(() => {
+        const el = document.activeElement as HTMLElement | null;
+        if (!el || el === document.body) return null;
+        const style = getComputedStyle(el);
+        return {
+          name:
+            el.getAttribute("aria-label") ??
+            el.textContent?.trim().slice(0, 60) ??
+            "",
+          tag: el.tagName,
+          outlineStyle: style.outlineStyle,
+          outlineWidth: parseFloat(style.outlineWidth),
+        };
+      });
+      if (!info) break;
+      expect(info.outlineStyle, info.name).not.toBe("none");
+      expect(info.outlineWidth, info.name).toBeGreaterThan(0);
+      seen.push(`${info.tag}:${info.name}`);
+    }
+    const at = (needle: string) =>
+      seen.findIndex((entry) => entry.includes(needle));
+    expect(at("Back to inbox")).toBeGreaterThanOrEqual(0);
+    expect(at("Files changed")).toBeGreaterThan(at("Back to inbox"));
+    const summary = at("SUMMARY:src/proration/calc.ts");
+    const checkbox = at("Viewed (local): src/proration/calc.ts");
+    expect(checkbox).toBeGreaterThan(at("Files changed"));
+    // The checkbox is drawn over the end of the summary row and comes just before it in the tab order.
+    expect(checkbox).toBe(summary - 1);
+  });
 });

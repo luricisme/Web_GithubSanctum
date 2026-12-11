@@ -1,14 +1,19 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { PAGES } from "../../scripts/inbox-pages.mjs";
+import { PR_PAGES } from "../../scripts/pr-pages.mjs";
 import { SETUP_PAGES } from "../../scripts/setup-pages.mjs";
 import { SETUP_SECTIONS } from "@/lib/settings/sections";
-import { VIEWS } from "../e2e/helpers/views";
+import { PR_VIEWS, VIEWS } from "../e2e/helpers/views";
 
 const read = (file: string) => readFileSync(file, "utf8");
 
 it("renders the same inbox views in the Hallmark gate and the e2e tests", () => {
   expect(PAGES).toEqual(VIEWS.map((view) => view.path));
+});
+
+it("renders the same PR pages in the Hallmark gate and the e2e tests (Feature 004)", () => {
+  expect(PR_PAGES).toEqual(PR_VIEWS.map((view) => view.path));
 });
 
 it("renders every Setup section in the Hallmark gate", () => {

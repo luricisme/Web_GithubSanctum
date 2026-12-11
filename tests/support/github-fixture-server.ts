@@ -5,6 +5,7 @@ import {
   matchFixture,
   parseGraphqlBody,
   type Fixture,
+  type FixtureVariant,
   type IncomingRequest,
 } from "./fixtures";
 
@@ -37,6 +38,7 @@ export type LoggedRequest = {
   path: string;
   operation?: string;
   blocked?: boolean;
+  variant?: FixtureVariant;
 };
 
 export type FixtureServer = {
@@ -63,6 +65,7 @@ export function startFixtureServer(options: {
   onReset?: (options: { empty: boolean }) => Promise<void>;
 }): Promise<FixtureServer> {
   let mode: FixtureMode = "ok";
+  let variant: FixtureVariant = "plain";
   let log: LoggedRequest[] = [];
 
   const server = createServer(async (request, response) => {
@@ -82,22 +85,31 @@ export function startFixtureServer(options: {
         return send(200, log);
       }
       if (url.pathname === "/__control" && request.method === "POST") {
-        const { mode: next } = JSON.parse(await readBody(request)) as {
-          mode?: string;
-        };
-        if (!FIXTURE_MODES.includes(next as FixtureMode)) {
-          return send(400, { message: "unknown mode" });
+        const { mode: nextMode, variant: nextVariant } = JSON.parse(
+          await readBody(request),
+        ) as { mode?: string; variant?: string };
+        if (nextVariant !== undefined) {
+          if (nextVariant !== "plain" && nextVariant !== "later") {
+            return send(400, { message: "unknown variant" });
+          }
+          variant = nextVariant;
         }
-        mode = next as FixtureMode;
-        return send(200, { mode });
+        if (nextMode !== undefined) {
+          if (!FIXTURE_MODES.includes(nextMode as FixtureMode)) {
+            return send(400, { message: "unknown mode" });
+          }
+          mode = nextMode as FixtureMode;
+        }
+        return send(200, { mode, variant });
       }
       if (url.pathname === "/__reset" && request.method === "POST") {
         mode = "ok";
+        variant = "plain";
         log = [];
         await options.onReset?.({
           empty: url.searchParams.get("empty") === "1",
         });
-        return send(200, { mode });
+        return send(200, { mode, variant });
       }
 
       const incoming: IncomingRequest = {
@@ -124,6 +136,7 @@ export function startFixtureServer(options: {
         method: incoming.method,
         path: incoming.path,
         operation: incoming.graphql?.operationName,
+        variant,
       };
       if (!readOnly) {
         log.push({ ...entry, blocked: true });
@@ -146,7 +159,7 @@ export function startFixtureServer(options: {
         return send(500, { message: "Server Error" });
       }
 
-      const fixture = matchFixture(options.fixtures, incoming);
+      const fixture = matchFixture(options.fixtures, incoming, variant);
       if (!fixture) {
         return send(500, {
           message: `No recorded fixture for ${describeRequest(incoming)}.`,

@@ -128,10 +128,10 @@ type GraphqlFailure = {
   headers?: Record<string, string | number | undefined>;
 };
 
-type Collected = { partial: Set<ErrorCode>; sso: Set<string> };
+export type Collected = { partial: Set<ErrorCode>; sso: Set<string> };
 
 /** Runs one query. A response with data and errors is a partial result, not a failure. */
-async function runQuery(
+export async function runQuery(
   client: GithubClient,
   query: string,
   variables: Record<string, unknown>,

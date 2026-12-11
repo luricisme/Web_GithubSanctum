@@ -25,3 +25,12 @@ test("refuses the status route for another Host too", async ({ request }) => {
   });
   expect(response.status()).toBe(421);
 });
+
+test("refuses the PR page for another Host too", async ({ request }) => {
+  const path = `${baseURL}/pr/lumen-works/billing-api/482`;
+  expect(
+    (await request.get(path, { headers: { host: "127.0.0.1:3000" } })).status(),
+  ).toBe(200);
+  const response = await request.get(path, { headers: { host: "evil.test" } });
+  expect(response.status()).toBe(421);
+});

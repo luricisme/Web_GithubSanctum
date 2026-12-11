@@ -1,11 +1,13 @@
 import { and, eq, sql } from "drizzle-orm";
 import {
+  diffLayoutSchema,
   ownerSchema,
   repoNameSchema,
   ruleKindSchema,
   scopeModeSchema,
   fetchTimeSchema,
   reposFolderSchema,
+  type DiffLayout,
   type RuleKind,
   type ScopeMode,
 } from "@/lib/settings/schema";
@@ -16,14 +18,16 @@ import { scopeRules, settings } from "@/server/db/schema";
 import { z } from "zod";
 
 type SettingsRow = typeof settings.$inferSelect;
-export type Settings = Omit<SettingsRow, "repoScope"> & {
+export type Settings = Omit<SettingsRow, "repoScope" | "diffLayout"> & {
   repoScope: ScopeMode;
+  diffLayout: DiffLayout;
 };
 
-// The column is plain text with a check constraint, so the value is always one of the two modes.
+// The columns are plain text with check constraints, so each value is always one of the known ones.
 const typed = (row: SettingsRow): Settings => ({
   ...row,
   repoScope: scopeModeSchema.parse(row.repoScope),
+  diffLayout: diffLayoutSchema.parse(row.diffLayout),
 });
 
 const patchSchema = z
@@ -35,6 +39,7 @@ const patchSchema = z
     autostart: z.boolean(),
     openBrowser: z.boolean(),
     notifications: z.boolean(),
+    diffLayout: diffLayoutSchema,
   })
   .partial();
 

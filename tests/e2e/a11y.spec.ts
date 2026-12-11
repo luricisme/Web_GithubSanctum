@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "./helpers/hydrated";
-import { SCHEMES, VIEWS } from "./helpers/views";
+import { PR_VIEWS, SCHEMES, VIEWS } from "./helpers/views";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -26,7 +26,7 @@ for (const colorScheme of SCHEMES) {
   test.describe(`${colorScheme} theme`, () => {
     test.use({ colorScheme });
 
-    for (const view of VIEWS) {
+    for (const view of [...VIEWS, ...PR_VIEWS]) {
       test(`${view.path} has no WCAG 2.2 AA violations (FR-022)`, async ({
         page,
       }) => {

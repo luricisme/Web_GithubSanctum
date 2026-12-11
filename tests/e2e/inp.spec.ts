@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { expect, test } from "./helpers/hydrated";
+import { resetStack } from "./helpers/stack";
 
 // Lighthouse CI's navigation mode has no INP (research section 8), so INP is measured here.
 const webVitalsPath = resolve(
@@ -41,4 +42,64 @@ test("INP stays under 200 ms for real keyboard and pointer input (FR-016)", asyn
     .toBeGreaterThan(0);
   const inp = Math.max(...(await page.evaluate(() => window.__inp)));
   expect(inp, `INP was ${inp} ms`).toBeLessThan(200);
+});
+
+// Toggling Viewed and opening a large file are the two heavy interactions of the Files changed
+// view. The Viewed mark is written to the shared database, so this runs with the stateful tests.
+test.describe("@stateful PR Files changed", () => {
+  test.beforeEach(async () => {
+    await resetStack();
+  });
+  test.afterEach(async () => {
+    await resetStack();
+  });
+
+  test("INP stays under 200 ms when toggling Viewed and expanding a large file", async ({
+    page,
+  }) => {
+    await page.goto("/pr/lumen-works/web-app/1207?tab=files");
+    await page.addScriptTag({ path: webVitalsPath });
+    await page.evaluate(() => {
+      window.__inp = [];
+      window.webVitals.onINP((metric) => window.__inp.push(metric.value), {
+        reportAllChanges: true,
+        durationThreshold: 0,
+      });
+    });
+
+    const checkbox = page.getByRole("checkbox", {
+      name: "Viewed (local): src/checkout/form.tsx",
+    });
+    await checkbox.click();
+    await expect(checkbox).toBeChecked();
+    await checkbox.click();
+    await expect(checkbox).not.toBeChecked();
+
+    // A large file starts closed; opening it lays out its diff.
+    await page.goto("/pr/harbor-co/atlas/5000?tab=files");
+    await page.addScriptTag({ path: webVitalsPath });
+    await page.evaluate(() => {
+      window.__inp = [];
+      window.webVitals.onINP((metric) => window.__inp.push(metric.value), {
+        reportAllChanges: true,
+        durationThreshold: 0,
+      });
+    });
+    const id = await page
+      .locator("details[data-file-path]:not([open])")
+      .first()
+      .getAttribute("id");
+    const closed = page.locator(`#${id}`);
+    await closed.scrollIntoViewIfNeeded();
+    await closed.locator("summary").first().click();
+    await expect(closed).toHaveAttribute("open", "");
+
+    await expect
+      .poll(() => page.evaluate(() => window.__inp.length), {
+        message: "no INP value was observed",
+      })
+      .toBeGreaterThan(0);
+    const inp = Math.max(...(await page.evaluate(() => window.__inp)));
+    expect(inp, `INP was ${inp} ms`).toBeLessThan(200);
+  });
 });

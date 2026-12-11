@@ -1,12 +1,15 @@
 "use client";
 
 import { ExternalLinkIcon, MonitorIcon } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { formatCount } from "@/lib/inbox/format";
 import type { InboxRow } from "@/lib/inbox/schema";
+import { prHref } from "@/lib/pr/address";
 import { CiBadge, LabelBadge, ReviewBadge } from "./StatusBadges";
 
-type Props = { pr: InboxRow; notify: (what: string) => void };
+// `backQuery` is the inbox query string the PR page's "Back to inbox" link restores.
+type Props = { pr: InboxRow; backQuery: string };
 
 const plural = (n: number, one: string, many: string) =>
   `${formatCount(n)} ${n === 1 ? one : many}`;
@@ -15,7 +18,7 @@ const plural = (n: number, one: string, many: string) =>
 // that belong to the tab. Long values truncate with an ellipsis; the full value stays in the DOM
 // and in the tooltip (FR-021). The row reflows rather than hiding fields (FR-023, research R12).
 // Everything that comes from GitHub (title, branch, names) is rendered as plain text by React.
-export function PrRow({ pr, notify }: Props) {
+export function PrRow({ pr, backQuery }: Props) {
   const repository = `${pr.repository.owner}/${pr.repository.name}`;
   const exact = pr.updatedExact;
 
@@ -98,13 +101,24 @@ export function PrRow({ pr, notify }: Props) {
           <span className="sr-only">, {exact}</span>
         </time>
         <Button
+          asChild
           variant="outline"
           size="xs"
           aria-label={`Open in app: ${pr.title}`}
-          onClick={() => notify("Open in app")}
         >
-          <MonitorIcon aria-hidden="true" />
-          Open in app
+          {/* No prefetch: opening a PR is the user's action, a render must not look like one. */}
+          <Link
+            href={prHref(
+              pr.repository.owner,
+              pr.repository.name,
+              pr.number,
+              backQuery,
+            )}
+            prefetch={false}
+          >
+            <MonitorIcon aria-hidden="true" />
+            Open in app
+          </Link>
         </Button>
         <Button
           asChild

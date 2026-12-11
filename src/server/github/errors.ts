@@ -11,6 +11,7 @@ export type GithubErrorCode = Extract<
   | "sso_required"
   | "github_unavailable"
   | "network"
+  | "pr_not_found"
   | "unknown"
 >;
 
@@ -37,6 +38,7 @@ export function isGithubErrorCode(value: unknown): value is GithubErrorCode {
       "sso_required",
       "github_unavailable",
       "network",
+      "pr_not_found",
       "unknown",
     ].includes(value as string)
   );

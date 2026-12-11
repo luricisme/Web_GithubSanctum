@@ -48,9 +48,7 @@ test("My PRs rows carry the fields from the product brief", async ({
   );
   await expect(first.locator("time")).toContainText("just now");
   await expect(first.locator("time .sr-only")).toContainText("UTC");
-  await expect(
-    first.getByRole("button", { name: /^Open in app/ }),
-  ).toBeVisible();
+  await expect(first.getByRole("link", { name: /^Open in app/ })).toBeVisible();
   await expect(
     first.getByRole("link", { name: /^Open on GitHub/ }),
   ).toBeVisible();
@@ -107,7 +105,7 @@ test("repository filter, search, sort and hide drafts change the rows", async ({
   await expect(rows(page)).toHaveCount(11);
 });
 
-test("Open on GitHub is a real link to the PR, in a new tab; Open in app waits for feature 004", async ({
+test("Open on GitHub is a real link to the PR in a new tab; Open in app is a link to the PR page", async ({
   page,
 }) => {
   const external = trackExternalRequests(page);
@@ -122,18 +120,24 @@ test("Open on GitHub is a real link to the PR, in a new tab; Open in app waits f
   await expect(link).toHaveAttribute("target", "_blank");
   await expect(link).toHaveAttribute("rel", /noopener/);
 
-  await rows(page)
+  const app = rows(page)
     .first()
-    .getByRole("button", { name: /^Open in app/ })
-    .click();
-  await expect(page.getByRole("status").last()).toContainText(
-    "Not available yet",
-  );
-  await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/);
+    .getByRole("link", { name: /^Open in app/ });
+  await expect(app).toHaveAttribute("href", "/pr/lumen-works/billing-api/482");
+  await expect(app).not.toHaveAttribute("target", /./);
+  await expect(page.getByText("Not available yet")).toHaveCount(0);
   // Nothing was requested from outside this machine just by looking at the page.
   expect(external).toEqual([]);
-});
 
+  await app.click();
+  await expect(page).toHaveURL(/\/pr\/lumen-works\/billing-api\/482$/);
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Add proration for mid-cycle plan changes",
+    }),
+  ).toBeVisible();
+});
 test("a title with markup is shown as plain text and creates no element (spec FR-027)", async ({
   page,
 }) => {
@@ -156,8 +160,17 @@ test("opening the inbox asks GitHub for nothing and answers quickly (SC-001)", a
   page,
   request,
 }) => {
+  // PR pages opened by tests running at the same time read GitHub too; the inbox must add nothing
+  // beyond those reads.
+  const inboxReads = async () =>
+    (await fixtureLog()).filter(
+      (entry) =>
+        !/^(PrDetail|PrTimeline|PrReviewThreads)$/.test(
+          entry.operation ?? "",
+        ) && !/\/pulls\/\d+\/files/.test(entry.path),
+    ).length;
   await request.get("/"); // warm up
-  const before = (await fixtureLog()).length;
+  const before = await inboxReads();
   const started = Date.now();
   const response = await request.get("/");
   const elapsed = Date.now() - started;
@@ -165,7 +178,7 @@ test("opening the inbox asks GitHub for nothing and answers quickly (SC-001)", a
   expect(elapsed).toBeLessThan(1000);
 
   await page.goto("/");
-  expect((await fixtureLog()).length).toBe(before);
+  expect(await inboxReads()).toBe(before);
 });
 
 test("at 1280 x 800 at least 10 rows are fully visible without scrolling (SC-003)", async ({

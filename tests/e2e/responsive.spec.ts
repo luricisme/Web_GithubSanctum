@@ -1,5 +1,5 @@
 import { expect, test } from "./helpers/hydrated";
-import { VIEWS } from "./helpers/views";
+import { PR_VIEWS, VIEWS } from "./helpers/views";
 
 const WIDTHS = [320, 375, 768, 1280];
 
@@ -13,7 +13,7 @@ for (const width of WIDTHS) {
     page,
   }) => {
     await page.setViewportSize({ width, height: 800 });
-    for (const view of VIEWS) {
+    for (const view of [...VIEWS, ...PR_VIEWS]) {
       await page.goto(view.path);
       const overflow = await page.evaluate(
         () =>

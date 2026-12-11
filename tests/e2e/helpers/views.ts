@@ -22,3 +22,51 @@ export const VIEWS: readonly View[] = [
 ];
 
 export const SCHEMES = ["light", "dark"] as const;
+
+export type PrView = View & {
+  // Whether the page has its own visual baseline (the others are only checked for a11y and width).
+  visual: boolean;
+};
+
+// The PR pages (specs/004-pr-detail-readonly): no Hairline figure on any of them. F1 is mine with
+// threads in every state, F2 a fork PR awaiting my review, F3 hostile text.
+export const PR_VIEWS: readonly PrView[] = [
+  {
+    name: "pr-conversation",
+    path: "/pr/lumen-works/billing-api/482",
+    figures: 0,
+    visual: true,
+  },
+  {
+    name: "pr-hostile",
+    path: "/pr/lumen-works/web-app/479",
+    figures: 0,
+    visual: true,
+  },
+  { name: "pr-invalid", path: "/pr/x/y/z", figures: 0, visual: true },
+  {
+    name: "pr-conversation-f2",
+    path: "/pr/lumen-works/web-app/1207",
+    figures: 0,
+    visual: false,
+  },
+  {
+    name: "pr-files-unified",
+    path: "/pr/lumen-works/billing-api/482?tab=files",
+    figures: 0,
+    visual: true,
+  },
+  {
+    name: "pr-files-f2",
+    path: "/pr/lumen-works/web-app/1207?tab=files",
+    figures: 0,
+    visual: false,
+  },
+  // `layout=split` shows the split diff for this address only, without saving the choice.
+  {
+    name: "pr-files-split",
+    path: "/pr/lumen-works/web-app/1207?tab=files&layout=split",
+    figures: 0,
+    visual: true,
+  },
+];

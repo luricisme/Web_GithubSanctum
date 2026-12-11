@@ -35,6 +35,9 @@ it("names each forbidden thing and the file it is in", () => {
     "nested/c.js": 'const t = "ghp_' + "a".repeat(36) + '";',
     "nested/d.js": "// from src/server/github/client.ts",
     "nested/e.js": 'const p = "github_pat_' + "B".repeat(30) + '";',
+    "markdown/f.js": 'import Markdown from "react-markdown";',
+    "markdown/g.js": 'import "remark-gfm"; import "micromark";',
+    "markdown/h.js": 'import "mdast-util-to-hast";',
   });
   const problems = checkBundle(dir).join("\n");
   expect(problems).toContain("a.js: contains the Octokit library");
@@ -42,6 +45,10 @@ it("names each forbidden thing and the file it is in", () => {
   expect(problems).toContain("c.js: contains a classic token");
   expect(problems).toContain("d.js: contains a server module path");
   expect(problems).toContain("e.js: contains a fine-grained token");
+  expect(problems).toContain("f.js: contains react-markdown");
+  expect(problems).toContain("g.js: contains remark-gfm");
+  expect(problems).toContain("g.js: contains micromark");
+  expect(problems).toContain("h.js: contains mdast-util");
 });
 
 it("fails instead of passing when there is no build", () => {

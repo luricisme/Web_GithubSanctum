@@ -38,6 +38,10 @@ it("creates the inbox tables with their rules (Feature 003, data-model.md)", asy
     "known_repositories",
     "pull_requests",
     "fetch_runs",
+    "pr_open_state",
+    "pr_viewed_files",
+    "pr_done_items",
+    "pr_detail_cache",
   ]) {
     expect(names).toContain(name);
   }

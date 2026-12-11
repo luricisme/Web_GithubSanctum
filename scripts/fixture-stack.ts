@@ -14,6 +14,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
 import { SAMPLE_NOW } from "../src/lib/inbox/sample-data";
+import { buildPrFixtures } from "../tests/support/build-pr-fixtures";
 import { buildSampleFixtures } from "../tests/support/seed-from-sample";
 import { startFixtureServer } from "../tests/support/github-fixture-server";
 import { ensureDatabase } from "../tests/support/test-database";
@@ -48,7 +49,7 @@ async function main() {
 
   async function seed({ empty = false }: { empty?: boolean } = {}) {
     await drizzle(client).execute(
-      sql`truncate fetch_runs, pull_requests, known_repositories, scope_rules, settings restart identity cascade`,
+      sql`truncate fetch_runs, pull_requests, known_repositories, scope_rules, settings, pr_detail_cache, pr_open_state, pr_viewed_files, pr_done_items restart identity cascade`,
     );
     if (empty) return;
     const deps = defaultDeps();
@@ -64,7 +65,10 @@ async function main() {
 
   const fixtureServer = await startFixtureServer({
     port: FIXTURE_PORT,
-    fixtures: buildSampleFixtures(new Date(SAMPLE_NOW)),
+    fixtures: [
+      ...buildSampleFixtures(new Date(SAMPLE_NOW)),
+      ...buildPrFixtures(),
+    ],
     onReset: seed,
   });
   await seed();

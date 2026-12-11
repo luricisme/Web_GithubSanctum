@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { InboxScreen } from "@/components/sections/inbox/InboxScreen";
+import { parseInboxQuery } from "@/lib/inbox/query-string";
 import { parseNotice, parseState } from "@/lib/inbox/state";
 import { loadInboxView } from "@/server/inbox/view";
 
@@ -14,11 +15,14 @@ export const instant = false;
 export default async function Home({ searchParams }: PageProps<"/">) {
   // searchParams alone does not make the dev prerender wait for a request; connection() does.
   await connection();
-  const { state, notice } = await searchParams;
-  const view = await loadInboxView(parseState(state), parseNotice(notice));
+  const params = await searchParams;
+  const view = await loadInboxView(
+    parseState(params.state),
+    parseNotice(params.notice),
+  );
   return (
     <main className="mx-auto w-full max-w-(--container) px-4 py-4 md:px-6 lg:px-8">
-      <InboxScreen view={view} />
+      <InboxScreen view={view} initialQuery={parseInboxQuery(params)} />
     </main>
   );
 }

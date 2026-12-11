@@ -1,0 +1,143 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/repos/lumen-works/web-app/pulls/1207/files",
+    "query": {
+      "page": "1"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": [
+      {
+        "filename": "src/checkout/form.tsx",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 1,
+        "changes": 3,
+        "sha": "91314de960ae3b0487e418f4c369e16394e358dc",
+        "patch": "@@ -8,4 +8,5 @@\n export function CheckoutForm() {\n-  const [errors, setErrors] = useState({});\n+  const errors = useValidation(schema);\n+  const submit = useSubmit(errors);\n   return (\n     <form onSubmit={submit}>"
+      },
+      {
+        "filename": "src/checkout/validation.ts",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 2,
+        "changes": 4,
+        "sha": "3be1544cd9d38a3df0955727fcd6274f102dd001",
+        "patch": "@@ -1,5 +1,5 @@\n-import { validate } from \"legacy\";\n+import { check } from \"./schema\";\n \n export function validateForm(values: Values) {\n-  return validate(values);\n+  return check(values);\n }"
+      },
+      {
+        "filename": "src/checkout/schema.ts",
+        "status": "added",
+        "additions": 6,
+        "deletions": 0,
+        "changes": 6,
+        "sha": "811095cb951e6b00d3090f24815541fd0f39b0b2",
+        "patch": "@@ -0,0 +1,6 @@\n+import { object, string } from \"validation-lib\";\n+\n+export const schema = object({\n+  email: string().email(),\n+  postalCode: string().min(3),\n+});"
+      },
+      {
+        "filename": "src/checkout/legacy-validate.ts",
+        "status": "removed",
+        "additions": 0,
+        "deletions": 3,
+        "changes": 3,
+        "sha": "2a05075bf3b8947078c9ea6b2748db220b2f6354",
+        "patch": "@@ -1,3 +0,0 @@\n-export function validate(values: Values) {\n-  return Object.keys(values).length > 0;\n-}"
+      },
+      {
+        "filename": "src/checkout/Field.tsx",
+        "status": "renamed",
+        "additions": 6,
+        "deletions": 1,
+        "changes": 7,
+        "sha": "5196c084b3b1e425a636f1ad9ba7cdb11aaf5ada",
+        "previous_filename": "src/checkout/Input.tsx",
+        "patch": "@@ -1,3 +1,8 @@\n export function Field({ label, children }: Props) {\n-  return <label>{label}{children}</label>;\n+  return (\n+    <label>\n+      {label}\n+      {children}\n+    </label>\n+  );\n }"
+      },
+      {
+        "filename": "src/checkout/types.ts",
+        "status": "renamed",
+        "additions": 0,
+        "deletions": 0,
+        "changes": 0,
+        "sha": "53f01325099219dbe7ce0da692828f89e3c44133",
+        "previous_filename": "src/checkout/model.ts"
+      },
+      {
+        "filename": "assets/checkout-banner.png",
+        "status": "added",
+        "additions": 0,
+        "deletions": 0,
+        "changes": 0,
+        "sha": "d5961f00a412a455e41a0ec4ae39c9a7bda0c512"
+      },
+      {
+        "filename": "src/checkout/.gitkeep",
+        "status": "added",
+        "additions": 0,
+        "deletions": 0,
+        "changes": 0,
+        "sha": "c07d433fe7586448850bdeb6efb6312cd881bca3"
+      },
+      {
+        "filename": "generated/schema.gen.ts",
+        "status": "modified",
+        "additions": 4200,
+        "deletions": 3900,
+        "changes": 8100,
+        "sha": "93ab01c15cc45455061c6ffcd8418c999ef6f377"
+      },
+      {
+        "filename": "package.json",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "changes": 2,
+        "sha": "c1df266c71907f09f325a46bc3693f5f8c99d382",
+        "patch": "@@ -14,3 +14,3 @@\n   \"dependencies\": {\n-    \"legacy\": \"^1.2.0\",\n+    \"validation-lib\": \"^3.0.1\",\n     \"react\": \"^19.0.0\""
+      },
+      {
+        "filename": "docs/checkout.md",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "changes": 2,
+        "sha": "576e3a844ba380724aa6ff4c8245f80a3ed74e45",
+        "patch": "@@ -1,3 +1,3 @@\n # Checkout\n \n-Validation uses the legacy helper.\n+Validation uses validation-lib."
+      },
+      {
+        "filename": "tests/checkout/form.test.tsx",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "changes": 2,
+        "sha": "f1df9a383f13104eba3a0a482ca1cdf20fb61d98",
+        "patch": "@@ -1,3 +1,3 @@\n it(\"shows an error for an empty email\", () => {\n-  expect(legacyErrors({})).toHaveLength(1);\n+  expect(schemaErrors({})).toHaveLength(1);\n });"
+      },
+      {
+        "filename": "tests/checkout/validation.test.ts",
+        "status": "added",
+        "additions": 3,
+        "deletions": 0,
+        "changes": 3,
+        "sha": "c705f263af68ade9f68e99dd1532cf7b8712dc7c",
+        "patch": "@@ -0,0 +1,3 @@\n+it(\"accepts a valid email\", () => {\n+  expect(check({ email: \"a@b.co\" })).toEqual([]);\n+});"
+      },
+      {
+        "filename": "src/i18n/en.json",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 1,
+        "changes": 3,
+        "sha": "1e5d8a1d5b64815d8feff9d25b75367c651e7c4f",
+        "patch": "@@ -3,3 +3,4 @@\n   \"checkout\": {\n-    \"email\": \"E-mail\",\n+    \"email\": \"Email address\",\n+    \"postalCode\": \"Postal code\",\n   }"
+      }
+    ]
+  },
+  "recordedAt": "2026-12-11",
+  "note": "Changed files, page 1, of lumen-works/web-app#1207 (fictional)."
+}

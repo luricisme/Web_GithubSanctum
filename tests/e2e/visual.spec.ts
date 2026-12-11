@@ -1,10 +1,10 @@
 import { SETUP_PAGES } from "../../scripts/setup-pages.mjs";
 import { expect, test } from "./helpers/hydrated";
-import { VIEWS } from "./helpers/views";
+import { PR_VIEWS, VIEWS } from "./helpers/views";
 
 // Baselines change only through `npm run test:visual:update` (pinned image), never in CI (FR-015).
 // The default inbox is captured in both themes, each state in the light theme (FR-024); each Setup
-// page is captured in both themes.
+// page and each PR page is captured in both themes.
 const SHOTS = [
   ...VIEWS.map((view) => ({ view, scheme: "light" as const })),
   { view: VIEWS[0], scheme: "dark" as const },
@@ -18,14 +18,27 @@ const SETUP_SHOTS = SETUP_PAGES.flatMap((path) =>
   })),
 );
 
-for (const { name, path, scheme } of SETUP_SHOTS) {
+const PR_SHOTS = PR_VIEWS.filter((view) => view.visual).flatMap((view) =>
+  (["light", "dark"] as const).map((scheme) => ({
+    name: view.name,
+    path: view.path,
+    scheme,
+  })),
+);
+
+for (const { name, path, scheme } of [...SETUP_SHOTS, ...PR_SHOTS]) {
   test.describe(`${name} ${scheme}`, () => {
     test.use({ colorScheme: scheme });
 
     test(
       `${path} matches the approved baseline`,
       { tag: "@visual" },
-      async ({ page }) => {
+      async ({ page }, testInfo) => {
+        // Two columns do not fit at 375 px: the page shows unified there (spec US2).
+        test.skip(
+          name === "pr-files-split" && testInfo.project.name === "w375",
+          "split falls back to unified at 375 px",
+        );
         await page.goto(path);
         await page.evaluate(() => document.fonts.ready);
         await expect(page).toHaveScreenshot(`${name}-${scheme}.png`, {

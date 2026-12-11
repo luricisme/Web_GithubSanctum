@@ -23,6 +23,15 @@ import {
 
 const NOW = new Date("2026-12-10T01:00:00Z");
 
+describe("pr_not_found (feature 004)", () => {
+  it("carries only its code and a fixed message", () => {
+    const error = new GithubError("pr_not_found");
+    expect(error.code).toBe("pr_not_found");
+    expect(error.retryAt).toBeUndefined();
+    expect(error.message).toBe("GitHub request failed: pr_not_found");
+    expect(toGithubError(error, NOW)).toBe(error);
+  });
+});
 describe("classifyResponse (contracts/github-operations.md, Error set)", () => {
   it("401 is token_rejected", () => {
     expect(classifyResponse(401, {}, NOW).code).toBe("token_rejected");

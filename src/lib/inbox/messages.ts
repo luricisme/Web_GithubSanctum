@@ -16,6 +16,7 @@ export const ERROR_CODES = [
   "partial",
   "result_cap",
   "database_unavailable",
+  "pr_not_found",
   "unknown",
 ] as const;
 
@@ -69,6 +70,11 @@ const COPY: Record<ErrorCode, Copy> = {
     sentence: "The local database is not running.",
     next: "Start it from Setup, Schedule, then reload this page.",
   },
+  pr_not_found: {
+    sentence:
+      "This pull request cannot be found, or your token cannot read it.",
+    next: "Check the address, or open the pull request on GitHub.",
+  },
   unknown: {
     sentence: "Something went wrong while fetching.",
     next: "Try again; if it keeps happening, check Setup, Connections.",
@@ -93,4 +99,22 @@ export function sentenceFor(
 
 export function nextStepFor(code: ErrorCode): string {
   return COPY[code].next;
+}
+
+/** A merged or closed PR is not an error: the app simply no longer tracks it (spec FR-004). */
+export function notTrackedCopy(): { sentence: string; next: string } {
+  return {
+    sentence:
+      "This pull request is merged or closed, so the app no longer tracks it.",
+    next: "Open it on GitHub, or go back to the inbox.",
+  };
+}
+
+/** The notice above a stored copy shown because the live load failed (spec US5-2, US5-4). */
+export function storedCopyNotice(
+  code: ErrorCode,
+  loadedLabel: string,
+  retryAtLabel?: string,
+): string {
+  return `${sentenceFor(code, { retryAtLabel })} Showing what was loaded at ${loadedLabel}; it may be out of date.`;
 }
