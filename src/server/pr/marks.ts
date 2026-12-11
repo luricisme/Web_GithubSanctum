@@ -1,5 +1,6 @@
 import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
 import type { PrActionCode } from "@/lib/pr/actions";
+import { nextOpenState, type OpenState } from "@/lib/pr/new-items";
 import { EMPTY_MARKS, type PrMarks } from "@/lib/pr/schema";
 import {
   prDoneItems,
@@ -66,16 +67,35 @@ export async function readMarks(db: Db, nodeId: string): Promise<PrMarks> {
   };
 }
 
-/** The time after which items by others carry **New** inside the PR; null before a second visit. */
+/** The stored open baseline of a PR, or null when it was never opened. */
+export async function readOpenState(
+  db: Db,
+  nodeId: string,
+): Promise<OpenState | null> {
+  const [row] = await db
+    .select({
+      openedAt: prOpenState.openedAt,
+      marksSince: prOpenState.marksSince,
+    })
+    .from(prOpenState)
+    .where(eq(prOpenState.nodeId, nodeId));
+  return row ?? null;
+}
+
+/**
+ * The time after which items by others carry **New** inside the PR; null on a first visit. For
+ * live data it is what `recordOpen` is about to store (an opening more than 30 minutes after the
+ * last one starts a new visit), so the markers show on the very load that opens the PR and not
+ * only on the next one. A stored copy is not an opening and shows the stored value.
+ */
 export async function readMarksSince(
   db: Db,
   nodeId: string,
+  loadedAt?: Date,
 ): Promise<Date | null> {
-  const [row] = await db
-    .select({ marksSince: prOpenState.marksSince })
-    .from(prOpenState)
-    .where(eq(prOpenState.nodeId, nodeId));
-  return row?.marksSince ?? null;
+  const stored = await readOpenState(db, nodeId);
+  if (!loadedAt) return stored?.marksSince ?? null;
+  return nextOpenState(stored, loadedAt).marksSince;
 }
 
 /**

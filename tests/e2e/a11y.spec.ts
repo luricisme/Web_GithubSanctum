@@ -1,5 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "./helpers/hydrated";
+import { openInbox, withNewActivity, openF1 } from "./helpers/new-activity";
+import { fixtureAction, resetStack } from "./helpers/stack";
 import { PR_VIEWS, SCHEMES, VIEWS } from "./helpers/views";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -56,6 +58,40 @@ for (const colorScheme of SCHEMES) {
         .getByRole("button", { name: /src\/proration\/calc\.ts:8 / })
         .click();
       await expect(page.locator("[data-current]")).toBeFocused();
+      expect(await violations(page)).toEqual([]);
+    });
+  });
+}
+
+// New-activity badges in the inbox and New markers in the PR (feature 004). They need the stack's
+// database changed, so they run with the stateful tests.
+for (const colorScheme of SCHEMES) {
+  test.describe(`@stateful ${colorScheme} theme, new activity`, () => {
+    test.use({ colorScheme });
+    test.beforeEach(async () => {
+      await resetStack();
+    });
+    test.afterEach(async () => {
+      await resetStack();
+    });
+
+    test("the inbox with badges has no WCAG 2.2 AA violations", async ({
+      page,
+    }) => {
+      await fixtureAction({ name: "openAll" });
+      await openInbox(page);
+      await expect(page.locator("[data-new-badge]").first()).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+    });
+
+    test("the PR with New markers has no WCAG 2.2 AA violations", async ({
+      page,
+    }) => {
+      await withNewActivity(page);
+      await openF1(page);
+      await expect(
+        page.locator("[data-new-marker]:visible").first(),
+      ).toBeVisible();
       expect(await violations(page)).toEqual([]);
     });
   });

@@ -8,7 +8,12 @@ import {
   it,
   vi,
 } from "vitest";
-import { setDiffLayout, setDone, setViewed } from "@/app/pr/actions";
+import {
+  recordOpen,
+  setDiffLayout,
+  setDone,
+  setViewed,
+} from "@/app/pr/actions";
 import { prDetailSchema } from "@/lib/pr/schema";
 import { getDb } from "@/server/db/client";
 import { writeCache } from "@/server/pr/cache";
@@ -61,17 +66,32 @@ const doneRows = () =>
     sql`select item_id from pr_done_items order by item_id`,
   );
 
+const openRows = () =>
+  db.execute<{ opened_at: Date; marks_since: Date | null }>(
+    sql`select opened_at, marks_since from pr_open_state`,
+  );
+
 const viewedRows = () =>
   db.execute<{ path: string; content_sha: string }>(
     sql`select path, content_sha from pr_viewed_files order by path`,
   );
 
+// The clock the actions read; recordOpen compares `loadedAt` with it.
+const NOW = new Date("2026-12-11T08:00:00.000Z");
+const minutes = (n: number) => new Date(NOW.getTime() + n * 60_000);
+
 let fetchSpy: ReturnType<typeof vi.spyOn>;
 beforeEach(async () => {
+  // The fixed clock is honoured only while the background service is off.
+  vi.stubEnv("SANCTUM_BACKGROUND", "off");
+  vi.stubEnv("SANCTUM_FIXED_NOW", NOW.toISOString());
   await clean();
   fetchSpy = vi.spyOn(globalThis, "fetch");
 });
-afterEach(() => fetchSpy.mockRestore());
+afterEach(() => {
+  fetchSpy.mockRestore();
+  vi.unstubAllEnvs();
+});
 
 describe("setViewed", () => {
   it("inserts the mark with the cached file's sha, and deletes it again", async () => {
@@ -267,6 +287,105 @@ describe("setDone", () => {
     await cacheDetail();
     await setDone(input);
     await setDone({ ...input, done: false });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("recordOpen", () => {
+  const open = (loadedAt: Date, nodeId = SAMPLE_NODE_ID) =>
+    recordOpen({ nodeId, loadedAt: loadedAt.toISOString() });
+  const state = async () => {
+    const [row] = await openRows();
+    return row
+      ? {
+          openedAt: new Date(row.opened_at).toISOString(),
+          marksSince: row.marks_since
+            ? new Date(row.marks_since).toISOString()
+            : null,
+        }
+      : null;
+  };
+
+  it("the first opening sets the baseline to loadedAt and marks nothing", async () => {
+    await storeRow();
+    expect(await open(minutes(-5))).toEqual({ ok: true });
+    expect(await state()).toEqual({
+      openedAt: minutes(-5).toISOString(),
+      marksSince: null,
+    });
+  });
+
+  it("an opening in the same visit (a reload, a Refresh) moves the baseline and keeps marksSince", async () => {
+    await storeRow();
+    await open(minutes(-120));
+    await open(minutes(-60)); // a new visit: marksSince becomes the first baseline
+    expect(await state()).toEqual({
+      openedAt: minutes(-60).toISOString(),
+      marksSince: minutes(-120).toISOString(),
+    });
+    await open(minutes(-45)); // 15 minutes later: same visit
+    expect(await state()).toEqual({
+      openedAt: minutes(-45).toISOString(),
+      marksSince: minutes(-120).toISOString(),
+    });
+  });
+
+  it("an opening more than 30 minutes after the last starts a new visit", async () => {
+    await storeRow();
+    await open(minutes(-100));
+    await open(minutes(-60));
+    await open(minutes(-20)); // 40 minutes after the last opening
+    expect(await state()).toEqual({
+      openedAt: minutes(-20).toISOString(),
+      marksSince: minutes(-60).toISOString(),
+    });
+  });
+
+  it("never moves the baseline back", async () => {
+    await storeRow();
+    await open(minutes(-10));
+    await open(minutes(-50));
+    expect((await state())?.openedAt).toBe(minutes(-10).toISOString());
+  });
+
+  it("refuses a pull request that is not stored", async () => {
+    expect(await open(minutes(0), "PR_unknown")).toMatchObject({
+      ok: false,
+      code: "not_stored",
+    });
+    expect(await state()).toBeNull();
+  });
+
+  it("refuses a loadedAt older than 24 hours or more than a minute in the future", async () => {
+    await storeRow();
+    for (const bad of [minutes(-24 * 60 - 1), minutes(2)]) {
+      expect(await open(bad)).toMatchObject({
+        ok: false,
+        code: "invalid_input",
+      });
+    }
+    expect(await state()).toBeNull();
+    // The edges themselves are accepted.
+    expect(await open(minutes(-24 * 60 + 1))).toEqual({ ok: true });
+    expect(await open(minutes(0.5))).toEqual({ ok: true });
+  });
+
+  it("refuses malformed input and never calls GitHub", async () => {
+    await storeRow();
+    for (const bad of [
+      null,
+      {},
+      { nodeId: SAMPLE_NODE_ID },
+      { nodeId: SAMPLE_NODE_ID, loadedAt: "yesterday" },
+      { nodeId: "", loadedAt: NOW.toISOString() },
+      { nodeId: SAMPLE_NODE_ID, loadedAt: 12345 },
+    ]) {
+      expect(await recordOpen(bad)).toMatchObject({
+        ok: false,
+        code: "invalid_input",
+      });
+    }
+    expect(await state()).toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

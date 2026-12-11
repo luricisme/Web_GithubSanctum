@@ -64,3 +64,18 @@ export async function fixtureLog(): Promise<LoggedRequest[]> {
   const response = await fetch(`${FIXTURE}/__log`);
   return (await response.json()) as LoggedRequest[];
 }
+
+/**
+ * Changes the stack's own database for a test (the fixture clock is fixed, so some states cannot
+ * be reached by waiting): `ageOpenState` moves every open baseline back by `minutes`, and
+ * `openAll` records every stored PR as opened a day before the fixed clock.
+ */
+export async function fixtureAction(
+  action: { name: "ageOpenState"; minutes: number } | { name: "openAll" },
+): Promise<void> {
+  const response = await fetch(`${FIXTURE}/__action`, {
+    method: "POST",
+    body: JSON.stringify(action),
+  });
+  if (!response.ok) throw new Error(`Could not run ${action.name}`);
+}

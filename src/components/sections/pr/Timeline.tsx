@@ -18,10 +18,13 @@ export function Timeline({
   entries,
   truncated,
   now,
+  newIds = new Set<string>(),
 }: {
   entries: readonly TimelineEntry[];
   truncated: boolean;
   now: Date;
+  // Entries that came after my previous visit, from somebody else.
+  newIds?: ReadonlySet<string>;
 }) {
   const ordered = [...entries].sort((a, b) => timeOf(a) - timeOf(b));
   if (ordered.length === 0) {
@@ -32,11 +35,26 @@ export function Timeline({
       <ol aria-label="Timeline" className="m-0 list-none p-0">
         {ordered.map((entry) =>
           entry.kind === "comment" ? (
-            <TimelineComment key={entry.id} entry={entry} now={now} />
+            <TimelineComment
+              key={entry.id}
+              entry={entry}
+              now={now}
+              isNew={newIds.has(entry.id)}
+            />
           ) : entry.kind === "review" ? (
-            <TimelineReview key={entry.id} entry={entry} now={now} />
+            <TimelineReview
+              key={entry.id}
+              entry={entry}
+              now={now}
+              isNew={newIds.has(entry.id)}
+            />
           ) : (
-            <TimelineCommit key={entry.id} entry={entry} now={now} />
+            <TimelineCommit
+              key={entry.id}
+              entry={entry}
+              now={now}
+              isNew={newIds.has(entry.id)}
+            />
           ),
         )}
       </ol>

@@ -145,6 +145,25 @@ describe("a live load", () => {
       viewed: { "src/a.ts": true },
       done: { IC_1: true },
     });
+    // More than 30 minutes after the last opening: a new visit, so the old baseline is the
+    // time the markers count from, on this very load.
+    expect(result.marksSince).toBe("2026-12-10T00:00:00.000Z");
+  });
+
+  it("keeps marksSince inside a visit, and has none on a first visit", async () => {
+    await storeRow();
+    expect(
+      ((await loadPrPage(SAMPLE_REF, deps(open()))) as { marksSince: unknown })
+        .marksSince,
+    ).toBeNull();
+
+    await db.insert(prOpenState).values({
+      nodeId: SAMPLE_NODE_ID,
+      openedAt: new Date(NOW.getTime() - 10 * 60_000),
+      marksSince: new Date("2026-12-09T00:00:00Z"),
+    });
+    const result = await loadPrPage(SAMPLE_REF, deps(open()));
+    if (result.result !== "ready") throw new Error("expected ready");
     expect(result.marksSince).toBe("2026-12-09T00:00:00.000Z");
   });
 

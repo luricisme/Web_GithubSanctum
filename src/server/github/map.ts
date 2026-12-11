@@ -1,4 +1,5 @@
 import type { CiState, ReviewState } from "@/lib/inbox/schema";
+import { NEW_CAP, type Activity } from "@/lib/pr/new-items";
 import type {
   ChangedFile,
   PrDetail,
@@ -38,6 +39,8 @@ export type PullRequestRecord = {
   commentsCount: number;
   reviewsCount: number;
   updatedAt: Date;
+  // Times of comments, reviews and commits by others (research R1); absent means none stored.
+  activity?: Activity;
 };
 
 export function mapCiState(state: string | null | undefined): CiState {
@@ -87,10 +90,63 @@ export function reviewedAndChanged(node: PullRequestNode): boolean {
   return Boolean(reviewedOid) && reviewedOid !== node.headRefOid;
 }
 
+const sameLogin = (login: string | null | undefined, viewer: string) =>
+  viewer !== "" && (login ?? "").toLowerCase() === viewer.toLowerCase();
+
+/** The newest NEW_CAP times, ascending; a time that is not a date is dropped. */
+function newest(times: (string | null | undefined)[]): string[] {
+  return times
+    .filter((time): time is string => typeof time === "string")
+    .map((time) => new Date(time))
+    .filter((date) => !Number.isNaN(date.getTime()))
+    .sort((a, b) => a.getTime() - b.getTime())
+    .slice(-NEW_CAP)
+    .map((date) => date.toISOString());
+}
+
+/**
+ * The times of comments, submitted reviews and commits that were not made by the viewer
+ * (contracts/github-operations.md, "InboxSearch change"). A comment with no author (a deleted
+ * account) and a commit whose e-mail GitHub cannot link to an account count as somebody else's; a
+ * review that is pending or has no submission time is skipped.
+ */
+export function mapActivity(
+  node: PullRequestNode,
+  viewerLogin: string,
+): Activity {
+  const comments = (node.comments?.nodes ?? []).flatMap((comment) =>
+    comment && !sameLogin(comment.author?.login, viewerLogin)
+      ? [comment.createdAt]
+      : [],
+  );
+  const reviews = (node.reviews?.nodes ?? []).flatMap((review) =>
+    review &&
+    review.state !== "PENDING" &&
+    review.submittedAt &&
+    !sameLogin(review.author?.login, viewerLogin)
+      ? [review.submittedAt]
+      : [],
+  );
+  const commits = (node.commits?.nodes ?? []).flatMap((entry) => {
+    const commit = entry?.commit;
+    if (!commit?.committedDate) return [];
+    const mine =
+      sameLogin(commit.author?.user?.login, viewerLogin) ||
+      sameLogin(commit.committer?.user?.login, viewerLogin);
+    return mine ? [] : [commit.committedDate];
+  });
+  return {
+    comments: newest(comments),
+    reviews: newest(reviews),
+    commits: newest(commits),
+  };
+}
+
 /** One PR record, or null when the node cannot be shown (no safe URL, bad repository name). */
 export function mapPullRequest(
   node: PullRequestNode,
   extraUnresolved = 0,
+  viewerLogin = "",
 ): PullRequestRecord | null {
   const url = safeGithubUrl(node.url);
   const [owner, repo, ...rest] = node.repository.nameWithOwner.split("/");
@@ -98,7 +154,7 @@ export function mapPullRequest(
   const updatedAt = new Date(node.updatedAt);
   if (Number.isNaN(updatedAt.getTime())) return null;
 
-  const lastCommit = node.commits?.nodes.at(-1)?.commit;
+  const lastCommit = (node.lastCommit ?? node.commits)?.nodes.at(-1)?.commit;
   const latestStates = (node.latestOpinionatedReviews?.nodes ?? [])
     .map((review) => review?.state)
     .filter((state): state is string => typeof state === "string");
@@ -124,6 +180,7 @@ export function mapPullRequest(
     commentsCount: node.totalCommentsCount ?? 0,
     reviewsCount: node.reviews?.totalCount ?? 0,
     updatedAt,
+    activity: mapActivity(node, viewerLogin),
   };
 }
 

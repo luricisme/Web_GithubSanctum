@@ -9,11 +9,14 @@ export function ConversationView({
   detail,
   now,
   tracked = false,
+  newIds,
 }: {
   detail: PrDetail;
   now: Date;
   // Done marks are saved for a PR that is in the inbox only.
   tracked?: boolean;
+  // Entries that came after my previous visit, from somebody else.
+  newIds?: ReadonlySet<string>;
 }) {
   return (
     <div className="flex flex-col gap-6">
@@ -44,6 +47,7 @@ export function ConversationView({
           entries={detail.timeline}
           truncated={detail.timelineTruncated}
           now={now}
+          newIds={newIds}
         />
       </section>
     </div>

@@ -30,7 +30,7 @@ export PATH=/opt/node/bin:$PATH
 node -v
 npm ci
 npm run build
-npx playwright test --grep @visual${check ? "" : " --update-snapshots"}`;
+npx playwright test --grep @visual --workers=1${check ? "" : " --update-snapshots"}`;
 
 // Named volumes keep the Linux node_modules and .next away from the host's (Windows) copies.
 const args = [

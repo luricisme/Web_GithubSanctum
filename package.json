@@ -15,7 +15,7 @@
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "test:e2e": "playwright test --grep-invert \"@visual|@stateful\" && playwright test --grep @stateful --project=w1280 --workers=1",
-    "test:visual": "playwright test --grep @visual",
+    "test:visual": "playwright test --grep @visual --workers=1",
     "db:up": "podman compose up -d",
     "db:migrate": "drizzle-kit migrate",
     "db:check": "tsx scripts/db-check.ts",

@@ -12,6 +12,8 @@ import { ThreadBox } from "./ThreadBox";
 
 type Anchors = Record<string, ReviewThread[]>;
 
+const NO_NEW_IDS: ReadonlySet<string> = new Set();
+
 type Props = {
   path: string;
   patch: string;
@@ -19,6 +21,8 @@ type Props = {
   anchors: Anchors;
   now: Date;
   idPrefix?: string;
+  // Comments that came after my previous visit, from somebody else.
+  newIds?: ReadonlySet<string>;
 };
 
 const ROW = {
@@ -62,11 +66,13 @@ function ThreadRows({
   columns,
   now,
   idPrefix,
+  newIds,
 }: {
   threads: ReviewThread[];
   columns: number;
   now: Date;
   idPrefix: string;
+  newIds: ReadonlySet<string>;
 }) {
   if (threads.length === 0) return null;
   return (
@@ -80,6 +86,7 @@ function ThreadRows({
               thread={thread}
               now={now}
               idPrefix={idPrefix}
+              newIds={newIds}
             />
           ))}
         </div>
@@ -93,11 +100,13 @@ function UnifiedHunk({
   anchors,
   now,
   idPrefix,
+  newIds,
 }: {
   hunk: Hunk;
   anchors: Anchors;
   now: Date;
   idPrefix: string;
+  newIds: ReadonlySet<string>;
 }) {
   return (
     <>
@@ -122,6 +131,7 @@ function UnifiedHunk({
             columns={4}
             now={now}
             idPrefix={idPrefix}
+            newIds={newIds}
           />
         </Fragment>
       ))}
@@ -163,11 +173,13 @@ function SplitHunk({
   anchors,
   now,
   idPrefix,
+  newIds,
 }: {
   hunk: Hunk;
   anchors: Anchors;
   now: Date;
   idPrefix: string;
+  newIds: ReadonlySet<string>;
 }) {
   return (
     <>
@@ -190,6 +202,7 @@ function SplitHunk({
             columns={4}
             now={now}
             idPrefix={idPrefix}
+            newIds={newIds}
           />
         </Fragment>
       ))}
@@ -208,6 +221,7 @@ export function DiffTable({
   anchors,
   now,
   idPrefix = "",
+  newIds = NO_NEW_IDS,
 }: Props) {
   const hunks = parsePatch(patch);
   return (
@@ -239,6 +253,7 @@ export function DiffTable({
                 anchors={anchors}
                 now={now}
                 idPrefix={idPrefix}
+                newIds={newIds}
               />
             ) : (
               <UnifiedHunk
@@ -247,6 +262,7 @@ export function DiffTable({
                 anchors={anchors}
                 now={now}
                 idPrefix={idPrefix}
+                newIds={newIds}
               />
             ),
           )}

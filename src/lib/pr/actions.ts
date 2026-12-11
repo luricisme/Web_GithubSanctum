@@ -18,6 +18,16 @@ export const setDoneInput = z.object({
 });
 export type SetDoneInput = z.infer<typeof setDoneInput>;
 
+export const recordOpenInput = z.object({
+  nodeId: z.string().min(1).max(200),
+  loadedAt: z.iso.datetime(),
+});
+export type RecordOpenInput = z.infer<typeof recordOpenInput>;
+
+/** A `loadedAt` older than this, or later than the clock by more than a minute, is refused. */
+export const OPEN_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+export const OPEN_MAX_FUTURE_MS = 60 * 1000;
+
 export const setDiffLayoutInput = z.object({ layout: diffLayoutSchema });
 
 export type PrActionCode =

@@ -74,6 +74,12 @@ function findTarget(entry: JumpTarget): HTMLElement | null {
   return candidates.find(isShown) ?? candidates[0] ?? null;
 }
 
+// Tests wait for data-hydrated before they press keys: a ref callback runs once the frame is
+// interactive and, unlike state, costs no second render.
+const markHydrated = (element: HTMLElement | null) => {
+  if (element) element.dataset.hydrated = "true";
+};
+
 // Shows one view at a time and keeps all of them mounted, so a view keeps its place when you
 // switch away and back (spec FR-003). The tab is mirrored into ?tab= without adding history
 // entries. It also owns "jump": switch to the view that holds the target, open the file around it,
@@ -157,7 +163,12 @@ export function PrFrame({ views, initialTab, panel }: Props) {
   if (views.length === 1) {
     return (
       <Context.Provider value={{ current, jump }}>
-        <div className="flex flex-col gap-3" onKeyDown={onKeyDown}>
+        <div
+          className="flex flex-col gap-3"
+          data-pr-frame=""
+          ref={markHydrated}
+          onKeyDown={onKeyDown}
+        >
           {panel}
           {views[0].content}
         </div>
@@ -171,6 +182,8 @@ export function PrFrame({ views, initialTab, panel }: Props) {
         value={tab}
         onValueChange={change}
         onKeyDown={onKeyDown}
+        data-pr-frame=""
+        ref={markHydrated}
         className="gap-3 lg:grid lg:grid-cols-4 lg:gap-x-6"
       >
         {/* Sticky, so a person deep in one view can switch without scrolling up first. */}

@@ -38,6 +38,9 @@ Order of work, with the rule that decides each step:
 | same errors, no cached copy | none | `error` |
 | `token_rejected`, `sso_required` | none; a stored copy is **not** shown | `error` |
 
+   `marksSince` in a `ready` result is what `recordOpen` is about to store (`nextOpenState` applied to
+   the stored baseline and this load's `loadedAt`), so the **New** markers show on the load that
+   opens the PR and not only on the next one; a stored copy shows the stored `marks_since`.
 5. `partial` codes from the load (SSO) are attached to `ready` and shown with the existing
    "partial" notice wording.
 

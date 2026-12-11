@@ -195,7 +195,9 @@ export async function loadPrPage(
         list: stored.list,
         marks: await readMarks(db, detail.nodeId),
         marksSince:
-          (await readMarksSince(db, detail.nodeId))?.toISOString() ?? null,
+          (
+            await readMarksSince(db, detail.nodeId, new Date(detail.loadedAt))
+          )?.toISOString() ?? null,
         partial: live.partial,
       };
     } catch (error) {

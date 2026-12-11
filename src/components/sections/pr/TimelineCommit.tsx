@@ -6,12 +6,21 @@ import { GithubLink, TimelineItem } from "./TimelineItem";
 
 type Commit = Extract<TimelineEntry, { kind: "commit" }>;
 
-export function TimelineCommit({ entry, now }: { entry: Commit; now: Date }) {
+export function TimelineCommit({
+  entry,
+  now,
+  isNew = false,
+}: {
+  entry: Commit;
+  now: Date;
+  isNew?: boolean;
+}) {
   const oid = shortOid(entry.oid);
   return (
     <TimelineItem
       kind="commit"
       author={entry.author}
+      isNew={isNew}
       meta={
         <>
           <span className="inline-flex items-center gap-1 text-xs text-muted">

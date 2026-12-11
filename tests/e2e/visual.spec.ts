@@ -1,5 +1,7 @@
 import { SETUP_PAGES } from "../../scripts/setup-pages.mjs";
 import { expect, test } from "./helpers/hydrated";
+import { openInbox, withNewActivity, openF1 } from "./helpers/new-activity";
+import { fixtureAction, resetStack } from "./helpers/stack";
 import { PR_VIEWS, VIEWS } from "./helpers/views";
 
 // Baselines change only through `npm run test:visual:update` (pinned image), never in CI (FR-015).
@@ -90,6 +92,54 @@ for (const scheme of ["light", "dark"] as const) {
         await expect(page).toHaveScreenshot(`pr-panel-open-${scheme}.png`, {
           fullPage: true,
         });
+      },
+    );
+  });
+}
+
+// The new-activity states of feature 004 need the stack's database changed, so they reset it before
+// and after; the visual run uses one worker (package.json, scripts/visual-update.mjs), so nothing
+// else is looking at the stack meanwhile.
+for (const scheme of ["light", "dark"] as const) {
+  test.describe(`new activity ${scheme}`, () => {
+    test.use({ colorScheme: scheme });
+    test.beforeEach(async () => {
+      await resetStack();
+    });
+    test.afterEach(async () => {
+      await resetStack();
+    });
+
+    test(
+      "/ with new-activity badges matches the approved baseline",
+      { tag: "@visual" },
+      async ({ page }) => {
+        await fixtureAction({ name: "openAll" });
+        await openInbox(page);
+        await expect(page.locator("[data-new-badge]").first()).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        await expect(page).toHaveScreenshot(`ready-new-${scheme}.png`, {
+          fullPage: true,
+        });
+      },
+    );
+
+    test(
+      "/pr/lumen-works/billing-api/482 with New markers matches the approved baseline",
+      { tag: "@visual" },
+      async ({ page }) => {
+        await withNewActivity(page);
+        await openF1(page);
+        await expect(
+          page.locator("[data-new-marker]:visible").first(),
+        ).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        await expect(page).toHaveScreenshot(
+          `pr-conversation-new-${scheme}.png`,
+          {
+            fullPage: true,
+          },
+        );
       },
     );
   });

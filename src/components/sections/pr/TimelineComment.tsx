@@ -6,12 +6,21 @@ import { GithubLink, TimelineItem, TRUNCATED_BODY } from "./TimelineItem";
 
 type Comment = Extract<TimelineEntry, { kind: "comment" }>;
 
-export function TimelineComment({ entry, now }: { entry: Comment; now: Date }) {
+export function TimelineComment({
+  entry,
+  now,
+  isNew = false,
+}: {
+  entry: Comment;
+  now: Date;
+  isNew?: boolean;
+}) {
   return (
     <TimelineItem
       kind="comment"
       author={entry.author}
       itemId={entry.id}
+      isNew={isNew}
       meta={
         <>
           <TimeStamp iso={entry.createdAt} now={now} />

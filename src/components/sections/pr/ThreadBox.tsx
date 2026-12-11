@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils";
 import { ThreadComment } from "./ThreadComment";
 import { ThreadState } from "./ThreadState";
 
+const NO_NEW_IDS: ReadonlySet<string> = new Set();
+
 // A review thread under its line (or at the end of its file). A resolved thread is one summary
 // line that opens on demand; an outdated one shows the code it was written against above its
 // comments. The id lets the thread panel jump here (US3); `idPrefix` tells apart the second copy
@@ -13,10 +15,13 @@ export function ThreadBox({
   thread,
   now,
   idPrefix = "",
+  newIds = NO_NEW_IDS,
 }: {
   thread: ReviewThread;
   now: Date;
   idPrefix?: string;
+  // Comments that came after my previous visit, from somebody else.
+  newIds?: ReadonlySet<string>;
 }) {
   const replaces =
     thread.startLine !== null && thread.line !== null
@@ -54,6 +59,7 @@ export function ThreadBox({
             key={comment.id}
             comment={comment}
             now={now}
+            isNew={newIds.has(comment.id)}
             diffHunk={thread.diffHunk}
             replaces={replaces}
           />

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   filterEntries,
@@ -9,6 +8,7 @@ import {
   type PanelFilter,
 } from "@/lib/pr/panel";
 import { useDone } from "./DoneToggle";
+import { NewMarker } from "./NewMarker";
 import { useFrame } from "./PrFrame";
 import { StateBadge } from "./ThreadState";
 
@@ -43,7 +43,7 @@ function Entry({ entry }: { entry: PanelEntry }) {
         <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="font-bold break-all text-ink">{entry.author}</span>
           {entry.state ? <StateBadge state={entry.state} /> : null}
-          {entry.isNew ? <Badge variant="label-new">New</Badge> : null}
+          {entry.isNew ? <NewMarker /> : null}
         </span>
         <span className="mt-0.5 block break-words text-ink">
           {entry.excerpt}

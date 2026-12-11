@@ -13,8 +13,11 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { FIXTURE_DIR, type Fixture } from "./fixtures";
+import { ME, oid } from "./search-nodes";
 
-export const ME = "alex-rivera";
+export { ME, oid } from "./search-nodes";
+export { activityFields, searchNode, type ActivityInput } from "./search-nodes";
+
 const HEADERS = { "content-type": "application/json; charset=utf-8" };
 const RECORDED_AT = "2026-12-11";
 
@@ -23,9 +26,6 @@ export type NamedFixture = { file: string; fixture: Fixture };
 
 // ---------------------------------------------------------------------------------------------
 // Small builders
-
-export const oid = (n: number, tag = "c") =>
-  `${tag}${n.toString(16).padStart(39, "0")}`;
 
 const sha = (text: string) => createHash("sha1").update(text).digest("hex");
 
@@ -714,8 +714,8 @@ export function f1Threads(): Json[] {
   ];
 }
 
-function f1(): NamedFixture[] {
-  const node = prNode({
+function f1Node(timeline: Json[], later = false): Json {
+  return prNode({
     id: "PR_mine-01",
     number: 482,
     title: "Add proration for mid-cycle plan changes",
@@ -728,18 +728,94 @@ function f1(): NamedFixture[] {
     changedFiles: 4,
     additions: 38,
     deletions: 12,
-    timeline: f1Timeline(),
-    threads: f1Threads(),
+    timeline,
+    threads: later ? withReply(f1Threads()) : f1Threads(),
   });
-  return named(
+}
+
+/** The `later` variant of F1 adds a reply by someone else to the first thread. */
+function withReply(threads: Json[]): Json[] {
+  return threads.map((item) => {
+    if (item.id !== "PRT_f1_1") return item;
+    const comments = item.comments as { nodes: Json[]; totalCount?: number };
+    return {
+      ...item,
+      comments: {
+        ...comments,
+        totalCount: (comments.totalCount ?? comments.nodes.length) + 1,
+        nodes: [
+          ...comments.nodes,
+          threadComment(
+            "TC_f1_1_3",
+            "priya-nair",
+            "2026-12-10T07:45:00Z",
+            "Thanks, that reads clearly now.",
+            hunkTo(CALC, 7),
+          ),
+        ],
+      },
+    };
+  });
+}
+
+function f1(): NamedFixture[] {
+  const plain = named(
     "lumen-works",
     "billing-api",
     482,
-    detailFixture("lumen-works", "billing-api", 482, node),
+    detailFixture("lumen-works", "billing-api", 482, f1Node(f1Timeline())),
     filesFixtures("lumen-works", "billing-api", 482, f1Files()),
   );
+  // The `later` variant: a comment, a review and a commit by others and one comment by me, all
+  // after the first round and before the fixed clock (the inbox search has the same items).
+  const later = named(
+    "lumen-works",
+    "billing-api",
+    482,
+    detailFixture(
+      "lumen-works",
+      "billing-api",
+      482,
+      f1Node(
+        [
+          ...f1Timeline(),
+          issueComment(
+            "IC_f1_4",
+            "priya-nair",
+            "2026-12-10T07:30:00Z",
+            "One more thing: please update the changelog.",
+          ),
+          issueComment(
+            "IC_f1_5",
+            ME,
+            "2026-12-10T07:35:00Z",
+            "Will do, in the next push.",
+          ),
+          reviewItem(
+            "PRR_f1_4",
+            "tomas-berg",
+            "COMMENTED",
+            "2026-12-10T07:40:00Z",
+            "The proration reads well now.",
+            0,
+          ),
+          commitItem(
+            "PRC_f1_4",
+            oid(4824),
+            "Update the changelog",
+            "2026-12-10T07:50:00Z",
+            "priya-nair",
+          ),
+        ],
+        true,
+      ),
+      { variant: "later" },
+    ),
+    [],
+    "-later",
+  );
+  return [...plain, ...later];
 }
-
 // ---------------------------------------------------------------------------------------------
 // F2: lumen-works/web-app#1207 (awaiting my review, a fork PR). 14 files of every kind, a thread
 // on a file that is not in the diff, a review by me, a pending review (dropped), a dismissed one
@@ -1058,7 +1134,7 @@ function f2(): NamedFixture[] {
           "PRC_f2_3",
           oid(12073),
           "Address the review comments",
-          "2026-12-11T07:00:00Z",
+          "2026-12-10T07:45:00Z",
           "priya-nair",
         ),
       ]),

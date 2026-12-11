@@ -67,6 +67,7 @@ type Props = {
   placement: FilePlacement;
   layout: DiffLayout;
   now: Date;
+  newIds?: ReadonlySet<string>;
   // Marks are saved only for a PR in the inbox; otherwise there is no checkbox.
   marks: boolean;
   githubUrl: string | null;
@@ -83,6 +84,7 @@ export function FileSection({
   placement,
   layout,
   now,
+  newIds,
   marks,
   githubUrl,
 }: Props) {
@@ -138,6 +140,7 @@ export function FileSection({
                   layout="split"
                   anchors={placement.anchors}
                   now={now}
+                  newIds={newIds}
                 />
               </div>
               {/* Two columns do not fit on a phone: the same lines, unified, below 768 px. */}
@@ -148,6 +151,7 @@ export function FileSection({
                   layout="unified"
                   anchors={placement.anchors}
                   now={now}
+                  newIds={newIds}
                   idPrefix="m-"
                 />
               </div>
@@ -159,13 +163,18 @@ export function FileSection({
               layout="unified"
               anchors={placement.anchors}
               now={now}
+              newIds={newIds}
             />
           )
         ) : (
           <NoDiff reason={diff.reason} githubUrl={githubUrl} />
         )}
         {placement.outdated.length > 0 ? (
-          <OutdatedThreads threads={placement.outdated} now={now} />
+          <OutdatedThreads
+            threads={placement.outdated}
+            now={now}
+            newIds={newIds}
+          />
         ) : null}
       </details>
     </div>
@@ -175,9 +184,11 @@ export function FileSection({
 function OutdatedThreads({
   threads,
   now,
+  newIds,
 }: {
   threads: ReviewThread[];
   now: Date;
+  newIds?: ReadonlySet<string>;
 }) {
   return (
     <div className="bw-t-hair border-t-rule px-3 py-2">
@@ -185,7 +196,7 @@ function OutdatedThreads({
         Threads that are not on a line of this diff
       </p>
       {threads.map((thread) => (
-        <ThreadBox key={thread.id} thread={thread} now={now} />
+        <ThreadBox key={thread.id} thread={thread} now={now} newIds={newIds} />
       ))}
     </div>
   );

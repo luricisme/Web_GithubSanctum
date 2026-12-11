@@ -1,3 +1,4 @@
+import { countNew, EMPTY_ACTIVITY, type Activity } from "@/lib/pr/new-items";
 import { formatExactDate, formatRelative, minutesBetween } from "./format";
 import type { InboxRow } from "./schema";
 
@@ -24,9 +25,16 @@ export type StoredPrLike = {
   additions: number;
   deletions: number;
   updatedAt: Date;
+  // Times of comments, reviews and commits by others, stored with the row (feature 004).
+  activity?: Activity;
 };
 
-export function toInboxRow(pr: StoredPrLike, now: Date): InboxRow {
+// `openedAt` is the baseline of the last opening of this PR; with none, nothing is new.
+export function toInboxRow(
+  pr: StoredPrLike,
+  now: Date,
+  openedAt: Date | null = null,
+): InboxRow {
   const changed = pr.reviewReason === "reviewed_changed";
   const offset = minutesBetween(pr.updatedAt, now);
   return {
@@ -49,6 +57,7 @@ export function toInboxRow(pr: StoredPrLike, now: Date): InboxRow {
     additions: pr.additions,
     deletions: pr.deletions,
     updatedOffsetMinutes: offset,
+    newActivity: countNew(pr.activity ?? EMPTY_ACTIVITY, openedAt),
     url: pr.url,
     updatedAt: pr.updatedAt.toISOString(),
     updatedLabel: formatRelative(offset),

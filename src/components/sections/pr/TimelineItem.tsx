@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { CURRENT_RING, timelineDomId } from "@/lib/pr/dom";
 import { visibleEscapes } from "@/lib/pr/text";
 import { cn } from "@/lib/utils";
+import { NewMarker } from "./NewMarker";
 
 // The frame every timeline entry shares: a rule on the left says "this came from GitHub"
 // (principle 2), a hairline separates entries, and the head line holds who and when.
@@ -12,10 +13,13 @@ export function TimelineItem({
   meta,
   className,
   itemId,
+  isNew = false,
 }: {
   kind: "comment" | "review" | "commit";
   // Gives the entry an id, so the thread panel can jump to it (general comments and reviews).
   itemId?: string;
+  // Came after my previous visit, from somebody else.
+  isNew?: boolean;
   author: string;
   meta: ReactNode;
   children?: ReactNode;
@@ -37,6 +41,7 @@ export function TimelineItem({
         <span className="font-bold break-all text-ink">
           {visibleEscapes(author)}
         </span>
+        {isNew ? <NewMarker /> : null}
         {meta}
       </div>
       {children}

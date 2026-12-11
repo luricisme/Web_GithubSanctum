@@ -8,7 +8,13 @@ import {
   XIcon,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import type { CiState, PrLabel, ReviewState } from "@/lib/inbox/schema";
+import type {
+  CiState,
+  NewActivity,
+  PrLabel,
+  ReviewState,
+} from "@/lib/inbox/schema";
+import { describeNew, hasNew } from "@/lib/pr/new-items";
 
 // State is never colour alone (FR-022): each badge has an icon shape and the text, inside a bordered pill.
 const CI = {
@@ -70,4 +76,21 @@ export function ReviewBadge({ state }: { state: ReviewState }) {
 export function LabelBadge({ label }: { label: PrLabel }) {
   const { text, variant } = LABEL[label];
   return <Badge variant={variant}>{text}</Badge>;
+}
+
+// What others did since I last opened this PR: the word "new" and the kinds with their counts, in
+// words, so it never depends on colour. Nothing is drawn when nothing is new or the PR was never
+// opened. The aria-label repeats it as a sentence.
+export function NewBadge({ counts }: { counts: NewActivity }) {
+  if (!hasNew(counts)) return null;
+  const text = describeNew(counts);
+  return (
+    <Badge
+      variant="label-new"
+      data-new-badge=""
+      aria-label={`New since you last opened it: ${text}`}
+    >
+      new: {text}
+    </Badge>
+  );
 }

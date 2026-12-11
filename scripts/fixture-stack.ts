@@ -70,6 +70,28 @@ async function main() {
       ...buildPrFixtures(),
     ],
     onReset: seed,
+    onAction: async (action) => {
+      const db = drizzle(client);
+      if (action.name === "ageOpenState") {
+        // Moves every open baseline back, as if I had opened the PRs that long ago (the fixture
+        // clock is fixed, so a second visit more than 30 minutes later needs this).
+        const minutes = Number(action.minutes);
+        if (!Number.isFinite(minutes)) throw new Error("minutes is required");
+        await db.execute(
+          sql`update pr_open_state set opened_at = opened_at - make_interval(mins => ${minutes})`,
+        );
+      } else if (action.name === "openAll") {
+        // Every stored PR counts as opened a day before the fixed clock, so the inbox shows the
+        // new-activity badge of the sample data.
+        await db.execute(
+          sql`insert into pr_open_state (node_id, opened_at)
+              select node_id, ${new Date(Date.parse(SAMPLE_NOW) - 24 * 60 * 60 * 1000).toISOString()}::timestamptz
+              from pull_requests on conflict do nothing`,
+        );
+      } else {
+        throw new Error(`unknown action ${action.name}`);
+      }
+    },
   });
   await seed();
 

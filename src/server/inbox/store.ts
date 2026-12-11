@@ -1,6 +1,12 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { EMPTY_ACTIVITY } from "@/lib/pr/new-items";
 import { getDb } from "@/server/db/client";
-import { fetchRuns, knownRepositories, pullRequests } from "@/server/db/schema";
+import {
+  fetchRuns,
+  knownRepositories,
+  prOpenState,
+  pullRequests,
+} from "@/server/db/schema";
 import type {
   AccessibleRepository,
   PullRequestRecord,
@@ -98,6 +104,7 @@ function toRow(
     commentsCount: pr.commentsCount,
     reviewsCount: pr.reviewsCount,
     updatedAt: pr.updatedAt,
+    activity: pr.activity ?? EMPTY_ACTIVITY,
     runId,
   };
 }
@@ -206,4 +213,14 @@ export async function readRunById(
     .from(fetchRuns)
     .where(eq(fetchRuns.id, runId));
   return run;
+}
+
+/** The baseline of the last opening of each PR, by node id: the inbox badge counts from it. */
+export async function readOpenStates(
+  executor: Executor = getDb(),
+): Promise<Map<string, Date>> {
+  const rows = await executor
+    .select({ nodeId: prOpenState.nodeId, openedAt: prOpenState.openedAt })
+    .from(prOpenState);
+  return new Map(rows.map((row) => [row.nodeId, row.openedAt]));
 }

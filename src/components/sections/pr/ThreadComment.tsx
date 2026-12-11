@@ -1,6 +1,7 @@
 import type { ThreadComment as ThreadCommentData } from "@/lib/pr/schema";
 import { visibleEscapes } from "@/lib/pr/text";
 import { Markdown } from "./Markdown";
+import { NewMarker } from "./NewMarker";
 import { TimeStamp } from "./TimeStamp";
 import { GithubLink } from "./TimelineItem";
 
@@ -9,11 +10,13 @@ import { GithubLink } from "./TimelineItem";
 export function ThreadComment({
   comment,
   now,
+  isNew = false,
   diffHunk,
   replaces,
 }: {
   comment: ThreadCommentData;
   now: Date;
+  isNew?: boolean;
   diffHunk: string;
   replaces: number;
 }) {
@@ -23,6 +26,7 @@ export function ThreadComment({
         <span className="font-bold break-all text-ink">
           {visibleEscapes(comment.author)}
         </span>
+        {isNew ? <NewMarker /> : null}
         <TimeStamp iso={comment.createdAt} now={now} />
         <GithubLink href={comment.url}>Open on GitHub</GithubLink>
       </div>

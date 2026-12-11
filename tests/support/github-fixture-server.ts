@@ -63,6 +63,15 @@ export function startFixtureServer(options: {
    * with `?empty=1` it only clears it, so a test can start from a stack that never fetched).
    */
   onReset?: (options: { empty: boolean }) => Promise<void>;
+  /**
+   * Called by POST /__action {"name": ..., ...} for a change to the stack's own database that a
+   * test needs and the app has no way to make (for example moving an open baseline back in time,
+   * because the fixture clock is fixed). The test-support endpoint, never reached by the app.
+   */
+  onAction?: (action: {
+    name: string;
+    [key: string]: unknown;
+  }) => Promise<void>;
 }): Promise<FixtureServer> {
   let mode: FixtureMode = "ok";
   let variant: FixtureVariant = "plain";
@@ -101,6 +110,17 @@ export function startFixtureServer(options: {
           mode = nextMode as FixtureMode;
         }
         return send(200, { mode, variant });
+      }
+      if (url.pathname === "/__action" && request.method === "POST") {
+        const action = JSON.parse(await readBody(request)) as {
+          name?: string;
+          [key: string]: unknown;
+        };
+        if (typeof action.name !== "string" || !options.onAction) {
+          return send(400, { message: "unknown action" });
+        }
+        await options.onAction({ ...action, name: action.name });
+        return send(200, { ok: true });
       }
       if (url.pathname === "/__reset" && request.method === "POST") {
         mode = "ok";

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { formatCount } from "@/lib/inbox/format";
 import type { InboxRow } from "@/lib/inbox/schema";
 import { prHref } from "@/lib/pr/address";
-import { CiBadge, LabelBadge, ReviewBadge } from "./StatusBadges";
+import { CiBadge, LabelBadge, NewBadge, ReviewBadge } from "./StatusBadges";
 
 // `backQuery` is the inbox query string the PR page's "Back to inbox" link restores.
 type Props = { pr: InboxRow; backQuery: string };
@@ -51,6 +51,9 @@ export function PrRow({ pr, backQuery }: Props) {
               </span>
               <span className="block">{exact}</span>
             </span>
+          </span>
+          <span className="shrink-0 empty:hidden">
+            <NewBadge counts={pr.newActivity} />
           </span>
           {pr.labels.map((label) => (
             <span key={label} className="shrink-0">

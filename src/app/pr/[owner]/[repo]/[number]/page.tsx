@@ -6,6 +6,7 @@ import { ConversationView } from "@/components/sections/pr/ConversationView";
 import { DoneProvider } from "@/components/sections/pr/DoneToggle";
 import { FilesView } from "@/components/sections/pr/FilesView";
 import { PrHeader, type PrHeaderData } from "@/components/sections/pr/PrHeader";
+import { OpenTracker } from "@/components/sections/pr/OpenTracker";
 import { PrState } from "@/components/sections/pr/PrState";
 import { ThreadPanel } from "@/components/sections/pr/ThreadPanel";
 import {
@@ -17,6 +18,7 @@ import {
 import { storedCopyNotice } from "@/lib/inbox/messages";
 import { formatExactDate } from "@/lib/inbox/format";
 import { parsePrAddress } from "@/lib/pr/address";
+import { newItemIds } from "@/lib/pr/new-items";
 import {
   buildPanelEntries,
   defaultFilter,
@@ -184,12 +186,18 @@ async function Body({
       const layout = forcedLayout ?? (await readLayout());
       // A pull request that is in the inbox can hold marks; one that is not cannot (research R12).
       const tracked = result.result === "ready_stored" || result.tracked;
+      // Items that came after my previous visit, from somebody else, carry **New** (FR-019).
+      const newIds = newItemIds(result.detail, result.marksSince);
       const frame = (
         <PrFrame
           initialTab={tab}
           panel={
             <ThreadPanel
-              entries={buildPanelEntries(result.detail, result.marks.done)}
+              entries={buildPanelEntries(
+                result.detail,
+                result.marks.done,
+                newIds,
+              )}
               initialFilter={defaultFilter(result.list)}
               unresolvedThreads={unresolvedThreadCount(result.detail.threads)}
             />
@@ -203,6 +211,7 @@ async function Body({
                   detail={result.detail}
                   now={now}
                   tracked={tracked}
+                  newIds={newIds}
                 />
               ),
             },
@@ -216,6 +225,7 @@ async function Body({
                   tracked={tracked}
                   layout={layout}
                   now={now}
+                  newIds={newIds}
                 />
               ),
             },
@@ -234,6 +244,13 @@ async function Body({
                   : undefined,
               )}
             </p>
+          ) : null}
+          {/* Only live data of a PR in the inbox is an opening: an old stored copy is not. */}
+          {result.result === "ready" && result.tracked ? (
+            <OpenTracker
+              nodeId={result.detail.nodeId}
+              loadedAt={result.detail.loadedAt}
+            />
           ) : null}
           {tracked ? (
             <DoneProvider

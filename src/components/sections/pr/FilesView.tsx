@@ -40,11 +40,20 @@ type Props = {
   tracked: boolean;
   layout: DiffLayout;
   now: Date;
+  // Thread comments that came after my previous visit, from somebody else.
+  newIds?: ReadonlySet<string>;
 };
 
 // The Files changed view: totals, the list of files, every file as a collapsible diff with its
 // review threads, and a last group for threads on files that are not in this diff.
-export function FilesView({ detail, marks, tracked, layout, now }: Props) {
+export function FilesView({
+  detail,
+  marks,
+  tracked,
+  layout,
+  now,
+  newIds,
+}: Props) {
   const placement = placeThreads(detail.files, detail.threads);
   const opens = openStates(detail.files, tracked ? marks.viewed : {});
   const githubUrl = detail.url ? `${detail.url}/files` : null;
@@ -93,6 +102,7 @@ export function FilesView({ detail, marks, tracked, layout, now }: Props) {
                 placement={placement.files[file.path]}
                 layout={layout}
                 now={now}
+                newIds={newIds}
                 marks={tracked}
                 githubUrl={githubUrl}
               />
@@ -119,7 +129,7 @@ export function FilesView({ detail, marks, tracked, layout, now }: Props) {
               <p className="m-0 text-xs break-all text-muted">
                 {visibleEscapes(thread.path)}
               </p>
-              <ThreadBox thread={thread} now={now} />
+              <ThreadBox thread={thread} now={now} newIds={newIds} />
             </div>
           ))}
         </section>

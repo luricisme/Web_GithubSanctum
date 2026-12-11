@@ -1,5 +1,6 @@
 import type { Locator } from "@playwright/test";
 import { expect, test, type Page } from "./helpers/hydrated";
+import { fixtureAction, resetStack } from "./helpers/stack";
 
 // Tab order in reading order: header, tabs, toolbar, then the first row.
 const STOPS: ((page: Page) => Locator)[] = [
@@ -129,6 +130,9 @@ test.describe("PR page, Files changed", () => {
     await expect(
       page.getByRole("navigation", { name: "Changed files" }),
     ).toBeVisible();
+    await expect(page.locator("[data-pr-frame][data-hydrated]")).toBeAttached();
+    // Radix makes the tab list tabbable once its tabs have registered, a moment after hydration.
+    await expect(page.getByRole("tablist")).toHaveAttribute("tabindex", "0");
     const seen: string[] = [];
     for (let step = 0; step < 80; step++) {
       await page.keyboard.press("Tab");
@@ -169,6 +173,9 @@ test.describe("PR page, thread panel", () => {
   }) => {
     await page.goto("/pr/lumen-works/billing-api/482");
     await expect(page.getByRole("list", { name: "Timeline" })).toBeVisible();
+    await expect(page.locator("[data-pr-frame][data-hydrated]")).toBeAttached();
+    // Radix makes the tab list tabbable once its tabs have registered, a moment after hydration.
+    await expect(page.getByRole("tablist")).toHaveAttribute("tabindex", "0");
     const wide = page.viewportSize()!.width >= 1024;
     const seen: string[] = [];
     for (let step = 0; step < 12; step++) {
@@ -212,5 +219,35 @@ test.describe("PR page, thread panel", () => {
     await expect(page.locator("[data-current]")).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(entry).toBeFocused();
+  });
+});
+
+test.describe("@stateful inbox with new-activity badges", () => {
+  test.beforeEach(async () => {
+    await resetStack();
+  });
+  test.afterEach(async () => {
+    await resetStack();
+  });
+
+  test("a badge is text, not a stop: Tab goes from the title to Open in app", async ({
+    page,
+  }) => {
+    await fixtureAction({ name: "openAll" });
+    await page.goto("/");
+    await page.getByRole("tab", { name: "My PRs" }).focus();
+    const row = page
+      .getByRole("list", { name: "Pull requests" })
+      .getByRole("listitem")
+      .filter({ has: page.locator("[data-new-badge]") })
+      .first();
+    await expect(row).toBeVisible();
+    await row.getByRole("link").first().focus();
+    await page.keyboard.press("Tab");
+    await expect(row.getByRole("link", { name: /^Open in app/ })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(
+      row.getByRole("link", { name: /^Open on GitHub/ }),
+    ).toBeFocused();
   });
 });

@@ -28,12 +28,21 @@ const VERDICT = {
   dismissed: { icon: BanIcon, text: "Dismissed", tone: "text-muted" },
 } as const;
 
-export function TimelineReview({ entry, now }: { entry: Review; now: Date }) {
+export function TimelineReview({
+  entry,
+  now,
+  isNew = false,
+}: {
+  entry: Review;
+  now: Date;
+  isNew?: boolean;
+}) {
   const { icon: Icon, text, tone } = VERDICT[entry.verdict];
   return (
     <TimelineItem
       kind="review"
       author={entry.author}
+      isNew={isNew}
       itemId={entry.body.trim() !== "" ? entry.id : undefined}
       meta={
         <>

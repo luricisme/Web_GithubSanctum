@@ -28,6 +28,13 @@ const threadsSchema = z.object({
   nodes: z.array(z.object({ isResolved: z.boolean() }).nullable()).default([]),
 });
 
+// A commit's author or committer: the account behind it, when GitHub can tell (null for an
+// unlinked e-mail address).
+const actor = z
+  .object({ user: z.object({ login: z.string() }).nullable().optional() })
+  .nullable()
+  .optional();
+
 export const pullRequestNodeSchema = z.object({
   __typename: z.literal("PullRequest"),
   id: z.string().min(1),
@@ -48,7 +55,9 @@ export const pullRequestNodeSchema = z.object({
   latestOpinionatedReviews: connection(
     z.object({ state: z.string() }),
   ).optional(),
-  commits: connection(
+  // The newest commit, for the CI state. The query selects it as `lastCommit` and keeps `commits`
+  // for the activity times below; a recorded 003 answer has only `commits` with this shape.
+  lastCommit: connection(
     z.object({
       commit: z.object({
         oid: z.string(),
@@ -59,13 +68,48 @@ export const pullRequestNodeSchema = z.object({
       }),
     }),
   ).optional(),
+  commits: connection(
+    z.object({
+      commit: z.object({
+        oid: z.string().optional(),
+        statusCheckRollup: z
+          .object({ state: z.string() })
+          .nullable()
+          .optional(),
+        committedDate: z.string().nullable().optional(),
+        author: actor,
+        committer: actor,
+      }),
+    }),
+  ).optional(),
+  comments: connection(
+    z.object({
+      createdAt: z.string(),
+      author: z.object({ login: z.string() }).nullable().optional(),
+    }),
+  ).optional(),
   viewerLatestReview: z
     .object({ commit: z.object({ oid: z.string() }).nullable().optional() })
     .nullable()
     .optional(),
   reviewThreads: threadsSchema,
   totalCommentsCount: z.number().int().min(0).nullable().optional(),
-  reviews: z.object({ totalCount: z.number().int().min(0) }).optional(),
+  reviews: z
+    .object({
+      totalCount: z.number().int().min(0),
+      nodes: z
+        .array(
+          z
+            .object({
+              state: z.string().optional(),
+              submittedAt: z.string().nullable().optional(),
+              author: z.object({ login: z.string() }).nullable().optional(),
+            })
+            .nullable(),
+        )
+        .default([]),
+    })
+    .optional(),
 });
 export type PullRequestNode = z.infer<typeof pullRequestNodeSchema>;
 
