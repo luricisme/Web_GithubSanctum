@@ -122,6 +122,32 @@ Found on the way: `computeAnchors` needs the base commit, which a clone does not
 `ensureWorktree` now fetches it (tested). `git()` keeps only the tail of each stream, which would cut a large diff, so it
 got a `keep` option (32 MiB for a diff).
 
+### 2026-12-13, US5 offline (T060 to T064)
+
+- **Command:** `pushHead` runs exactly `git -C <worktree> push -- origin HEAD:refs/heads/<branch>` (a test spies on `git()`
+  and compares the whole argument list). It has no option for force, remote or refspec (`@ts-expect-error` tests), never
+  retries (one push call after a rejection), and no argument ever begins with `--force`, `-f`, `+`, `--delete` or `--mirror`.
+- **Refused before any git process (spy sees none):** a fork (`fork_unsupported`), an empty branch, a branch starting
+  with `-` (including `--upload-pack=x`), spaces, `..`, `.lock`, a trailing `/`, `@{`, a backslash, the base branch, an
+  origin that is not the PR's repository, a folder that is not a managed worktree (all `push_refused`). The name rules
+  are pure and a test compares them with real `git check-ref-format --branch` on 17 names (they agree; we also refuse
+  `@` and `HEAD`, which git tolerates).
+- **Real pushes to a bare remote:** the PR head branch moves to the worktree commit (P1); `feat/a.b-c`, `feat/ünï`,
+  `fix/123` and `weird#name` are passed as data and succeed (P4); after another clone advanced the branch the push is
+  `push_branch_moved`, the remote keeps the other commit and nothing is retried (P2); a pre-receive hook that prints
+  `Authentication failed` is `push_credentials`, one that prints `protected branch ... declined` is `push_rejected` with
+  a token-shaped string redacted from the excerpt (P5, P6); an unreachable `https://127.0.0.1:1/...` remote fails
+  without waiting for a prompt (`GIT_TERMINAL_PROMPT=0`).
+- **A side effect to record:** a push from a linked worktree also moves the *clone's* remote-tracking ref
+  `refs/remotes/origin/<branch>`. The user's HEAD, branch, index, files and local branches stay byte-identical; the test
+  asserts that this one line is the only difference. Joins `refs/sanctum/pr/<n>` and the worktree registration in the
+  list of things 005 does inside the clone's `.git`.
+- **Network failures** (`unable to access`, `could not resolve host`, `failed to connect`) are classified `push_rejected`
+  for now because the taxonomy has no network reason; the real texts are compared in T066.
+- **Proof script:** `ai:proof push` needs `--head-ref`, `--worktree` and `--accept-push <branch>`; it refuses (exit 2)
+  without it and (exit 3) when it differs from the PR head branch or the repository is not the draft one. Both refusals
+  and the non-draft refusal were run; no push was made.
+
 ## Live
 
 ### 2026-12-13, L-worktree (T027, T028): the worktree proof on the draft test repository

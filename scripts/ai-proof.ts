@@ -38,6 +38,7 @@ import {
   listLeftovers,
 } from "@/server/ai/worktree";
 import type { Worktree } from "@/lib/ai/types";
+import { pushHead } from "@/server/ai/push";
 import { HOSTILE_TEXTS, MARKER } from "../tests/support/hostile";
 
 type Args = { step: string; flags: Map<string, string>; bare: Set<string> };
@@ -442,6 +443,49 @@ async function main() {
         );
       break;
     }
+    case "push": {
+      // The only step that writes to GitHub: a normal push of a worktree's HEAD to the PR head
+      // branch of the draft test repository, and only for the branch you typed in --accept-push.
+      const folder = reposFolderOf(args);
+      const target = { ...targetOf(args), headRefName: need(args, "head-ref") };
+      const accepted = args.flags.get("accept-push");
+      if (accepted === undefined)
+        stop(
+          `This step pushes to ${target.headRepo}. Pass --accept-push ${target.headRefName} to confirm the branch.`,
+          2,
+        );
+      if (accepted !== target.headRefName)
+        stop(
+          `Refused: --accept-push "${accepted}" is not the PR head branch "${target.headRefName}". Nothing was pushed.`,
+          3,
+        );
+      const path = need(args, "worktree");
+      const guard = await assertDraftWorktree(path, folder, doc);
+      if (!guard.ok) stop(guard.message, 3);
+      const worktree = { ...(await worktreeOf(path)), target };
+      const changed = await git(
+        ["diff", "--name-status", `${target.headOid}..HEAD`],
+        { cwd: path },
+      );
+      console.log(
+        [
+          `repository  ${target.headRepo}`,
+          `branch      ${target.headRefName}`,
+          `commit      ${worktree.headOid}`,
+          `changed since ${target.headOid.slice(0, 7)}:\n${changed.stdout || "(nothing)"}`,
+        ].join("\n"),
+      );
+      const result = await pushHead({ worktree, target });
+      if (result.outcome === "pushed")
+        console.log(
+          `\npushed ${result.pushedOid} to ${result.repo}:${result.branch}`,
+        );
+      else
+        console.log(
+          `\nnot pushed: ${result.failure.reason}: ${result.failure.message}${result.failure.detail ? `\n${result.failure.detail}` : ""}\nchanged: ${result.failure.changed}`,
+        );
+      break;
+    }
     case "leftovers": {
       const folder = reposFolderOf(args);
       const found = await listLeftovers(folder);
@@ -451,7 +495,7 @@ async function main() {
     }
     default:
       stop(
-        "Usage: npm run ai:proof -- <doctor|worktree|discard|leftovers|run|hostile|models> [options]\nSee specs/005-copilot-cli-spike/contracts/proof-commands.md.",
+        "Usage: npm run ai:proof -- <doctor|worktree|discard|leftovers|run|hostile|models|push> [options]\nSee specs/005-copilot-cli-spike/contracts/proof-commands.md.",
         2,
       );
   }
