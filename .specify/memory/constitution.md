@@ -1,5 +1,33 @@
 <!--
 Sync Impact Report
+Version change: 1.2.0 → 1.3.0 (MINOR: new principle XV; no principle removed or renamed)
+Modified principles:
+  - X. Integration with the Spec Kit Workflow: the plan.md Constitution Check now covers XI–XV
+    (was XI–XIV) and the "Safety & Permissions" pointer reads XI–XV.
+Added principles:
+  - XV. Test Data Isolation: live tests, proofs, probes and agent experiments use only the
+    designated draft test repository (recorded in docs/test-repository.md once it exists; until
+    then no live GitHub test runs); automated tests use fixtures and local repositories only;
+    agents never use the user's token on real inbox, PR or repository data for testing, debugging
+    or demonstration. Running the finished app on real PRs is normal use and is not restricted.
+Added sections: none
+Removed sections: none
+Bump rationale: a new binding principle is added, so MINOR. It narrows how development and agents
+  may use the token and adds no new product behaviour.
+Source: user instruction of 2026-12-12 ("test only on the draft repository, never touch real data
+  fetched through my GitHub token").
+Templates needing follow-up (not modified by this command):
+  - .specify/templates/plan-template.md: add an XV item to the Constitution Check and change
+    "XI–XIV" to "XI–XV".
+  - .claude/CLAUDE.md and .github/copilot-instructions.md: add a one-line non-negotiable for XV.
+  - specs/005-copilot-cli-spike (T027, T065, quickstart prerequisites): already use a scratch
+    repository; name the draft test repository there once it is known.
+Applies from 1.3.0 on; probes recorded by earlier features are not reopened.
+Follow-up TODOs (1.3.0):
+  - Create docs/test-repository.md with the draft repository's owner/name when it exists on
+    GitHub (the local project is C:\Luong\Code\TestSomething\TestPR; not yet pushed).
+
+--- History: 1.1.2 → 1.2.0 ---
 Version change: 1.1.2 → 1.2.0 (MINOR: materially changed guidance in XII and XIII and in Product
   Scope; no principle added, removed or renamed)
 Modified principles:
@@ -226,10 +254,10 @@ leave the developer's machine.
 - `spec.md` MUST include an "Experience & Feel" section (audience, intended emotional tone,
   reference sites if any).
 - `spec.md` MUST include a "Safety & Permissions" section for any feature that writes to GitHub
-  or git, or runs Copilot CLI (see XI–XIV).
+  or git, or runs Copilot CLI (see XI–XV).
 - `plan.md` MUST include a "UI Plan" section: component list, source (project / 21st /
   custom), token usage, and which pages use Hairline.
-- `plan.md` Constitution Check MUST cover principles XI–XIV.
+- `plan.md` Constitution Check MUST cover principles XI–XV.
 - `tasks.md` MUST end each page with tasks to run the Hallmark sloplint gate, check
   accessibility, and run visual regression tests.
 
@@ -309,6 +337,28 @@ migrations make the local schema reproducible across machines and reviewable in 
 **Rationale**: One module keeps the API surface testable and replaceable. Validating positions
 against the diff prevents rejected or misplaced comments, and fixtures keep tests deterministic.
 
+### XV. Test Data Isolation
+- MUST: Every manual test, proof, probe, spike or agent-run experiment that reads or writes GitHub,
+  or runs git or Copilot CLI against a remote, uses only the **designated draft test repository**:
+  a repository the user owns and created for testing, whose owner and name are recorded in
+  `docs/test-repository.md`. Until that file exists, no live GitHub test runs. Repositories, pull
+  requests, comments and reviews reached through the user's real GitHub token are never used.
+- MUST: Automated tests (unit, contract, integration, end-to-end) use recorded or hand-written
+  fixtures and local temporary repositories or bare remotes only, never the real GitHub API
+  (this restates and strengthens Principle XIV).
+- MUST: Agents (Claude Code, Copilot) never use the user's token to read real inbox, pull request
+  or repository data for testing, debugging, probing or demonstration, and never push, comment,
+  review, reply or resolve anywhere except the draft test repository, and then only on an explicit
+  user action (Principle XI).
+- MUST: This principle binds development, testing and agents. It does not restrict the user's own
+  use of the finished app on their real pull requests, which is normal product use.
+- SHOULD: Fixtures and evidence files contain no real repository names, pull request text or
+  account names taken from the user's real data.
+
+**Rationale**: Real pull requests carry the user's name and teammates' work. A test, a probe or an
+agent must not be able to leak or alter them, so every live check runs against a repository that
+exists only for that purpose and whose loss costs nothing.
+
 ## Technology Stack
 
 TypeScript (strict) · Tailwind CSS v4 · shadcn/ui · npm · Playwright · Lighthouse CI.
@@ -338,4 +388,4 @@ TypeScript (strict) · Tailwind CSS v4 · shadcn/ui · npm · Playwright · Ligh
 - `plan.md` and code review MUST verify constitution compliance; any violation MUST be
   justified in the "Complexity Tracking" section of `plan.md`.
 
-**Version**: 1.2.0 | **Ratified**: 2026-12-10 | **Last Amended**: 2026-12-10
+**Version**: 1.3.0 | **Ratified**: 2026-12-10 | **Last Amended**: 2026-12-12
