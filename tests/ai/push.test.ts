@@ -293,6 +293,17 @@ describe("classifyPushOutput", () => {
       "! [remote rejected] a -> a (pre-receive hook declined)",
       "push_rejected",
     ],
+    // texts git printed on this machine in the live proof (evidence.md, "Live push")
+    [
+      1,
+      "! [rejected]        HEAD -> scratch/push-proof (fetch first)\nerror: failed to push some refs to 'https://github.com/o/r.git'",
+      "push_branch_moved",
+    ],
+    [
+      128,
+      "fatal: could not read Password for 'https://o@github.com': terminal prompts disabled",
+      "push_credentials",
+    ],
     [1, "something odd", "internal"],
   ])("exit %s %s", (code, text, reason) => {
     const result = classifyPushOutput(code, text);

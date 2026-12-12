@@ -265,8 +265,9 @@ wording. **Decision** stays "pending" until the owner decides (T069); a constitu
 - A **very large PR** (the 20-minute limit, the 8 MiB output cap and the diff of several MiB were exercised only with
   stand-ins); a real review took 5 to 12 seconds.
 - The response of `session/new` when **signed out** (the account used was signed in).
-- The **real text of git** for a refused sign-in or a protected branch on GitHub (the draft repository has no protection);
-  patterns were tested with hook-made text and with real `fetch first` rejections (T066).
+- The **text GitHub returns for a protected branch or an expired token** (the draft repository has no protection). The real
+  texts of a moved branch (`(fetch first)`) and of a missing sign-in (`could not read Password ... terminal prompts
+  disabled`) were captured and match the patterns; the other two are tested with hook-made text only.
 - Cancel of a **real** Copilot process (proven with a stand-in that ignores `SIGTERM`).
 - Behaviour on **macOS or Linux** with the real CLI (the fakes ran on CI-style tests only).
 

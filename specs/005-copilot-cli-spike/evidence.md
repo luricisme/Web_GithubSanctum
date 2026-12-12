@@ -299,3 +299,24 @@ be given to `--model` is dropped; a stand-in ACP process covers the agent asking
 exit (`copilot_failed`), an authentication error (`copilot_not_signed_in`) and a missing program
 (`copilot_not_installed`); the working folder is removed every time. M2 to M4: a chosen model is passed and recorded, an
 unlisted one fails fast with nothing touched, and with none there is no `--model` and the CLI's default is recorded.
+
+### 2026-12-13, Live push (T065, T066): a real push to the draft repository
+
+Only on the draft test repository, on the disposable branch `scratch/push-proof` (pull request #11, not review data), after
+the owner agreed to each write.
+
+- **Normal push:** `ai:proof push ... --accept-push scratch/push-proof` printed repository, branch, commit and the one
+  changed file, then `pushed 5d3d803...`; the branch on GitHub read back as that commit. The owner's clone was still on
+  `main` and clean.
+- **Wrong confirmation:** `--accept-push main` gave `Refused: --accept-push "main" is not the PR head branch ... Nothing was
+  pushed.` (exit 3); the branch did not move.
+- **Moved branch:** after a commit made from another clone moved the branch (`5d3d803` to `d711ab7`), pushing the worktree
+  (`a92e2ea`) gave `push_branch_moved` ("The pull request branch changed on GitHub ... The app never forces a push.",
+  `changed: nothing`) and the branch stayed at `d711ab7`. git's real text on this machine:
+  `! [rejected]  HEAD -> scratch/push-proof (fetch first)` followed by `error: failed to push some refs` and hints. The
+  pattern for a moved branch matches it (now a test case).
+- **No stored sign-in** (`-c credential.helper=`, `GIT_TERMINAL_PROMPT=0`, `--dry-run`, so nothing could be written): git
+  printed `fatal: could not read Password for 'https://<account>@github.com': terminal prompts disabled` and exited 128,
+  immediately, with no prompt. The credential patterns match it (now a test case).
+- **Not observed:** the text GitHub returns for a protected branch or an expired token (the draft repository has no
+  protection); those patterns are still checked only with hook-made text.
