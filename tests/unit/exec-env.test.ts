@@ -29,6 +29,29 @@ describe("childEnv (constitution XIII: the app never passes a token to a CLI)", 
     expect(JSON.stringify(env)).not.toMatch(/"a"|"b"|"c"/);
   });
 
+  it("also removes the Copilot token and bring-your-own-key variables (feature 005)", () => {
+    const names = [
+      "GITHUB_TOKEN",
+      "GH_TOKEN",
+      "GITHUB_ENTERPRISE_TOKEN",
+      "COPILOT_GITHUB_TOKEN",
+      "COPILOT_PROVIDER_API_KEY",
+      "COPILOT_PROVIDER_BEARER_TOKEN",
+    ];
+    const input: Record<string, string> = { PATH: "p" };
+    for (const name of names) {
+      input[name] = "secret-upper";
+      input[name.toLowerCase()] = "secret-lower";
+    }
+    const env = childEnv(input);
+    for (const name of names) {
+      expect(env[name]).toBeUndefined();
+      expect(env[name.toLowerCase()]).toBeUndefined();
+    }
+    expect(JSON.stringify(env)).not.toMatch(/secret-/);
+    expect(env.PATH).toBe("p");
+  });
+
   it("turns terminal prompts off", () => {
     const env = childEnv({});
     expect(env.GIT_TERMINAL_PROMPT).toBe("0");

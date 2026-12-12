@@ -30,6 +30,13 @@ variable naming a scenario:
 | `deny-tool` | emits a denied permission event | `meta.denied` |
 | `version` | prints a configurable version | `copilot_too_old` |
 
+As implemented, the stand-in scenarios are: `answer`, `answer-fenced`, `answer-prose` (the final message is
+the text of `FAKE_COPILOT_ANSWER_FILE`, so a bad answer is just bad text given to `answer`), `no-message`,
+`deny-tool`, `modify-file`, `not-signed-in`, `signed-out-midrun`, `unknown-model`, `fail`, `hang`, `slow-drip`,
+`huge-line`, `ignore-stdin-spawn-child`; `FAKE_COPILOT_VERSION` sets the version `--version` prints and
+`FAKE_COPILOT_OUT` records the working folder, arguments, standard input and any token variable the child saw.
+The helper is `tests/support/fake-session.ts` (not `fake-copilot.ts`: Vite resolves `.mjs` before `.ts`).
+
 Test names follow the spec's scenarios: `W1..W14` (story 1), `R1..R12` (story 2), `O1..O5` (story 3),
 `M1..M4` (story 4), `P1..P6` (story 5), plus `no-ui-entry` (FR-032), `secrets-scan` (SC-008),
 `draft-repo` (FR-033), `resolve-exe` (FR-028) and `remote-url` (W7).

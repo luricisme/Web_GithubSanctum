@@ -106,4 +106,3 @@ fixes these names.
 | Version / model-list / git quick calls | 30 s |
 | Clone / fetch | 10 min, with progress |
 | Push | 2 min |
-| Prompt on stdin above | 8,000 characters |

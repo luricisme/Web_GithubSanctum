@@ -7,7 +7,7 @@ in [data-model.md](../data-model.md); reasons in [failure-taxonomy.md](./failure
 
 ```ts
 // repo-lookup.ts
-findClone(reposFolder: string, target: PrTarget): Promise<Result<{ path: string }, AiFailure>>;
+findClone(reposFolder: string, target: PrTarget): Promise<Result<{ path: string } | null, AiFailure>>;   // null: no clone yet
 ensureClone(reposFolder: string, target: PrTarget,
             onProgress?: (line: string) => void): Promise<Result<{ path: string; cloned: boolean }, AiFailure>>;
 
@@ -52,7 +52,10 @@ pushHead(input: { worktree: Worktree; target: PrTarget }): Promise<PushAttempt>;
    and the changes are discarded with `git checkout -- . && git clean -fd` in the worktree only.
 6. **Closed failures.** Every non-ok result carries a reason from the taxonomy, a human message that
    says what to do, and `changed`.
-7. **Stale detection.** Every `AiRunResult.meta.headOid` is the commit the run saw; the caller
+7. **A review run starts clean.** `startRun` refuses a `review` run on a worktree with uncommitted changes
+   (`worktree_dirty`), because it could not undo its own changes; a `fix` run may start on one and reports only
+   the files it changed itself.
+8. **Stale detection.** Every `AiRunResult.meta.headOid` is the commit the run saw; the caller
    compares it with the PR's current head.
 
 ## Per-kind run settings
@@ -66,8 +69,13 @@ pushHead(input: { worktree: Worktree; target: PrTarget }): Promise<PushAttempt>;
 | Files may change | no (fails) | yes (reported) |
 | Default / max time | 10 / 20 min | 10 / 20 min |
 
-Common flags: `-p` (or stdin), `--output-format json`, `--no-ask-user`, `--no-auto-update`,
+Common flags: `-p <fixed instruction to read the prompt file>`, `--add-dir <the per-run prompt folder>` (the only
+extra directory), `--output-format json`, `--no-ask-user`, `--no-auto-update`,
 `--disable-client-telemetry`, `--disable-builtin-mcps`, `--no-custom-instructions`,
 `--disallow-temp-dir`, optional `--model`. `commonSafetyFlags()` is the five flags from `--no-ask-user` to `--no-custom-instructions`; `listModels` uses those and omits `-p`, `--output-format` and `--disallow-temp-dir` (it runs in an empty temporary directory), so `--disallow-temp-dir` belongs to code runs only. **Never**: `--yolo`, `--allow-all*`, `--trust-folder`,
-`--add-dir`, `--share*`, `--experimental`, `COPILOT_ALLOW_ALL`.
-Exact tool identifiers for `--available-tools` are filled in from live proof L2.
+any other `--add-dir`, `--share*`, `--experimental`, `COPILOT_ALLOW_ALL`; the prompt as an argument or on standard
+input (live proof L2: stdin is not read, and a batch hop reinterprets arguments).
+The prompt is `<repos folder>/.sanctum-prompts/<random>/prompt.md`, removed when the run ends; an old folder is a leftover.
+Tool identifiers confirmed by live proof L2: `view`, `grep`, `glob` (read). The editing tools for a fix run are not
+confirmed yet (`edit` and `create` were listed as disabled in a review run; proven in 008). 006 to 008 always pass
+`--model` (a machine with a custom provider fails without one); names use a dot, e.g. `claude-sonnet-5.5`.

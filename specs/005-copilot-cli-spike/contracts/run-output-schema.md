@@ -6,8 +6,9 @@ nothing else**; Copilot CLI has no schema flag, so this is enforced after the fa
 
 ## Extraction
 
-1. From the JSONL event stream, take the text of the **last assistant message** (event name fixed by
-   live proof L1; one function, `extractAnswer`).
+1. From the JSONL event stream, take `data.content` of the **last `assistant.message` event whose content is not
+   empty** (confirmed by live proof L1: earlier `assistant.message` events have empty content and `toolRequests`; one
+   function, `extractAnswer`). Paths in an answer may use `\` on Windows; they are normalised to `/` before the checks.
 2. Strip one optional Markdown code fence. Reject if anything other than whitespace remains outside
    the JSON value.
 3. `JSON.parse`, then the schema for the run kind. The whole answer is rejected on any error; no
@@ -70,6 +71,15 @@ shows them). Control characters other than newline and tab are removed (004's `s
 
 ## Anchoring check (shared with 007)
 
-Computed with `git diff --unified=0 <baseOid>...<headOid>` in the worktree and parsed with 004's
-`parsePatch`: the set of (path, side, line) that GitHub would accept for a review comment. The same
-function is what 007 uses again immediately before it submits (constitution XIV).
+Computed by `computeAnchors` (`src/server/ai/diff.ts`) with `git diff --unified=3 --find-renames
+<baseOid>...<headOid>` in the worktree and parsed per file with 004's `parsePatch` (`parseDiffAnchors`,
+`src/lib/ai/anchor.ts`). Three lines of context, not zero, because that is what GitHub shows and accepts: a comment on a
+context line is valid. The result is the set of (path, side, line) that GitHub would accept for a review comment: RIGHT
+uses the new file's numbers (added and context lines), LEFT the old file's (removed and context lines); a range must lie
+in one hunk. A file name that git had to quote is skipped, so nothing in it can be anchored. The same function is what
+007 uses again immediately before it submits (constitution XIV). `ensureWorktree` fetches `baseOid` when the clone does
+not have it (the base branch may have moved on), because the three-dot diff needs it.
+
+`startRun` does all of this itself: after a clean run it takes the answer from the events (`extractAnswer`), validates it
+(`validateAnswer`: schema, path safety, the PR's files, anchors, symbolic links, `ref` and `diff` for a fix) and returns
+`output` or `no_usable_output` / `invalid_output`. `refs` (the ids sent in the prompt) is an input of a fix run.

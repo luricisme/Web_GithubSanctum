@@ -11,17 +11,17 @@ differs; **left_behind** = something partial remains and is named in `detail`.
 | Reason | When | Message (draft) | `changed` |
 |--------|------|-----------------|-----------|
 | `copilot_not_installed` | no `copilot.exe` / `copilot.com` on `PATH`, or only a script wrapper (`copilot.cmd`, `copilot.ps1`) the app cannot start without a shell | Copilot CLI is not installed (or only as a script wrapper the app cannot start; install the standalone copilot.exe). Install it, then check again in Setup, Connections. | nothing |
-| `copilot_not_signed_in` | no login in config, or stderr `No supported model available` with no `session.error` | Copilot CLI is not signed in. Run `copilot login` in a terminal, then try again. | nothing |
+| `copilot_not_signed_in` | no login in config, or stderr `No supported model available` with no `session.error` (the same signature appears when the plan offers no model or a custom provider has no explicit model, live proof L0) | Copilot CLI has no usable model: it is not signed in, your plan offers none, or a custom provider needs an explicit model. Run `copilot login`, or choose a model, then try again. | nothing |
 | `copilot_too_old` | version below the minimum proven in the record | This Copilot CLI version (x) is older than the one this app was proven with (y). Run `copilot update`. | nothing |
 | `model_unavailable` | `session.error` `Model "…" is not available`, or not in the list | Model "x" is not available to your Copilot plan. Pick another model. | nothing |
 | `repos_folder_unset` | no repos folder setting | Set the repos folder in Setup, Repositories. | nothing |
-| `repos_folder_unusable` | missing, not a directory, or not writable (`probeFolder`) | The repos folder cannot be used: it is missing or not writable. | nothing |
+| `repos_folder_unusable` | missing, not a directory, not writable (`probeFolder`), or (Windows) the worktree path would exceed 205 characters | The repos folder cannot be used: it is missing or not writable. | nothing |
 | `repo_ambiguous` | two or more clones share the PR repository's URL | More than one clone of owner/repo was found in the repos folder: list. Keep one. | nothing |
 | `clone_failed` | `git clone` fails (network, space, not found) | Could not clone owner/repo into the repos folder. Reason. | `left_behind` if a partial folder remains, else `nothing` |
 | `fetch_failed` | `git fetch` of the pull ref fails | Could not fetch the PR from GitHub. Reason. | nothing |
 | `git_credentials` | clone or fetch needs a login git does not have | Git has no saved sign-in for this repository. Run `gh auth login` or `git fetch` once in a terminal. | nothing |
 | `head_missing` | the head commit is not in the fetched ref (PR force-pushed again, closed) | The PR changed while it was being prepared. Refresh the PR and try again. | nothing |
-| `worktree_dirty` | head changed and the worktree has uncommitted changes | The worktree for this PR has uncommitted changes, so it was left as it is. Discard it to continue. | nothing |
+| `worktree_dirty` | head changed and the worktree has uncommitted changes, or a `review` run is asked to start on a worktree that has any (it could not undo its own changes) | The worktree for this PR has uncommitted changes, so it was left as it is. Discard it to continue. | nothing |
 | `worktree_not_managed` | `discard` or `startRun` given a path that is not a registered app worktree | Refused: that folder is not a worktree this app created. | nothing |
 | `worktree_locked` | files cannot be removed (in use) after retries | The worktree could not be removed because a file is in use. Close programs using it and discard again. | `left_behind` |
 | `run_in_progress` | the PR already has a run (lock) | A run is already in progress for this PR. Cancel it first. | nothing |

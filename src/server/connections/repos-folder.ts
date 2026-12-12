@@ -9,6 +9,10 @@ import {
 } from "node:fs/promises";
 import { join } from "node:path";
 import { originFromGitConfig } from "@/lib/connections/tools";
+import {
+  normaliseRemoteUrl,
+  originUrlFromGitConfig,
+} from "@/lib/ai/remote-url";
 
 // The repos-folder check (research R13). Nothing is cloned or changed: the only write is a probe
 // file that is deleted at once. The folder path is validated by the caller and never reaches a shell.
@@ -54,7 +58,8 @@ export async function probeFolder(folder: string): Promise<FolderProbe> {
   return { exists: true, isDirectory: true, writable };
 }
 
-async function originOfClone(directory: string): Promise<string | null> {
+/** The text of a clone's `.git/config`, or null when the folder is not a plain clone. */
+async function configOfClone(directory: string): Promise<string | null> {
   const git = join(directory, ".git");
   let info;
   try {
@@ -67,25 +72,34 @@ async function originOfClone(directory: string): Promise<string | null> {
   try {
     const config = join(git, "config");
     if ((await stat(config)).size > MAX_CONFIG_BYTES) return null;
-    return originFromGitConfig(await readFile(config, "utf8"));
+    return await readFile(config, "utf8");
   } catch {
     return null;
   }
 }
 
 /**
- * Existing clones by `owner/name` (lower-case) mapped to their folder: the children and
- * grandchildren of `folder`, at most 500 directories, symbolic links not followed.
+ * The shared walk: the children and grandchildren of `folder`, at most 500 directories, symbolic
+ * links not followed, folders named `.sanctum-*` (the worktree folder) never entered. `keyOf` turns
+ * a clone's git config into the key to group by; every folder is kept per key, in scan order.
  */
-export async function findClones(folder: string): Promise<Map<string, string>> {
-  const found = new Map<string, string>();
+async function walkClones(
+  folder: string,
+  keyOf: (config: string) => string | null,
+): Promise<Map<string, string[]>> {
+  const found = new Map<string, string[]>();
   let visited = 0;
 
   async function children(directory: string): Promise<string[]> {
     try {
       const entries = await readdir(directory, { withFileTypes: true });
       return entries
-        .filter((entry) => entry.isDirectory() && !entry.isSymbolicLink())
+        .filter(
+          (entry) =>
+            entry.isDirectory() &&
+            !entry.isSymbolicLink() &&
+            !entry.name.startsWith(".sanctum-"),
+        )
         .map((entry) => join(directory, entry.name));
     } catch {
       return [];
@@ -95,9 +109,12 @@ export async function findClones(folder: string): Promise<Map<string, string>> {
   async function visit(directory: string, depth: number): Promise<void> {
     if (visited >= MAX_DIRECTORIES) return;
     visited += 1;
-    const origin = await originOfClone(directory);
-    if (origin) {
-      if (!found.has(origin)) found.set(origin, directory);
+    const config = await configOfClone(directory);
+    const key = config === null ? null : keyOf(config);
+    if (key) {
+      const list = found.get(key) ?? [];
+      list.push(directory);
+      found.set(key, list);
       return;
     }
     if (depth >= 2) return;
@@ -112,6 +129,29 @@ export async function findClones(folder: string): Promise<Map<string, string>> {
     await visit(child, 1);
   }
   return found;
+}
+
+/**
+ * Existing clones by `owner/name` (lower-case) mapped to their folder: the children and
+ * grandchildren of `folder`, at most 500 directories, symbolic links not followed.
+ */
+export async function findClones(folder: string): Promise<Map<string, string>> {
+  const all = await walkClones(folder, (config) => originFromGitConfig(config));
+  return new Map([...all].map(([key, folders]) => [key, folders[0]]));
+}
+
+/**
+ * Every clone per remote, for feature 005: keyed by `normaliseRemoteUrl` of the raw origin URL, so
+ * a GitHub URL in any spelling and a local path both work, and two clones of one repository are
+ * both reported (the integration refuses an ambiguous repository instead of picking one).
+ */
+export async function findAllClones(
+  folder: string,
+): Promise<Map<string, string[]>> {
+  return walkClones(folder, (config) => {
+    const raw = originUrlFromGitConfig(config);
+    return raw ? normaliseRemoteUrl(raw) : null;
+  });
 }
 
 export type FolderCheck = FolderProbe & {

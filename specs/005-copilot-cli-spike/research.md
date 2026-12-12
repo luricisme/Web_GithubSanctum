@@ -16,6 +16,8 @@ live proof in [quickstart.md](./quickstart.md).
 | P4 | Same runs: organisation policy message | `Third-party MCP servers are disabled by your organization's Copilot policy, and so is the built-in GitHub MCP server.` Informational; the run does not need MCP. |
 | P5 | Git, local bare remote as stand-in for GitHub: clone, commit, `git fetch`, `git worktree add --detach <path-outside-clone> <sha>`, `git worktree list --porcelain`, dirty own checkout, commit in worktree, `git push origin HEAD:feat`, remove worktree | The detached worktree is created outside the clone; `--porcelain` shows `detached`; the clone's own `a.txt` modification was still present and the clone stayed on `feat` after create, commit and removal; `HEAD:feat` pushed the worktree commit. Git warned about LF to CRLF conversion on Windows. **The "branch moved" rejection was not exercised correctly** (the second clone had no checkout because the bare repository's HEAD named a missing branch), so it stays a proof to run (quickstart W6). |
 | P7 | `where copilot`, then `execFile("copilot", ["--version"], { shell: false })` from Node | `PATH` holds the npm wrapper (`...\npm\copilot`, `copilot.cmd`, `copilot.ps1`) **first** and VS Code's `copilot-shim\copilot.exe` second. Without a shell, Windows only runs `.exe` files, so the app's spawn (and the existing `checkCopilot` of 003) starts the **VS Code shim, version 1.0.125**, while probes P2 and P3 ran the npm wrapper, **1.0.121**. A machine with only the npm install has no `copilot.exe`, so a no-shell spawn fails. Node also refuses to run a `.cmd` with `shell: false`. **Conclusion: resolve one absolute executable, record its path and version, and re-run the key probes with exactly that executable (L0).** |
+| P8 | Copilot's log after `copilot login` (live proof L0) | `Custom provider requires an explicit model`: `~/.copilot/providers.json` declares a local Ollama provider, so a run with no `--model` fails with `No supported model available`. `--model claude-sonnet-5.5` runs; `claude-sonnet-5-5` and `gpt-5.6-sol` give `Model "x" is not available` (free). See evidence L0 to L2. |
+| P9 | `-p` with the material on standard input; `-p` with a prompt containing a newline through the VS Code shim; `--attachment` with a text file | stdin is not given to the model; the shim forwards to `copilot.cmd` and refuses a newline (`UnsupportedWindowsCommandValue`); `--attachment` refuses text. A prompt file read with `view` through `--add-dir` works. |
 | P6 | Existing code: `exec.ts` (`childEnv`, `processRunner`), `copilot.ts` (version and login from config, no AI session), `repos-folder.ts` (scans for clones by origin) | `processRunner` uses `execFile` with a 1 MB buffer, 4 KB truncation and a kill on timeout that does not kill grandchildren: right for quick checks, **wrong for an AI run** (R5). `childEnv` already removes `GITHUB_TOKEN`, `GH_TOKEN`, `GITHUB_ENTERPRISE_TOKEN` and sets `GIT_TERMINAL_PROMPT=0`, `GCM_INTERACTIVE=never`. |
 
 ## Decisions
@@ -51,9 +53,9 @@ dirty-checkout probe P5 and by test W5).
 --disable-builtin-mcps --no-custom-instructions --disallow-temp-dir [--model <m>]` plus the
 per-kind tool flags below, spawned with `cwd` = the worktree. Never `--yolo`, `--allow-all`,
 `--allow-all-tools`, `--allow-all-paths`, `--trust-folder`, and never `COPILOT_ALLOW_ALL`. The
-prompt goes on **standard input**, not in the argument list, when it exceeds a size threshold
-(Windows command lines are limited to ~32 k characters and PR text is unbounded); small prompts use
-`-p`.
+prompt is **not an argument and not standard input** (live proof L2, P9: stdin is not given to the model, and a
+batch hop reinterprets arguments): it is written to a file in a per-run folder, that folder is the only
+`--add-dir`, and `-p` is a fixed instruction to read the file with the `view` tool.
 Per-kind tools (initial, to be tightened by the live proof):
 - *review*: `--available-tools` read, search and list tools only; `--allow-tool=read`;
   `--deny-tool=write --deny-tool=shell --deny-tool=url`.
@@ -67,9 +69,9 @@ instructions, hooks and skills are as untrusted as the PR title. `--no-custom-in
 `AGENTS.md` and similar files from steering the model. Path access defaults to the working directory
 plus temp; `--disallow-temp-dir` removes the one place outside it. Deny rules win even over allow
 rules (P1), so a denial cannot be undone by a later flag.
-**Unproven**: the exact tool names accepted by `--available-tools` on a signed-in run, and whether a
-read-only run can still use the repository's git history without shell. Live proof L2 lists the tool
-names from the session and fixes the allowlist in the decision record.
+**Proven in live proof L2**: `--available-tools=view,grep,glob` is accepted; a read-only review runs with the
+folder untrusted and shell, write and URL denied; an outside read ends as `error.code: "denied"`. Not confirmed:
+the editing tool names for a fix run (feature 008).
 **Alternatives**: `--allow-all` with a sandbox (rejected: `help sandbox` says it is off by default
 and is a policy layer, not the boundary XII asks for); `COPILOT_ALLOW_PROCESS_SPAWN=0` for review
 runs (kept as an extra belt if L2 shows git history is not needed; it also stops Copilot's own git).
@@ -182,3 +184,7 @@ avoided by comparing `git status` before and after a run rather than file conten
 produces only line-ending differences is reported as such. Locked files: `discard` retries removal
 for up to 5 s, then reports `worktree_locked` as part of `internal` with the path left in place.
 Credential dialogs: `GIT_TERMINAL_PROMPT=0` and `GCM_INTERACTIVE=never` are already in `childEnv`.
+
+## Baseline
+
+2026-12-12, branch `005-copilot-cli-spike` at `357bcfd`, Windows 11, Node 24.18 (`.nvmrc` says 22 and `engines` says `>=22 <23`; the machine runs 24, CI runs 22): `npm run typecheck` and `npm run lint` are clean; `npm run test:unit` gives 532 passed and 1 failed. The failure, `tests/unit/repos-folder.test.ts > findClones > scans at most 500 directories`, is a 5 s timeout under the full parallel run on this machine; run alone the file passes 11 of 11 in 2.5 s. It exists before any change of this feature (T020 touches that module, so it is re-run alone there).
