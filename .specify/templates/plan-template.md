@@ -86,6 +86,11 @@ justified in Complexity Tracking below.
   through the single typed module; contract tests on recorded fixtures; e2e never hits real
   GitHub; line comments sent as one review with path/line/side validated against the diff; rate
   limits and stale diffs handled (SHOULD).
+- [ ] **XV. Test data isolation**: live tests, proofs, probes and agent experiments use only the
+  draft test repository in `docs/test-repository.md`; automated tests use recorded fixtures and
+  local temporary repositories, never the real GitHub API or real data reached through the user's
+  token; agents push, comment, review, reply or resolve only there and only on an explicit user
+  action; fixtures and evidence hold no real repository names, PR text or account names (SHOULD).
 
 ## UI Plan *(mandatory for any feature with UI)*
 

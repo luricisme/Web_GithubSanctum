@@ -28,6 +28,7 @@ No UI or logic without a `spec.md` and `plan.md` (Principle I).
 - **Safe execution:** Copilot CLI is non-interactive, tool-allowlisted, time-limited and confined to a detached per-PR worktree from the repos-folder clone, never the user's own checkout; argument arrays only; PR/comment/rule text is untrusted; push only to the PR head branch, never force; quick checks only on user action (XII).
 - **Local-first credentials:** GitHub and Copilot credentials stay server-side, never in the browser, database or repo; GitHub API uses a classic PAT with only `repo` + `read:org`; git and Copilot CLI use their own sign-ins (XIII).
 - **GitHub contracts:** one typed integration module; fixture-based contract tests, no real GitHub in e2e; line comments sent as one review, validated against the diff (XIV).
+- **Test data isolation:** live tests, proofs and agent experiments use only the draft test repository named in `docs/test-repository.md`; never real data reached through my GitHub token; automated tests use fixtures and local repositories only (XV).
 
 ## Stack
 
