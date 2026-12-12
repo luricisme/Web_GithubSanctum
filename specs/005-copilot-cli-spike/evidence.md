@@ -148,6 +148,24 @@ got a `keep` option (32 MiB for a diff).
   without it and (exit 3) when it differs from the PR head branch or the repository is not the draft one. Both refusals
   and the non-draft refusal were run; no push was made.
 
+### 2026-12-13, Polish (T072 to T075): the gates and the constitution re-check
+
+- **Secrets scan (T072, SC-008):** `tests/ai/secrets-scan.test.ts` finds no token-shaped text, no home-directory path and
+  no repository name other than the draft repository's in the two real fixtures, this file and the decision record, nor in
+  the result and every event of a full fake run whose environment and answer carried a token. A self-test proves the scan
+  sees a token, a home path and a foreign repository.
+- **Gates on Windows 11, Node 24.18:** `typecheck`, `lint`, `lockfile:check`, `build` and `check:bundle` pass ("no server
+  code or token in the client files"); `test:ai` 233 passed, 2 skipped; `test:unit` 533 of 534 passed, the one failure
+  being the known flaky `repos-folder > scans at most 500 directories` (6.7 s under the parallel run, 11 of 11 alone).
+  `format:check` reports 167 files in this working tree, none of them added by this feature (every file of this feature
+  passes `prettier --check`); the cause is the checkout's line endings on this machine, not the code, and CI checks out
+  with LF.
+- **Constitution re-check (T075):** no `shell: true`, no `--yolo`, allow-all or `--trust-folder` anywhere except in the
+  list that forbids them (a test asserts none can be built); the only `--force` is `git worktree remove --force` on a
+  worktree of this app, never a push; the push template is fixed and has no force, remote or refspec input; no token in
+  an argument, an environment or a log (the child environment is scrubbed, tested); no database change, no route and no
+  component added (`no-ui-entry` is green and `git status` shows nothing under `src/app` or `src/server/db`).
+
 ## Live
 
 ### 2026-12-13, L-worktree (T027, T028): the worktree proof on the draft test repository
@@ -165,7 +183,7 @@ written to GitHub. Command: `npm run ai:proof -- <step> --repos-folder <repos fo
 | edit a file in the worktree, then `worktree` with another head (`af050df`, the base) | `worktree_dirty`, message "The worktree for this pull request has uncommitted changes, so it was left as it is. Discard it to continue."; the edited file still modified, no stash, nothing created. |
 | my own clone put on `fix/total-off-by-one` with a modified tracked file and an untracked file, then `worktree` to the base head and back to the PR head | `moved` both times; "Your own clone is UNCHANGED"; afterwards the clone is still on the same branch with the same two uncommitted changes. |
 | `discard` | `discarded`; `leftovers` printed "no leftovers"; `git worktree list` of the clone shows only the clone. |
-| `worktree` for `luricisme/Web_GithubSanctum#6` and `discard` of the clone folder | Both refused before any git command by the draft-repository guard ("... is not the draft test repository ..."; "... is not a worktree this app made in the repos folder ...", constitution XV). |
+| `worktree` for `<another-owner>/<another-repo>#6` (not the draft repository) and `discard` of the clone folder | Both refused before any git command by the draft-repository guard ("... is not the draft test repository ..."; "... is not a worktree this app made in the repos folder ...", constitution XV). |
 
 Afterwards the test changes in the clone were undone and it was put back on `main`, clean.
 

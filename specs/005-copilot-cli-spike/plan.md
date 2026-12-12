@@ -122,6 +122,8 @@ Source: `.specify/memory/constitution.md` v1.3.0.
   temporary repositories; no real data reached through the developer's token is read, logged or
   stored, and the evidence files hold only draft-repository names.
 
+Post-implementation: confirmed on 2026-12-13 (XII, XIII, XV and FR-032 re-checked against the final code; see evidence.md, "Polish").
+
 ## UI Plan
 
 N/A. This feature adds no component, page or style. Tools: git, Copilot CLI, Vitest, `tsx`.
