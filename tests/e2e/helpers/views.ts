@@ -44,6 +44,19 @@ export const PR_VIEWS: readonly PrView[] = [
     visual: true,
   },
   { name: "pr-invalid", path: "/pr/x/y/z", figures: 0, visual: true },
+  // F4 is merged since the last fetch and F5 does not exist: both are messages with no content.
+  {
+    name: "pr-not-tracked",
+    path: "/pr/harbor-co/atlas/475",
+    figures: 0,
+    visual: true,
+  },
+  {
+    name: "pr-not-found",
+    path: "/pr/harbor-co/atlas/9999",
+    figures: 0,
+    visual: true,
+  },
   {
     name: "pr-conversation-f2",
     path: "/pr/lumen-works/web-app/1207",

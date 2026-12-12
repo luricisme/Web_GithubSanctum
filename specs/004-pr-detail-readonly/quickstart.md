@@ -83,6 +83,16 @@ token name, server path or Markdown package in client files. Visual baselines ch
 - Call `recordOpen` from the loader: the "prefetch writes nothing" test fails.
 - Hardcode a color in a new component: `check:tokens` fails.
 
+Run once on 2026-12-12, each change reverted afterwards (T104). All five were caught:
+
+| Change | Caught by |
+|--------|-----------|
+| `dangerouslySetInnerHTML` with a comment body in `TimelineComment.tsx` | `tests/e2e/pr-hostile.spec.ts` (4 tests fail). Lint does **not** catch it (only an unused-import warning), so the hostile-text test is the guard, not lint |
+| a `mutation` document in `src/server/github/operations/pr-detail.ts` | `tests/contract/github/read-only.test.ts` |
+| `complete: true` on a partial run in `fetch-run.ts` | `tests/integration/pr-lifecycle.test.ts` ("that is partial deletes nothing") |
+| `recordOpenState` called inside `loadPrPage` | `tests/integration/pr-loader.test.ts` (3 tests fail, including "never writes the open baseline") |
+| `bg-[#ff0000]` and `p-[13px]` in `NewMarker.tsx` | `npm run check:tokens` (2 raw values) |
+
 ## B. With your own token (Windows, real GitHub)
 
 Not part of CI; record the date and results at the end of this file.

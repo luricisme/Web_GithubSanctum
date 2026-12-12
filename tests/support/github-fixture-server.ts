@@ -199,7 +199,8 @@ export function startFixtureServer(options: {
           headers["x-github-sso"] = "partial-results; organizations=1001";
         }
         if (
-          incoming.graphql?.operationName === "InboxSearch" &&
+          (incoming.graphql?.operationName === "InboxSearch" ||
+            incoming.graphql?.operationName === "PrDetail") &&
           body &&
           typeof body === "object"
         ) {

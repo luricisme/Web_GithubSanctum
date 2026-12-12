@@ -2,6 +2,11 @@ import { SETUP_PAGES } from "../../scripts/setup-pages.mjs";
 import { expect, test } from "./helpers/hydrated";
 import { openInbox, withNewActivity, openF1 } from "./helpers/new-activity";
 import { fixtureAction, resetStack } from "./helpers/stack";
+import {
+  showPartial,
+  showStoredCopy,
+  showUnavailableError,
+} from "./helpers/pr-states";
 import { PR_VIEWS, VIEWS } from "./helpers/views";
 
 // Baselines change only through `npm run test:visual:update` (pinned image), never in CI (FR-015).
@@ -143,4 +148,37 @@ for (const scheme of ["light", "dark"] as const) {
       },
     );
   });
+}
+
+// The honest states of feature 004 (US5) need the fixture GitHub to fail, so they reset the stack
+// before and after; the visual run uses one worker, so nothing else is looking at it meanwhile.
+const PR_STATE_SHOTS = [
+  { name: "pr-notice-stored", show: showStoredCopy },
+  { name: "pr-notice-partial", show: showPartial },
+  // Everything GitHub says about time comes from the real clock, so only the unavailable error is
+  // captured; the rate-limited one is checked by pr-states.spec.ts.
+  { name: "pr-error", show: showUnavailableError },
+];
+
+for (const { name, show } of PR_STATE_SHOTS) {
+  for (const scheme of ["light", "dark"] as const) {
+    test.describe(`${name} ${scheme}`, () => {
+      test.use({ colorScheme: scheme });
+      test.afterEach(async () => {
+        await resetStack();
+      });
+
+      test(
+        `${name} matches the approved baseline`,
+        { tag: "@visual" },
+        async ({ page }) => {
+          await show(page);
+          await page.evaluate(() => document.fonts.ready);
+          await expect(page).toHaveScreenshot(`${name}-${scheme}.png`, {
+            fullPage: true,
+          });
+        },
+      );
+    });
+  }
 }

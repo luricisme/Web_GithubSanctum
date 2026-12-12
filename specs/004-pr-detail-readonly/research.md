@@ -234,7 +234,20 @@ proven offline are marked **verify**; each has a task in `tasks.md` and a step i
 - **verify**: the 300-file fixture (SC-001, 5 s) on the CI runner; if it is slower than 5 s the
   first fallback is rendering diffs of closed files lazily from the stored copy through a route
   handler, not virtual scrolling.
-
+- **Result (T097, 2026-12-12)**: on the fixture stack (production build, Windows, local fixture
+  GitHub) F6 (300 files) shows a usable file list in about 3.5 s (three runs: 3.6, 3.5, 3.6 s, from
+  navigation start to the "Changed files" list visible). That is under the 5 s target, so the
+  fallback is **not** applied. The e2e test pr-states.spec.ts guards the 5 s limit.
+- **Lighthouse (T102, 2026-12-12)**: F1 and F2 meet the budgets (3 runs each, median): LCP about
+  0.76 s, CLS 0, TBT 111 ms on F1 (21 to 116 ms) and 69 ms on F2 (65 to 110 ms). Lighthouse names the
+  title in the header (`main > header > h1`) as the LCP element on F1.
+- **F6 is an exception to the Lighthouse budgets**: with 300 files and large patches the page has
+  LCP about 2.2 s and CLS 0 but TBT about 960 ms (695 to 1,019 ms), against 200 ms. The 311 KB
+  document and its payload carry the diff of every file, closed or not, and all of it is parsed and
+  hydrated (main-thread time: script evaluation 962 ms, HTML and CSS 474 ms). F6 is therefore **not**
+  in lighthouserc.json. The page is usable within the 5 s target above. If this proves a problem in
+  real use, the way to fix it is to send the diff of a closed file only when it is opened (the
+  first fallback above, which needs a short-lived copy for a PR that is not in the inbox).
 ## R14. Items to verify with a real token (recorded in quickstart B)
 
 1. Replies to a review thread made on github.com arrive as `PullRequestReview` items (R1).
@@ -243,6 +256,25 @@ proven offline are marked **verify**; each has a task in `tasks.md` and a step i
 3. A review dismissed by someone else keeps `state: DISMISSED` and shows as "Dismissed".
 4. `isCrossRepository` is true for a fork PR and the detail reads it normally (no fork logic here).
 5. A PR hidden by the repository scope but in my fetched lists is stored and its marks persist.
+
+## R15. Design audit outcome (task T103, 2026-12-12)
+
+- **Gate:** `npm run sloplint` renders every PR page and the inbox: 0 FAIL, 0 REFLEX, 0 WAIVED on all
+  pages. Look at the committed screenshots: Conversation (1280) and Files changed (375).
+- **Thread-state colours:** the reuse of `label-changed` (Unresolved), `ci-none` (Resolved) and
+  `ci-pending` (Outdated) **stands**. The word and the icon carry the meaning, `check:contrast`
+  passes every pair in both themes, and the 003 `FetchNotice` already reuses roles the same way. No
+  token change and no design spec opened. The `New` marker and the inbox `new:` badge use `label-new`,
+  the role design.md defines for them, so they are no reuse. Recorded in the comments of
+  `ThreadState.tsx`, `NewMarker.tsx` and `StatusBadges.tsx` (`NewBadge`).
+- **Found by looking at the 375 px Files screenshot:** the file path in each file header was
+  squeezed to one character wide and stacked letter by letter (`flex-1 min-w-0` has no width to wrap
+  at beside the 176 px reserved for the Viewed checkbox). Fixed with `grow basis-40` in
+  `FileSection.tsx`; baselines regenerated.
+- **Kept WARNs (no gate requires a fix):** F19, four font weights on the Files tab (400, 500, 700 from
+  `font-bold` on file names and headings, 800 from the display token); `font-bold` is the 003 inbox
+  convention too. F25, the Threads and comments panel is a closed disclosure on a phone, so its words are not
+  shown at 375 px; they are one tap away and the page says how many unresolved threads there are.
 
 ## Next.js notes (read from `node_modules/next/dist/docs`, task T004)
 

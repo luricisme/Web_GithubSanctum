@@ -114,7 +114,7 @@ export function FileSection({
             aria-hidden="true"
             className="size-4 shrink-0 group-open:rotate-90"
           />
-          <span className="min-w-0 flex-1 font-bold break-all text-ink">
+          <span className="min-w-0 grow basis-40 font-bold break-all text-ink">
             {filePathLabel(file)}
           </span>
           <span className="text-xs text-muted">

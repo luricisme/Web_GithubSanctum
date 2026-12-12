@@ -8,11 +8,17 @@ import {
   sentenceFor,
   type ErrorCode,
 } from "@/lib/inbox/messages";
-import { TryAgainButton } from "./TryAgainButton";
+import { RefreshDetail } from "./RefreshDetail";
 
 export type PrStateProps = (
   | { kind: "invalid_address" }
-  | { kind: "error"; code: ErrorCode; retryAt: string | null }
+  | {
+      kind: "error";
+      code: ErrorCode;
+      retryAt: string | null;
+      // A rate limit still lasts this long, by the server's clock: Try again waits it out.
+      retryInMs?: number | null;
+    }
   | { kind: "not_tracked"; url: string | null }
 ) & {
   // The `back` value of the PR address, re-parsed before it becomes a link.
@@ -70,7 +76,7 @@ export function PrState(props: PrStateProps) {
       <p className="m-0 text-sm text-muted">{next}</p>
       <div className="flex flex-wrap items-center gap-2">
         {props.kind === "error" && RETRYABLE.has(props.code) ? (
-          <TryAgainButton />
+          <RefreshDetail variant="retry" retryInMs={props.retryInMs} />
         ) : null}
         {githubUrl ? (
           <Button asChild variant="default">

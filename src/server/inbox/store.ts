@@ -4,7 +4,10 @@ import { getDb } from "@/server/db/client";
 import {
   fetchRuns,
   knownRepositories,
+  prDetailCache,
+  prDoneItems,
   prOpenState,
+  prViewedFiles,
   pullRequests,
 } from "@/server/db/schema";
 import type {
@@ -122,6 +125,8 @@ export async function replaceInbox(
     review: ReviewRecord[];
     repositories: AccessibleRepository[] | null;
     now: Date;
+    /** The run is `success`: the lists are whole, so local PR data of absent PRs can go (P1a). */
+    complete: boolean;
   },
 ): Promise<void> {
   await tx.delete(pullRequests);
@@ -132,6 +137,22 @@ export async function replaceInbox(
     ),
   ];
   for (const part of chunks(rows)) await tx.insert(pullRequests).values(part);
+
+  if (input.complete) {
+    const stillListed = sql`(select ${pullRequests.nodeId} from ${pullRequests})`;
+    await tx
+      .delete(prDetailCache)
+      .where(sql`${prDetailCache.nodeId} not in ${stillListed}`);
+    await tx
+      .delete(prOpenState)
+      .where(sql`${prOpenState.nodeId} not in ${stillListed}`);
+    await tx
+      .delete(prViewedFiles)
+      .where(sql`${prViewedFiles.nodeId} not in ${stillListed}`);
+    await tx
+      .delete(prDoneItems)
+      .where(sql`${prDoneItems.nodeId} not in ${stillListed}`);
+  }
 
   if (input.repositories) {
     await tx.delete(knownRepositories);

@@ -1,6 +1,7 @@
 import type { Locator } from "@playwright/test";
 import { expect, test, type Page } from "./helpers/hydrated";
-import { fixtureAction, resetStack } from "./helpers/stack";
+import { fixtureAction, resetStack, setFixtureMode } from "./helpers/stack";
+import { showRateLimitedError, showStoredCopy } from "./helpers/pr-states";
 
 // Tab order in reading order: header, tabs, toolbar, then the first row.
 const STOPS: ((page: Page) => Locator)[] = [
@@ -219,6 +220,38 @@ test.describe("PR page, thread panel", () => {
     await expect(page.locator("[data-current]")).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(entry).toBeFocused();
+  });
+});
+
+test.describe("@stateful PR states", () => {
+  test.afterEach(async () => {
+    await resetStack();
+  });
+
+  test("Try again and Back to inbox work from the keyboard", async ({
+    page,
+  }) => {
+    await showStoredCopy(page);
+    const retry = page
+      .locator('[data-pr-notice="stored"]')
+      .getByRole("button", { name: "Try again" });
+    await setFixtureMode("ok");
+    await retry.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator('[data-pr-notice="stored"]')).toHaveCount(0, {
+      timeout: 15_000,
+    });
+
+    // With no copy the error has Try again and the way out, both reachable by Tab.
+    await showRateLimitedError(page);
+    const state = page.locator('[data-pr-state="error"]');
+    await state.getByRole("button", { name: "Try again" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(
+      state.getByRole("link", { name: "Back to inbox" }),
+    ).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/(\?.*)?$/);
   });
 });
 

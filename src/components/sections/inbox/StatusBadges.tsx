@@ -80,7 +80,8 @@ export function LabelBadge({ label }: { label: PrLabel }) {
 
 // What others did since I last opened this PR: the word "new" and the kinds with their counts, in
 // words, so it never depends on colour. Nothing is drawn when nothing is new or the PR was never
-// opened. The aria-label repeats it as a sentence.
+// opened. The aria-label repeats it as a sentence. Uses `label-new`, the role design.md defines for
+// "New": no reuse, so nothing to change after the T103 audit (2026-12-12).
 export function NewBadge({ counts }: { counts: NewActivity }) {
   if (!hasNew(counts)) return null;
   const text = describeNew(counts);

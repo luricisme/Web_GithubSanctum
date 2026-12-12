@@ -1,6 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "./helpers/hydrated";
 import { openInbox, withNewActivity, openF1 } from "./helpers/new-activity";
+import {
+  showPartial,
+  showRateLimitedError,
+  showStoredCopy,
+} from "./helpers/pr-states";
 import { fixtureAction, resetStack } from "./helpers/stack";
 import { PR_VIEWS, SCHEMES, VIEWS } from "./helpers/views";
 
@@ -92,6 +97,38 @@ for (const colorScheme of SCHEMES) {
       await expect(
         page.locator("[data-new-marker]:visible").first(),
       ).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+    });
+  });
+}
+
+// The honest states of feature 004 (US5): the stored copy, the partial notice and the error with no
+// copy. They put the fixture GitHub in a failing mode, so they run with the stateful tests.
+for (const colorScheme of SCHEMES) {
+  test.describe(`@stateful ${colorScheme} theme, PR states`, () => {
+    test.use({ colorScheme });
+    test.afterEach(async () => {
+      await resetStack();
+    });
+
+    test("the stored copy with its notice has no WCAG 2.2 AA violations", async ({
+      page,
+    }) => {
+      await showStoredCopy(page);
+      expect(await violations(page)).toEqual([]);
+    });
+
+    test("the partial notice has no WCAG 2.2 AA violations", async ({
+      page,
+    }) => {
+      await showPartial(page);
+      expect(await violations(page)).toEqual([]);
+    });
+
+    test("a rate-limited error with no copy has no WCAG 2.2 AA violations", async ({
+      page,
+    }) => {
+      await showRateLimitedError(page);
       expect(await violations(page)).toEqual([]);
     });
   });

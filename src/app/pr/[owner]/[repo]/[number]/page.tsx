@@ -7,6 +7,9 @@ import { DoneProvider } from "@/components/sections/pr/DoneToggle";
 import { FilesView } from "@/components/sections/pr/FilesView";
 import { PrHeader, type PrHeaderData } from "@/components/sections/pr/PrHeader";
 import { OpenTracker } from "@/components/sections/pr/OpenTracker";
+import { LoadedLine } from "@/components/sections/pr/LoadedLine";
+import { PrNotice } from "@/components/sections/pr/PrNotice";
+import { RefreshDetail } from "@/components/sections/pr/RefreshDetail";
 import { PrState } from "@/components/sections/pr/PrState";
 import { ThreadPanel } from "@/components/sections/pr/ThreadPanel";
 import {
@@ -15,7 +18,11 @@ import {
   type CiState,
   type ReviewState,
 } from "@/lib/inbox/schema";
-import { storedCopyNotice } from "@/lib/inbox/messages";
+import {
+  storedCopyNotice,
+  nextStepFor,
+  sentenceFor,
+} from "@/lib/inbox/messages";
 import { formatExactDate } from "@/lib/inbox/format";
 import { parsePrAddress } from "@/lib/pr/address";
 import { newItemIds } from "@/lib/pr/new-items";
@@ -37,6 +44,10 @@ type Back = string | string[] | undefined;
 // Everything depends on the request (address, database, clock), so the route is blocking, as `/`
 // is: the header is in the first HTML and the body streams in behind it inside <Suspense>.
 export const instant = false;
+
+// How long a rate limit still lasts by the server's clock, so the browser never compares its own.
+const retryInMs = (retryAt: string | null, now: Date): number | null =>
+  retryAt ? Math.max(0, new Date(retryAt).getTime() - now.getTime()) : null;
 
 const oneOf = <T extends string>(
   values: readonly T[],
@@ -232,18 +243,32 @@ async function Body({
           ]}
         />
       );
+      const partialCode =
+        result.result === "ready" ? result.partial[0] : undefined;
       return (
         <>
+          <div className="flex flex-wrap items-center gap-3">
+            <LoadedLine loadedAt={result.detail.loadedAt} />
+            <RefreshDetail variant="refresh" />
+          </div>
           {result.result === "ready_stored" ? (
-            <p role="status" className="m-0 text-sm text-ink">
-              {storedCopyNotice(
+            <PrNotice
+              kind="stored"
+              text={storedCopyNotice(
                 result.reason,
                 formatExactDate(new Date(result.detail.loadedAt)),
                 result.retryAt
                   ? formatExactDate(new Date(result.retryAt))
                   : undefined,
               )}
-            </p>
+              retryInMs={retryInMs(result.retryAt, now)}
+            />
+          ) : null}
+          {partialCode ? (
+            <PrNotice
+              kind="partial"
+              text={`${sentenceFor(partialCode)} ${nextStepFor(partialCode)}`}
+            />
           ) : null}
           {/* Only live data of a PR in the inbox is an opening: an old stored copy is not. */}
           {result.result === "ready" && result.tracked ? (
@@ -280,6 +305,7 @@ async function Body({
           kind="error"
           code={result.code}
           retryAt={result.retryAt}
+          retryInMs={retryInMs(result.retryAt, clockNow())}
           back={back}
           level={level}
         />
