@@ -280,3 +280,11 @@ could not be proven offline are marked **verify**; each has a task in `tasks.md`
   code and signing in again upgrades the schema. The e2e stack applies the same migrations through
   Drizzle's programmatic migrator. The existing `migrations.test.ts` integration test is extended to
   assert the new tables and that a second run changes nothing.
+
+## T061 Hallmark audit of the inbox (2026-12-12, report only)
+
+`sloplint --render --scope app` on the fixture stack: 0 FAIL, 0 REFLEX, 0 WARN on all 11 inbox views (`/`, the seven `?state=` views and the three `?notice=` views). Read from the 1440 and 375 screenshots of `/`:
+
+- **Works:** a dense, scannable list; state is shown by icon and word as well as colour; the title truncates with an ellipsis instead of wrapping; mono is the material of a code workbench, so it is not a tell.
+- **Defect (open):** the Repository and Sort selects clip their value ("All repositorie", "Newest updatec") at 1440 and at 375. Needs a wider control or a shorter label; not fixed here because the audit changes no files.
+- **Polish (open):** every row carries two equal-weight bordered buttons, so 24 outlined buttons compete with the titles; one could be a quiet text link. The "N unresolved" figure also sits at a different x in each row because the badge widths differ.

@@ -155,7 +155,7 @@ before implementing.
 - [X] T047 [US3] Write tests/support/msw-server.ts: build MSW handlers from the loaded fixtures (match by method and path on the base URL) with `onUnhandledRequest` throwing the exact "No recorded fixture" message, plus an offline guard that fails any request to another host; register it as a `setupFiles` entry for the `unit` project in vitest.config.ts
 - [X] T048 [P] [US3] Add the seed fixture tests/fixtures/github/get-rate_limit.json (status 200, content-type, minimal body, `recordedAt`, `note`; no token or private data)
 - [X] T049 [P] [US3] Write tests/fixtures/github/README.md (how to record a fixture with `gh api`, strip private data, name it `<method>-<path-slug>.json`, run `npm run test:unit`; FR-011) and src/server/github/README.md (the module is the only GitHub access point; later features that call GitHub from server code must point it at a local fixture server in e2e)
-- [ ] T050 [US3] Disconnect the network and run `npm run test:unit`: everything passes and no request reaches GitHub (SC-005)
+- [X] T050 [US3] Disconnect the network and run `npm run test:unit`: everything passes and no request reaches GitHub (SC-005) (2026-12-12: run with a preload that fails and logs every DNS lookup of a non-loopback host; 533/533 pass and no lookup was attempted; the preload was shown to catch `fetch('https://api.github.com')`)
 
 **Checkpoint**: All four user stories work independently.
 
@@ -169,7 +169,7 @@ before implementing.
 - [X] T052 [P] Scan tracked files for credential patterns and confirm `git ls-files ".env*"` lists only `.env.example` and only `package-lock.json` is tracked as a lockfile (SC-010)
 - [X] T053 Run quickstart.md from a clean clone, Stories 1 to 4, and time Story 1 against the 15-minute target (SC-001)
 - [X] T054 Run `npm run test:visual` ten consecutive times with zero differences (SC-007)
-- [ ] T055 Open the feature pull request and confirm all eight jobs run with no manual step, `CI gate` passes, and the whole pipeline finishes in under 15 minutes (SC-003, SC-009)
+- [X] T055 Open the feature pull request and confirm all eight jobs run with no manual step, `CI gate` passes, and the whole pipeline finishes in under 15 minutes (SC-003, SC-009) (2026-12-12: PR #1 run 48384928861, 8 checks (7 jobs and `CI gate`) all pass, no environment or approval step in the workflow, 1 min 29 s start to finish)
 - [ ] T056 Once, open one throwaway pull request per check type (type, lint, format, unit, integration, e2e, accessibility, visual, performance, sloplint) with a deliberate violation, confirm `CI gate` fails and merge is blocked, record the results in the feature pull request description, and close the throwaway PRs (SC-004)
 - [ ] T057 After merge, the repository owner enables branch protection on `main` requiring the `CI gate` check, following the README steps (manual setting; plan, Risks)
 
