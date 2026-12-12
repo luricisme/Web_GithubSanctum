@@ -136,7 +136,8 @@ run time, not by probing).
 **Rationale**: P1: no `models` subcommand and `/model` is interactive. The log line shows a catalog
 exists inside the runtime.
 **Not a code run (finding for XII)**: the model list needs a session but not a repository, so `copilot --acp` runs with the working directory set to an **empty directory created under the OS temp folder for that one call and removed afterwards**, with the same safety flags as a run (`--no-custom-instructions`, `--disable-builtin-mcps`, `--no-auto-update`, `--disable-client-telemetry`, `--disallow-temp-dir` is not used here because the cwd is itself in temp; all tools denied), a 30 s limit and `killTree`. No repository content is sent. Constitution XII literally says Copilot CLI's working directory is a per-PR worktree, so this is recorded as a justified deviation (plan.md, Complexity Tracking) and as a finding for amendment (T068).
-**Unproven**: whether the ACP session returns the catalog. Live proof L3 decides and the record says
+**Proven in live proof L3**: `initialize` then `session/new` returns `models.availableModels` and `currentModelId` with no
+prompt and no billing (evidence.md). The text below is the original plan, kept for the alternatives; the record says
 which path 006 takes. If neither works the finding is "the model list cannot be read non-interactively"
 and product.md 6.4 "Models" needs an amendment (FR-031).
 

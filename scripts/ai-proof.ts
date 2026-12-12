@@ -28,6 +28,7 @@ import {
 } from "@/server/ai/draft-guard";
 import { git } from "@/server/ai/git";
 import { resolveExecutable, spawnSafe } from "@/server/ai/process-tree";
+import { listModels } from "@/server/ai/copilot-models";
 import { startRun } from "@/server/ai/copilot-run";
 import { findClone } from "@/server/ai/repo-lookup";
 import {
@@ -420,6 +421,27 @@ async function main() {
       }
       break;
     }
+    case "models": {
+      if (!args.bare.has("live"))
+        stop(
+          "The models step starts the real Copilot CLI; pass --live to confirm.",
+          2,
+        );
+      // No prompt is sent, so no model runs and nothing is billed. It reads the catalog from `copilot --acp`.
+      const result = await listModels();
+      if (!result.ok)
+        stop(
+          `${result.failure.reason}: ${result.failure.message}${result.failure.detail ? `\n${result.failure.detail}` : ""}`,
+        );
+      console.log(
+        `source: ${result.value.source}; default: ${result.value.currentModelId ?? "(none)"}`,
+      );
+      for (const model of result.value.models)
+        console.log(
+          `  ${model.id.padEnd(48)} ${model.name.padEnd(24)} ${(model.usage ?? "-").padEnd(7)} ${model.enabled ? "enabled " : "DISABLED"}${model.isDefault ? " (default)" : ""}`,
+        );
+      break;
+    }
     case "leftovers": {
       const folder = reposFolderOf(args);
       const found = await listLeftovers(folder);
@@ -429,7 +451,7 @@ async function main() {
     }
     default:
       stop(
-        "Usage: npm run ai:proof -- <doctor|worktree|discard|leftovers|run|hostile> [options]\nSee specs/005-copilot-cli-spike/contracts/proof-commands.md.",
+        "Usage: npm run ai:proof -- <doctor|worktree|discard|leftovers|run|hostile|models> [options]\nSee specs/005-copilot-cli-spike/contracts/proof-commands.md.",
         2,
       );
   }

@@ -1,0 +1,91 @@
+{
+  "_note": "The models part of a real ACP session/new result (Copilot CLI 1.0.125, claude-sonnet-5.5 current). Nothing else of the response is kept.",
+  "models": {
+    "availableModels": [
+      {
+        "modelId": "auto",
+        "name": "Auto",
+        "description": "Let Copilot pick the best model"
+      },
+      {
+        "modelId": "auto",
+        "name": "Auto",
+        "description": "Auto",
+        "_meta": {
+          "copilotUsage": "1x",
+          "copilotEnablement": "enabled"
+        }
+      },
+      {
+        "modelId": "claude-sonnet-5.5",
+        "name": "Claude Sonnet 5.5",
+        "description": "Versatile · Medium cost",
+        "_meta": {
+          "copilotUsage": "1x",
+          "copilotEnablement": "enabled",
+          "copilotPriceCategory": "medium"
+        }
+      },
+      {
+        "modelId": "claude-sonnet-5",
+        "name": "Claude Sonnet 5",
+        "description": "Versatile · Medium cost",
+        "_meta": {
+          "copilotUsage": "1x",
+          "copilotEnablement": "enabled",
+          "copilotPriceCategory": "medium"
+        }
+      },
+      {
+        "modelId": "claude-opus-5.5",
+        "name": "Claude Opus 5.5",
+        "description": "Powerful · High cost",
+        "_meta": {
+          "copilotUsage": "15x",
+          "copilotEnablement": "enabled",
+          "copilotPriceCategory": "high"
+        }
+      },
+      {
+        "modelId": "claude-haiku-5.5",
+        "name": "Claude Haiku 5.5",
+        "description": "Lightweight · Low cost",
+        "_meta": {
+          "copilotUsage": "1x",
+          "copilotEnablement": "enabled",
+          "copilotPriceCategory": "low"
+        }
+      },
+      {
+        "modelId": "claude-haiku-4.5",
+        "name": "Claude Haiku 4.5",
+        "description": "Lightweight · Low cost",
+        "_meta": {
+          "copilotUsage": "0.33x",
+          "copilotEnablement": "enabled",
+          "copilotPriceCategory": "low"
+        }
+      },
+      {
+        "modelId": "gpt-5.3-codex",
+        "name": "GPT-5.3-Codex",
+        "description": "Powerful · Medium cost",
+        "_meta": {
+          "copilotUsage": "1x",
+          "copilotEnablement": "enabled",
+          "copilotPriceCategory": "medium"
+        }
+      },
+      {
+        "modelId": "ollama-http-127.0.0.1-11434/qwen3.5:9b-q4_K_M",
+        "name": "qwen3.5:9b-q4_K_M",
+        "description": "qwen3.5:9b-q4_K_M",
+        "_meta": {
+          "copilotUsage": "0x",
+          "copilotEnablement": "enabled"
+        }
+      }
+    ],
+    "currentModelId": "claude-sonnet-5.5"
+  }
+}

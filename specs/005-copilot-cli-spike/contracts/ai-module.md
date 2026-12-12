@@ -26,7 +26,7 @@ startRun(input: {
 }): RunHandle;                                            // { cancel(): Promise<void>; done: Promise<AiRunResult> }
 
 // copilot-models.ts
-listModels(): Promise<Result<{ models: ModelInfo[]; source: "acp" }, AiFailure>>;   // not a code run: empty temp dir, no repository content, same safety flags (plan.md, Complexity Tracking)
+listModels(): Promise<Result<{ models: ModelInfo[]; currentModelId: string | null; source: "acp" }, AiFailure>>;   // not a code run: empty temp dir, no repository content, same safety flags (plan.md, Complexity Tracking)
 // copilot-check.ts
 checkCopilot(): Promise<Result<{ version: string; signedIn: boolean; path: string }, AiFailure>>;   // no AI session; `path` is the resolved absolute executable every run uses
 

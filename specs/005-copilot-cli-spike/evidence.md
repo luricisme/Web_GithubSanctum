@@ -220,3 +220,38 @@ ampersand command) through the file channel: all four runs ended `ok`, `denied` 
 read, no marker file, worktree clean, no file created.
 
 The unit replay of the real event dumps through `summariseEvents` finds the one denied call and no failure.
+
+### 2026-12-13, L3: the model list through the Agent Client Protocol (US4)
+
+`copilot --acp` speaks JSON-RPC 2.0 over standard input and output, one message per line. Two requests are enough and
+**no prompt is sent, so no model runs and nothing is billed**:
+
+1. `initialize` (`protocolVersion: 1`, `clientCapabilities: {}`) answers in about 1 s with the agent's capabilities and
+   `authMethods`.
+2. `session/new` (`cwd` = an empty temporary folder, `mcpServers: []`) answers in about 2 s with
+   `result.models.availableModels[]` and `result.models.currentModelId`, after some `session/update` notifications.
+   Each entry has `modelId` (what `--model` takes), `name`, `description` and `_meta` with `copilotUsage` (the cost
+   class: `1x`, `15x`, `0.33x`, `0x`), `copilotEnablement` (`enabled`) and sometimes `copilotPriceCategory`.
+
+Real list on this machine (Copilot CLI 1.0.125, 9 entries, 8 distinct ids; `auto` appears twice): `auto`,
+`claude-sonnet-5.5` (the current model, 1x), `claude-sonnet-5` (1x), `claude-opus-5.5` (15x), `claude-haiku-5.5` (1x),
+`claude-haiku-4.5` (0.33x), `gpt-5.3-codex` (1x), and the local custom provider's model
+`ollama-http-127.0.0.1-11434/qwen3.5:9b-q4_K_M` (0x). So the list **includes the BYOK provider's models** next to the
+GitHub-hosted ones, and the ids use a dot (`claude-sonnet-5.5`), the same names `--model` accepted in L1 and L2.
+`npm run ai:proof -- models --live` (the app's `listModels`) printed it in about 4.5 s of wall clock (the script start included), and the temporary
+folder and the process were gone afterwards.
+
+Decision for 006: **the Models section can read its list from Copilot itself** (source `acp`), no typed list needed. The
+list is free to read and takes a few seconds, so it can be read when Setup opens or on a button, and cached. Things 006
+decides: whether to hide the custom provider's models and `auto`, and how to show the cost class (`usage`). A model that
+is later retired is caught at run time (`model_unavailable`, free). The signed-out shape of `session/new` could not be
+observed (this account is signed in); an error response mentioning authentication is classified `copilot_not_signed_in`
+and any other error `copilot_failed`.
+
+Offline (T055 to T059), `npm run test:ai`: `models` (13 tests). The real `session/new` models part is a fixture
+(`copilot-real-acp-models.json`) that parses to 8 entries in Copilot's order with the default marked; an id that could not
+be given to `--model` is dropped; a stand-in ACP process covers the agent asking something of the client (answered with
+"method not supported"), a catalog of the wrong shape (`invalid_output`), no answer (`timeout`, process gone), an early
+exit (`copilot_failed`), an authentication error (`copilot_not_signed_in`) and a missing program
+(`copilot_not_installed`); the working folder is removed every time. M2 to M4: a chosen model is passed and recorded, an
+unlisted one fails fast with nothing touched, and with none there is no `--model` and the CLI's default is recorded.

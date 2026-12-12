@@ -70,7 +70,17 @@ export type AiRunResult =
   | { ok: true; output: unknown; meta: AiRunMeta }
   | { ok: false; failure: AiFailure; meta: AiRunMeta };
 
-export type ModelInfo = { id: string; name: string };
+export type ModelInfo = {
+  /** What `--model` takes, for example `claude-sonnet-5.5`. */
+  id: string;
+  name: string;
+  description: string | null;
+  /** Cost class Copilot shows, for example `1x`, `15x`, `0.33x`. */
+  usage: string | null;
+  enabled: boolean;
+  /** The model Copilot would use without `--model`. */
+  isDefault: boolean;
+};
 
 export type PushAttempt =
   | { outcome: "pushed"; pushedOid: string; branch: string; repo: string }

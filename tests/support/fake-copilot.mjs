@@ -19,6 +19,12 @@ if (argv.includes("--version")) {
   process.exit(0);
 }
 
+if (argv.includes("--acp")) {
+  // The model-list conversation lives in its own file; this process stays up until it is killed.
+  await import("./fake-copilot-acp.mjs");
+  await new Promise(() => {});
+}
+
 const emit = (event) => process.stdout.write(`${JSON.stringify(event)}\n`);
 const now = () => new Date().toISOString();
 const start = () =>

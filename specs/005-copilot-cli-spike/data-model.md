@@ -75,6 +75,13 @@ DeniedTool = { tool, argument?, at }        // permission requests the CLI denie
 `headOid` on every result is how 007/008 notice a stale diff. `detail` is redacted, bounded text for
 logs and never contains a token. `changed` is the "nothing was changed" statement the spec requires.
 
+## ModelInfo (from the model list)
+
+`{ id, name, description, usage, enabled, isDefault }`: `id` is what `--model` takes (`claude-sonnet-5.5`), `usage` the cost
+class Copilot shows (`1x`, `15x`, `0.33x`), `enabled` false when Copilot marks it not enabled, `isDefault` the session's current
+model. One entry per id, in Copilot's order; an id that could not be given to `--model` is dropped. The list includes models
+of a custom provider (BYOK) next to the GitHub-hosted ones.
+
 ## Run output (validated)
 
 Defined in [contracts/run-output-schema.md](./contracts/run-output-schema.md): `ReviewOutput`
