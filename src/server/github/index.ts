@@ -12,6 +12,9 @@ export type { Viewer } from "./operations/viewer";
 export { listAccessibleRepositories } from "./operations/repositories";
 export type { AccessibleRepository } from "./operations/repositories";
 export { fetchInboxPullRequests } from "./operations/pull-requests";
+export { fetchPrDetail } from "./operations/pr-detail";
+export type { PrDetailResult } from "./operations/pr-detail";
+export type { RawPrDetail } from "./map";
 export type {
   InboxPullRequests,
   ReviewRecord,

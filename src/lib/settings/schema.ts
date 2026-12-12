@@ -11,6 +11,9 @@ export const fetchTimeSchema = z
 export const scopeModeSchema = z.enum(["all_except_hidden", "only_selected"]);
 export type ScopeMode = z.infer<typeof scopeModeSchema>;
 
+export const diffLayoutSchema = z.enum(["unified", "split"]);
+export type DiffLayout = z.infer<typeof diffLayoutSchema>;
+
 export const ruleKindSchema = z.enum(["hidden", "selected"]);
 export type RuleKind = z.infer<typeof ruleKindSchema>;
 

@@ -1,0 +1,979 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/graphql",
+    "operation": "PrDetail",
+    "variables": {
+      "owner": "harbor-co",
+      "name": "atlas",
+      "number": 5000
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "data": {
+        "repository": {
+          "pullRequest": {
+            "id": "PR_big-5000",
+            "number": 5000,
+            "title": "Split the atlas modules",
+            "url": "https://github.com/harbor-co/atlas/pull/5000",
+            "state": "OPEN",
+            "merged": false,
+            "isDraft": false,
+            "body": "Splits the modules. A very large change.",
+            "createdAt": "2026-12-08T08:00:00Z",
+            "updatedAt": "2026-12-10T07:30:00Z",
+            "author": {
+              "login": "someone-else"
+            },
+            "baseRefName": "main",
+            "headRefName": "feature/big-5000",
+            "headRefOid": "c000000000000000000000000000000000001388",
+            "isCrossRepository": false,
+            "reviewDecision": "REVIEW_REQUIRED",
+            "changedFiles": 300,
+            "additions": 0,
+            "deletions": 0,
+            "commits": {
+              "nodes": [
+                {
+                  "commit": {
+                    "statusCheckRollup": {
+                      "state": "SUCCESS"
+                    }
+                  }
+                }
+              ]
+            },
+            "timelineItems": {
+              "totalCount": 40,
+              "pageInfo": {
+                "hasNextPage": false,
+                "endCursor": null
+              },
+              "nodes": [
+                {
+                  "__typename": "PullRequestCommit",
+                  "id": "PRC_f6_0",
+                  "url": "https://github.com/example/commit/c00000000000000000000000000000000000c350",
+                  "commit": {
+                    "oid": "c00000000000000000000000000000000000c350",
+                    "messageHeadline": "Step 0: split module 0",
+                    "authoredDate": "2026-12-09T08:00:00Z",
+                    "author": {
+                      "name": "Fixture Author",
+                      "user": {
+                        "login": "someone-else"
+                      }
+                    },
+                    "committer": {
+                      "user": {
+                        "login": "someone-else"
+                      }
+                    }
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f6_1",
+                  "body": "Comment 1 on the module split.",
+                  "createdAt": "2026-12-09T08:10:00Z",
+                  "url": "https://github.com/example/comment/IC_f6_1",
+                  "author": {
+                    "login": "priya-nair"
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f6_2",
+                  "body": "Comment 2 on the module split.",
+                  "createdAt": "2026-12-09T08:20:00Z",
+                  "url": "https://github.com/example/comment/IC_f6_2",
+                  "author": {
+                    "login": "tomas-berg"
+                  }
+                },
+                {
+                  "__typename": "PullRequestCommit",
+                  "id": "PRC_f6_3",
+                  "url": "https://github.com/example/commit/c00000000000000000000000000000000000c353",
+                  "commit": {
+                    "oid": "c00000000000000000000000000000000000c353",
+                    "messageHeadline": "Step 3: split module 3",
+                    "authoredDate": "2026-12-09T08:30:00Z",
+                    "author": {
+                      "name": "Fixture Author",
+                      "user": {
+                        "login": "someone-else"
+                      }
+                    },
+                    "committer": {
+                      "user": {
+                        "login": "someone-else"
+                      }
+                    }
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f6_4",
+                  "body": "Comment 4 on the module split.",
+                  "createdAt": "2026-12-09T08:40:00Z",
+                  "url": "https://github.com/example/comment/IC_f6_4",
+                  "author": {
+                    "login": "tomas-berg"
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f6_5",
+                  "body": "Comment 5 on the module split.",
+                  "createdAt": "2026-12-09T08:50:00Z",
+                  "url": "https://github.com/example/comment/IC_f6_5",
+                  "author": {
+                    "login": "priya-nair"
+                  }
+                },
+                {
+                  "__typename": "PullRequestCommit",
+                  "id": "PRC_f6_6",
+                  "url": "https://github.com/example/commit/c00000000000000000000000000000000000c356",
+                  "commit": {
+                    "oid": "c00000000000000000000000000000000000c356",
+                    "messageHeadline": "Step 6: split module 6",
+                    "authoredDate": "2026-12-09T09:00:00Z",
+                    "author": {
+                      "name": "Fixture Author",
+                      "user": {
+                        "login": "someone-else"
+                      }
+                    },
+                    "committer": {
+                      "user": {
+                        "login": "someone-else"
+                      }
+                    }
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f6_7",
+                  "body": "Comment 7 on the module split.",
+                  "createdAt": "2026-12-09T09:10:00Z",
+                  "url": "https://github.com/example/comment/IC_f6_7",
+                  "author": {
+                    "login": "priya-nair"
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f6_8",
+                  "body": "Comment 8 on the module split.",
+                  "createdAt": "2026-12-09T09:20:00Z",
+                  "url": "https://github.com/example/comment/IC_f6_8",
+                  "author": {
+                    "login": "tomas-berg"
+                  }
+                },
+                {
+                  "__typename": "PullRequestCommit",
+                  "id": "PRC_f6_9",
+                  "url": "https://github.com/example/commit/c00000000000000000000000000000000000c359",
+                  "commit": {
+                    "oid": "c00000000000000000000000000000000000c359",
+                    "messageHeadline": "Step 9: split module 9",
+                    "authoredDate": "2026-12-09T09:30:00Z",
+                    "author": {
+                      "name": "Fixture Author",
+                      "user": {
+                        "login": "someone-else"
+                      }
+                    },
+                    "committer": {
+                      "user": {
+                        "login": "someone-else"
+                      }
+                    }
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f6_10",
+                  "body": "Comment 10 on the module split.",
+                  "createdAt": "2026-12-09T09:40:00Z",
+                  "url": "https://github.com/example/comment/IC_f6_10",
+                  "author": {
+                    "login": "tomas-berg"
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f6_11",
+                  "body": "Comment 11 on the module split.",
+                  "createdAt": "2026-12-09T09:50:00Z",
+                  "url": "https://github.com/example/comment/IC_f6_11",
+                  "author": {
+                    "login": "priya-nair"
+                  }
+                },
+                {
+                  "__typename": "PullRequestCommit",
+                  "id": "PRC_f6_12",
+                  "url": "https://github.com/example/commit/c00000000000000000000000000000000000c35c",
+                  "commit": {
+                    "oid": "c00000000000000000000000000000000000c35c",
+                    "messageHeadline": "Step 12: split module 12",
+                    "authoredDate": "2026-12-09T10:00:00Z",
+                    "author": {
+                      "name": "Fixture Author",
+                      "user": {
+                        "login": "someone-else"
+                      }
+                    },
+                    "committer": {
+                      "user": {
+                        "login": "someone-else"
+                      }
+                    }
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f6_13",
+                  "body": "Comment 13 on the module split.",
+                  "createdAt": "2026-12-09T10:10:00Z",
+                  "url": "https://github.com/example/comment/IC_f6_13",
+                  "author": {
+                    "login": "priya-nair"
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f6_14",
+                  "body": "Comment 14 on the module split.",
+                  "createdAt": "2026-12-09T10:20:00Z",
+                  "url": "https://github.com/example/comment/IC_f6_14",
+                  "author": {
+                    "login": "tomas-berg"
+                  }
+                },
+                {
+                  "__typename": "PullRequestCommit",
+                  "id": "PRC_f6_15",
+                  "url": "https://github.com/example/commit/c00000000000000000000000000000000000c35f",
+                  "commit": {
+                    "oid": "c00000000000000000000000000000000000c35f",
+                    "messageHeadline": "Step 15: split module 15",
+                    "authoredDate": "2026-12-09T10:30:00Z",
+                    "author": {
+                      "name": "Fixture Author",
+                      "user": {
+                        "login": "someone-else"
+                      }
+                    },
+                    "committer": {
+                      "user": {
+                        "login": "someone-else"
+                      }
+                    }
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f6_16",
+                  "body": "Comment 16 on the module split.",
+                  "createdAt": "2026-12-09T10:40:00Z",
+                  "url": "https://github.com/example/comment/IC_f6_16",
+                  "author": {
+                    "login": "tomas-berg"
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f6_17",
+                  "body": "Comment 17 on the module split.",
+                  "createdAt": "2026-12-09T10:50:00Z",
+                  "url": "https://github.com/example/comment/IC_f6_17",
+                  "author": {
+                    "login": "priya-nair"
+                  }
+                },
+                {
+                  "__typename": "PullRequestCommit",
+                  "id": "PRC_f6_18",
+                  "url": "https://github.com/example/commit/c00000000000000000000000000000000000c362",
+                  "commit": {
+                    "oid": "c00000000000000000000000000000000000c362",
+                    "messageHeadline": "Step 18: split module 18",
+                    "authoredDate": "2026-12-09T11:00:00Z",
+                    "author": {
+                      "name": "Fixture Author",
+                      "user": {
+                        "login": "someone-else"
+                      }
+                    },
+                    "committer": {
+                      "user": {
+                        "login": "someone-else"
+                      }
+                    }
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f6_19",
+                  "body": "Comment 19 on the module split.",
+                  "createdAt": "2026-12-09T11:10:00Z",
+                  "url": "https://github.com/example/comment/IC_f6_19",
+                  "author": {
+                    "login": "priya-nair"
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f6_20",
+                  "body": "Comment 20 on the module split.",
+                  "createdAt": "2026-12-09T11:20:00Z",
+                  "url": "https://github.com/example/comment/IC_f6_20",
+                  "author": {
+                    "login": "tomas-berg"
+                  }
+                },
+                {
+                  "__typename": "PullRequestCommit",
+                  "id": "PRC_f6_21",
+                  "url": "https://github.com/example/commit/c00000000000000000000000000000000000c365",
+                  "commit": {
+                    "oid": "c00000000000000000000000000000000000c365",
+                    "messageHeadline": "Step 21: split module 21",
+                    "authoredDate": "2026-12-09T11:30:00Z",
+                    "author": {
+                      "name": "Fixture Author",
+                      "user": {
+                        "login": "someone-else"
+                      }
+                    },
+                    "committer": {
+                      "user": {
+                        "login": "someone-else"
+                      }
+                    }
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f6_22",
+                  "body": "Comment 22 on the module split.",
+                  "createdAt": "2026-12-09T11:40:00Z",
+                  "url": "https://github.com/example/comment/IC_f6_22",
+                  "author": {
+                    "login": "tomas-berg"
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f6_23",
+                  "body": "Comment 23 on the module split.",
+                  "createdAt": "2026-12-09T11:50:00Z",
+                  "url": "https://github.com/example/comment/IC_f6_23",
+                  "author": {
+                    "login": "priya-nair"
+                  }
+                },
+                {
+                  "__typename": "PullRequestCommit",
+                  "id": "PRC_f6_24",
+                  "url": "https://github.com/example/commit/c00000000000000000000000000000000000c368",
+                  "commit": {
+                    "oid": "c00000000000000000000000000000000000c368",
+                    "messageHeadline": "Step 24: split module 24",
+                    "authoredDate": "2026-12-09T12:00:00Z",
+                    "author": {
+                      "name": "Fixture Author",
+                      "user": {
+                        "login": "someone-else"
+                      }
+                    },
+                    "committer": {
+                      "user": {
+                        "login": "someone-else"
+                      }
+                    }
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f6_25",
+                  "body": "Comment 25 on the module split.",
+                  "createdAt": "2026-12-09T12:10:00Z",
+                  "url": "https://github.com/example/comment/IC_f6_25",
+                  "author": {
+                    "login": "priya-nair"
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f6_26",
+                  "body": "Comment 26 on the module split.",
+                  "createdAt": "2026-12-09T12:20:00Z",
+                  "url": "https://github.com/example/comment/IC_f6_26",
+                  "author": {
+                    "login": "tomas-berg"
+                  }
+                },
+                {
+                  "__typename": "PullRequestCommit",
+                  "id": "PRC_f6_27",
+                  "url": "https://github.com/example/commit/c00000000000000000000000000000000000c36b",
+                  "commit": {
+                    "oid": "c00000000000000000000000000000000000c36b",
+                    "messageHeadline": "Step 27: split module 27",
+                    "authoredDate": "2026-12-09T12:30:00Z",
+                    "author": {
+                      "name": "Fixture Author",
+                      "user": {
+                        "login": "someone-else"
+                      }
+                    },
+                    "committer": {
+                      "user": {
+                        "login": "someone-else"
+                      }
+                    }
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f6_28",
+                  "body": "Comment 28 on the module split.",
+                  "createdAt": "2026-12-09T12:40:00Z",
+                  "url": "https://github.com/example/comment/IC_f6_28",
+                  "author": {
+                    "login": "tomas-berg"
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f6_29",
+                  "body": "Comment 29 on the module split.",
+                  "createdAt": "2026-12-09T12:50:00Z",
+                  "url": "https://github.com/example/comment/IC_f6_29",
+                  "author": {
+                    "login": "priya-nair"
+                  }
+                },
+                {
+                  "__typename": "PullRequestCommit",
+                  "id": "PRC_f6_30",
+                  "url": "https://github.com/example/commit/c00000000000000000000000000000000000c36e",
+                  "commit": {
+                    "oid": "c00000000000000000000000000000000000c36e",
+                    "messageHeadline": "Step 30: split module 30",
+                    "authoredDate": "2026-12-09T13:00:00Z",
+                    "author": {
+                      "name": "Fixture Author",
+                      "user": {
+                        "login": "someone-else"
+                      }
+                    },
+                    "committer": {
+                      "user": {
+                        "login": "someone-else"
+                      }
+                    }
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f6_31",
+                  "body": "Comment 31 on the module split.",
+                  "createdAt": "2026-12-09T13:10:00Z",
+                  "url": "https://github.com/example/comment/IC_f6_31",
+                  "author": {
+                    "login": "priya-nair"
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f6_32",
+                  "body": "Comment 32 on the module split.",
+                  "createdAt": "2026-12-09T13:20:00Z",
+                  "url": "https://github.com/example/comment/IC_f6_32",
+                  "author": {
+                    "login": "tomas-berg"
+                  }
+                },
+                {
+                  "__typename": "PullRequestCommit",
+                  "id": "PRC_f6_33",
+                  "url": "https://github.com/example/commit/c00000000000000000000000000000000000c371",
+                  "commit": {
+                    "oid": "c00000000000000000000000000000000000c371",
+                    "messageHeadline": "Step 33: split module 33",
+                    "authoredDate": "2026-12-09T13:30:00Z",
+                    "author": {
+                      "name": "Fixture Author",
+                      "user": {
+                        "login": "someone-else"
+                      }
+                    },
+                    "committer": {
+                      "user": {
+                        "login": "someone-else"
+                      }
+                    }
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f6_34",
+                  "body": "Comment 34 on the module split.",
+                  "createdAt": "2026-12-09T13:40:00Z",
+                  "url": "https://github.com/example/comment/IC_f6_34",
+                  "author": {
+                    "login": "tomas-berg"
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f6_35",
+                  "body": "Comment 35 on the module split.",
+                  "createdAt": "2026-12-09T13:50:00Z",
+                  "url": "https://github.com/example/comment/IC_f6_35",
+                  "author": {
+                    "login": "priya-nair"
+                  }
+                },
+                {
+                  "__typename": "PullRequestCommit",
+                  "id": "PRC_f6_36",
+                  "url": "https://github.com/example/commit/c00000000000000000000000000000000000c374",
+                  "commit": {
+                    "oid": "c00000000000000000000000000000000000c374",
+                    "messageHeadline": "Step 36: split module 36",
+                    "authoredDate": "2026-12-09T14:00:00Z",
+                    "author": {
+                      "name": "Fixture Author",
+                      "user": {
+                        "login": "someone-else"
+                      }
+                    },
+                    "committer": {
+                      "user": {
+                        "login": "someone-else"
+                      }
+                    }
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f6_37",
+                  "body": "Comment 37 on the module split.",
+                  "createdAt": "2026-12-09T14:10:00Z",
+                  "url": "https://github.com/example/comment/IC_f6_37",
+                  "author": {
+                    "login": "priya-nair"
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f6_38",
+                  "body": "Comment 38 on the module split.",
+                  "createdAt": "2026-12-09T14:20:00Z",
+                  "url": "https://github.com/example/comment/IC_f6_38",
+                  "author": {
+                    "login": "tomas-berg"
+                  }
+                },
+                {
+                  "__typename": "PullRequestCommit",
+                  "id": "PRC_f6_39",
+                  "url": "https://github.com/example/commit/c00000000000000000000000000000000000c377",
+                  "commit": {
+                    "oid": "c00000000000000000000000000000000000c377",
+                    "messageHeadline": "Step 39: split module 39",
+                    "authoredDate": "2026-12-09T14:30:00Z",
+                    "author": {
+                      "name": "Fixture Author",
+                      "user": {
+                        "login": "someone-else"
+                      }
+                    },
+                    "committer": {
+                      "user": {
+                        "login": "someone-else"
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "reviewThreads": {
+              "totalCount": 12,
+              "pageInfo": {
+                "hasNextPage": false,
+                "endCursor": null
+              },
+              "nodes": [
+                {
+                  "id": "PRT_f6_0",
+                  "isResolved": true,
+                  "isOutdated": false,
+                  "path": "src/modules/m000/file0.ts",
+                  "line": 3,
+                  "startLine": null,
+                  "originalLine": 3,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": {
+                    "login": "priya-nair"
+                  },
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f6_0",
+                        "body": "Thread 0: is this module needed?",
+                        "createdAt": "2026-12-09T14:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f6_0",
+                        "diffHunk": "@@ -0,0 +1,3 @@\n+  const value0 = compute(0, 0);\n+  const value1 = compute(0, 1);\n+  const value2 = compute(0, 2);",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f6_1",
+                  "isResolved": false,
+                  "isOutdated": false,
+                  "path": "src/modules/m020/file20.ts",
+                  "line": 3,
+                  "startLine": null,
+                  "originalLine": 3,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": null,
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f6_1",
+                        "body": "Thread 1: is this module needed?",
+                        "createdAt": "2026-12-09T14:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f6_1",
+                        "diffHunk": "@@ -0,0 +1,3 @@\n+  const value0 = compute(0, 0);\n+  const value1 = compute(0, 1);\n+  const value2 = compute(0, 2);",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f6_2",
+                  "isResolved": false,
+                  "isOutdated": false,
+                  "path": "src/modules/m040/file40.ts",
+                  "line": 3,
+                  "startLine": null,
+                  "originalLine": 3,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": null,
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f6_2",
+                        "body": "Thread 2: is this module needed?",
+                        "createdAt": "2026-12-09T14:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f6_2",
+                        "diffHunk": "@@ -0,0 +1,3 @@\n+  const value0 = compute(0, 0);\n+  const value1 = compute(0, 1);\n+  const value2 = compute(0, 2);",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f6_3",
+                  "isResolved": true,
+                  "isOutdated": false,
+                  "path": "src/modules/m060/file60.ts",
+                  "line": 3,
+                  "startLine": null,
+                  "originalLine": 3,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": {
+                    "login": "priya-nair"
+                  },
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f6_3",
+                        "body": "Thread 3: is this module needed?",
+                        "createdAt": "2026-12-09T14:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f6_3",
+                        "diffHunk": "@@ -0,0 +1,3 @@\n+  const value0 = compute(0, 0);\n+  const value1 = compute(0, 1);\n+  const value2 = compute(0, 2);",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f6_4",
+                  "isResolved": false,
+                  "isOutdated": false,
+                  "path": "src/modules/m080/file80.ts",
+                  "line": 3,
+                  "startLine": null,
+                  "originalLine": 3,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": null,
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f6_4",
+                        "body": "Thread 4: is this module needed?",
+                        "createdAt": "2026-12-09T14:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f6_4",
+                        "diffHunk": "@@ -0,0 +1,3 @@\n+  const value0 = compute(0, 0);\n+  const value1 = compute(0, 1);\n+  const value2 = compute(0, 2);",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f6_5",
+                  "isResolved": false,
+                  "isOutdated": false,
+                  "path": "src/modules/m100/file100.ts",
+                  "line": 3,
+                  "startLine": null,
+                  "originalLine": 3,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": null,
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f6_5",
+                        "body": "Thread 5: is this module needed?",
+                        "createdAt": "2026-12-09T14:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f6_5",
+                        "diffHunk": "@@ -0,0 +1,3 @@\n+  const value0 = compute(0, 0);\n+  const value1 = compute(0, 1);\n+  const value2 = compute(0, 2);",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f6_6",
+                  "isResolved": true,
+                  "isOutdated": false,
+                  "path": "src/modules/m120/file120.ts",
+                  "line": 3,
+                  "startLine": null,
+                  "originalLine": 3,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": {
+                    "login": "priya-nair"
+                  },
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f6_6",
+                        "body": "Thread 6: is this module needed?",
+                        "createdAt": "2026-12-09T14:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f6_6",
+                        "diffHunk": "@@ -0,0 +1,3 @@\n+  const value0 = compute(0, 0);\n+  const value1 = compute(0, 1);\n+  const value2 = compute(0, 2);",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f6_7",
+                  "isResolved": false,
+                  "isOutdated": false,
+                  "path": "src/modules/m140/file140.ts",
+                  "line": 3,
+                  "startLine": null,
+                  "originalLine": 3,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": null,
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f6_7",
+                        "body": "Thread 7: is this module needed?",
+                        "createdAt": "2026-12-09T14:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f6_7",
+                        "diffHunk": "@@ -0,0 +1,3 @@\n+  const value0 = compute(0, 0);\n+  const value1 = compute(0, 1);\n+  const value2 = compute(0, 2);",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f6_8",
+                  "isResolved": false,
+                  "isOutdated": false,
+                  "path": "src/modules/m160/file160.ts",
+                  "line": 3,
+                  "startLine": null,
+                  "originalLine": 3,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": null,
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f6_8",
+                        "body": "Thread 8: is this module needed?",
+                        "createdAt": "2026-12-09T14:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f6_8",
+                        "diffHunk": "@@ -0,0 +1,3 @@\n+  const value0 = compute(0, 0);\n+  const value1 = compute(0, 1);\n+  const value2 = compute(0, 2);",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f6_9",
+                  "isResolved": true,
+                  "isOutdated": false,
+                  "path": "src/modules/m180/file180.ts",
+                  "line": 3,
+                  "startLine": null,
+                  "originalLine": 3,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": {
+                    "login": "priya-nair"
+                  },
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f6_9",
+                        "body": "Thread 9: is this module needed?",
+                        "createdAt": "2026-12-09T14:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f6_9",
+                        "diffHunk": "@@ -0,0 +1,3 @@\n+  const value0 = compute(0, 0);\n+  const value1 = compute(0, 1);\n+  const value2 = compute(0, 2);",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f6_10",
+                  "isResolved": false,
+                  "isOutdated": false,
+                  "path": "src/modules/m200/file200.ts",
+                  "line": 3,
+                  "startLine": null,
+                  "originalLine": 3,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": null,
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f6_10",
+                        "body": "Thread 10: is this module needed?",
+                        "createdAt": "2026-12-09T14:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f6_10",
+                        "diffHunk": "@@ -0,0 +1,3 @@\n+  const value0 = compute(0, 0);\n+  const value1 = compute(0, 1);\n+  const value2 = compute(0, 2);",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f6_11",
+                  "isResolved": false,
+                  "isOutdated": false,
+                  "path": "src/modules/m220/file220.ts",
+                  "line": 3,
+                  "startLine": null,
+                  "originalLine": 3,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": null,
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f6_11",
+                        "body": "Thread 11: is this module needed?",
+                        "createdAt": "2026-12-09T14:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f6_11",
+                        "diffHunk": "@@ -0,0 +1,3 @@\n+  const value0 = compute(0, 0);\n+  const value1 = compute(0, 1);\n+  const value2 = compute(0, 2);",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "viewer": {
+          "login": "alex-rivera"
+        }
+      }
+    }
+  },
+  "recordedAt": "2026-12-11",
+  "note": "PrDetail for harbor-co/atlas#5000 (fictional)."
+}

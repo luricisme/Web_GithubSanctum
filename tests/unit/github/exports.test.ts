@@ -7,6 +7,7 @@ it("exposes the transport and the read-only operations, nothing else (contracts/
     "GithubError",
     "createGithubClient",
     "fetchInboxPullRequests",
+    "fetchPrDetail",
     "getConfiguredClient",
     "getViewer",
     "githubFetch",

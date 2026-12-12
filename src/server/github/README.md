@@ -4,13 +4,18 @@
 Everything else, including future REST and GraphQL operations and Octokit, goes through
 `githubFetch`.
 
-- **Surface**: `githubFetch(path, init?, options?)` and `GITHUB_API_BASE_URL`. Nothing else is
-  exported; `tests/unit/github/exports.test.ts` keeps it that way until a feature adds operations
-  through its own spec.
+- **Surface**: `githubFetch(path, init?, options?)`, `GITHUB_API_BASE_URL`, the client factories
+  (`createGithubClient`, `getConfiguredClient`, `hasGithubToken`) and the read-only operations
+  `getViewer`, `listAccessibleRepositories`, `fetchInboxPullRequests` (feature 003) and
+  `fetchPrDetail` (feature 004), with `GithubError`. Nothing else is exported;
+  `tests/unit/github/exports.test.ts` keeps it that way until a feature adds operations through its
+  own spec.
+- **Read-only**: every GraphQL document is a `query` and every REST call a `GET`; nothing in this
+  module writes to GitHub (`tests/contract/github/read-only.test.ts`).
 - **Paths only**: `path` must start with `/`. Absolute URLs are rejected, so no caller can reach
   another host through this module.
-- **No token here yet**: the module never reads or logs a credential. The first feature that
-  needs authentication adds it server-side (constitution XIII).
+- **The token** is read server-side only, by `getConfiguredClient`, and never logged or returned
+  (constitution XIII).
 - **Server-only**: import it from `src/server/**` or a route handler (`route.ts`). ESLint blocks
   imports from pages and components under `src/app/`.
 - **Tests**: unit tests replay recorded fixtures (`tests/fixtures/github/`). When a later feature

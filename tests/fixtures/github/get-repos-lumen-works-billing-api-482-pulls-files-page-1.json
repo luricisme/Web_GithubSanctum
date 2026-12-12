@@ -1,0 +1,55 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/repos/lumen-works/billing-api/pulls/482/files",
+    "query": {
+      "page": "1"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": [
+      {
+        "filename": "src/proration/calc.ts",
+        "status": "modified",
+        "additions": 8,
+        "deletions": 2,
+        "changes": 10,
+        "sha": "5f1d88ccbc137e286e3f4c7fdf15f2bb12c0d134",
+        "patch": "@@ -3,9 +3,15 @@\n import { roundMoney } from \"../money\";\n \n+const DAYS_IN_CYCLE = 30;\n+\n export function prorate(amount: number, daysLeft: number): number {\n-  return roundMoney(amount * (daysLeft / 30));\n+  const ratio = daysLeft / DAYS_IN_CYCLE;\n+  if (ratio <= 0) return 0;\n+  return roundMoney(amount * ratio);\n }\n \n-export const LEGACY_RATE = 0.5;\n+export function creditFor(unused: number): number {\n+  return roundMoney(unused * 0.5);\n+}\n \n export default prorate;"
+      },
+      {
+        "filename": "src/proration/calc.test.ts",
+        "status": "added",
+        "additions": 11,
+        "deletions": 0,
+        "changes": 11,
+        "sha": "fe3f592bcbbb581bd6c7b65a19aa121017ba3061",
+        "patch": "@@ -0,0 +1,11 @@\n+import { prorate } from \"./calc\";\n+\n+describe(\"prorate\", () => {\n+  it(\"charges the days left\", () => {\n+    expect(prorate(300, 15)).toBe(150);\n+  });\n+\n+  it(\"charges nothing when no days are left\", () => {\n+    expect(prorate(300, 0)).toBe(0);\n+  });\n+});"
+      },
+      {
+        "filename": "src/billing/plan-change.ts",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 1,
+        "changes": 5,
+        "sha": "9180992eb96fcdae1e66fccdbbd4e308ab08e6cb",
+        "patch": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });\n }"
+      },
+      {
+        "filename": "docs/proration.md",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 0,
+        "changes": 2,
+        "sha": "e505d185a77fe8c321d9b482fccb4eb63aeafa4d",
+        "patch": "@@ -1,3 +1,5 @@\n # Proration\n \n+Charges are prorated by the days left in the cycle.\n+Credits use half of the unused amount.\n See billing.md for the cycle rules."
+      }
+    ]
+  },
+  "recordedAt": "2026-12-11",
+  "note": "Changed files, page 1, of lumen-works/billing-api#482 (fictional)."
+}

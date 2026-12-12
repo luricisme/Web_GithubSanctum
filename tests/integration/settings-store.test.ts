@@ -34,6 +34,7 @@ it("creates the single row with the documented defaults and reports it once", as
     autostart: true,
     openBrowser: false,
     notifications: true,
+    diffLayout: "unified",
   });
   const second = await getSettings();
   expect(second.created).toBe(false);
@@ -111,4 +112,16 @@ it("applies nothing when one rule of the change is invalid", async () => {
     }),
   ).rejects.toThrow();
   expect(await listRules()).toHaveLength(1);
+});
+
+it("stores the diff layout and refuses any other value", async () => {
+  await getSettings();
+  expect((await updateSettings({ diffLayout: "split" })).diffLayout).toBe(
+    "split",
+  );
+  expect((await getSettings()).settings.diffLayout).toBe("split");
+  await expect(
+    updateSettings({ diffLayout: "wide" as unknown as "split" }),
+  ).rejects.toThrow();
+  expect((await getSettings()).settings.diffLayout).toBe("split");
 });

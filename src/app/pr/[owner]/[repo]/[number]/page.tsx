@@ -1,0 +1,316 @@
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { PrBodySkeleton } from "@/components/sections/pr/PrBodySkeleton";
+import { PrFrame } from "@/components/sections/pr/PrFrame";
+import { ConversationView } from "@/components/sections/pr/ConversationView";
+import { DoneProvider } from "@/components/sections/pr/DoneToggle";
+import { FilesView } from "@/components/sections/pr/FilesView";
+import { PrHeader, type PrHeaderData } from "@/components/sections/pr/PrHeader";
+import { OpenTracker } from "@/components/sections/pr/OpenTracker";
+import { LoadedLine } from "@/components/sections/pr/LoadedLine";
+import { PrNotice } from "@/components/sections/pr/PrNotice";
+import { RefreshDetail } from "@/components/sections/pr/RefreshDetail";
+import { PrState } from "@/components/sections/pr/PrState";
+import { ThreadPanel } from "@/components/sections/pr/ThreadPanel";
+import {
+  CI_STATES,
+  REVIEW_STATES,
+  type CiState,
+  type ReviewState,
+} from "@/lib/inbox/schema";
+import {
+  storedCopyNotice,
+  nextStepFor,
+  sentenceFor,
+} from "@/lib/inbox/messages";
+import { formatExactDate } from "@/lib/inbox/format";
+import { parsePrAddress } from "@/lib/pr/address";
+import { newItemIds } from "@/lib/pr/new-items";
+import {
+  buildPanelEntries,
+  defaultFilter,
+  unresolvedThreadCount,
+} from "@/lib/pr/panel";
+import type { PrDetail, PrPageResult } from "@/lib/pr/schema";
+import { diffLayoutSchema, type DiffLayout } from "@/lib/settings/schema";
+import { now as clockNow } from "@/server/clock";
+import { logSafe } from "@/server/log";
+import { loadPrPage, readStoredPr, type StoredPr } from "@/server/pr/load";
+import { getSettings } from "@/server/settings/store";
+
+type Props = PageProps<"/pr/[owner]/[repo]/[number]">;
+type Back = string | string[] | undefined;
+
+// Everything depends on the request (address, database, clock), so the route is blocking, as `/`
+// is: the header is in the first HTML and the body streams in behind it inside <Suspense>.
+export const instant = false;
+
+// How long a rate limit still lasts by the server's clock, so the browser never compares its own.
+const retryInMs = (retryAt: string | null, now: Date): number | null =>
+  retryAt ? Math.max(0, new Date(retryAt).getTime() - now.getTime()) : null;
+
+const oneOf = <T extends string>(
+  values: readonly T[],
+  value: string,
+  fallback: T,
+): T => values.find((candidate) => candidate === value) ?? fallback;
+
+const headerFromStored = (stored: StoredPr): PrHeaderData => ({
+  title: stored.title,
+  owner: stored.owner,
+  repo: stored.repo,
+  number: stored.number,
+  head: stored.headRef,
+  base: stored.baseRef,
+  isDraft: stored.isDraft,
+  ci: oneOf<CiState>(CI_STATES, stored.ciState, "none"),
+  review: oneOf<ReviewState>(REVIEW_STATES, stored.reviewState, "pending"),
+  url: stored.url,
+});
+
+const headerFromDetail = (detail: PrDetail): PrHeaderData => ({
+  title: detail.title,
+  owner: detail.owner,
+  repo: detail.repo,
+  number: detail.number,
+  head: detail.head,
+  base: detail.base,
+  isDraft: detail.isDraft,
+  ci: detail.ci,
+  review: detail.review,
+  url: detail.url,
+});
+
+function Shell({ children }: { children: React.ReactNode }) {
+  return (
+    <main className="mx-auto flex w-full max-w-(--container) flex-col gap-4 px-4 py-4 md:px-6 lg:px-8">
+      {children}
+    </main>
+  );
+}
+
+// The title and the status are in the first HTML, from the stored inbox row; only the body waits
+// for GitHub (research R3). A pull request that is not stored has no row to show first, so the
+// whole page waits for the live load.
+export default async function PrPage({ params, searchParams }: Props) {
+  // Request-time data, as on `/`: the clock and the database are read when a request arrives.
+  await connection();
+  const [address, query] = await Promise.all([params, searchParams]);
+  const back: Back = query.back;
+  const ref = parsePrAddress(address);
+  if (!ref) {
+    return (
+      <Shell>
+        <PrState kind="invalid_address" back={back} />
+      </Shell>
+    );
+  }
+  const tab = typeof query.tab === "string" ? query.tab : "conversation";
+  // ?layout= shows one layout for this address only, so each can be reviewed without saving it.
+  const forced = diffLayoutSchema.safeParse(query.layout);
+  const forcedLayout = forced.success ? forced.data : null;
+
+  const loading = loadPrPage(ref);
+  const stored = await readStoredPr(ref);
+  if (!stored) {
+    const result = await loading;
+    return (
+      <Shell>
+        {result.result === "ready" || result.result === "ready_stored" ? (
+          <PrHeader data={headerFromDetail(result.detail)} back={back} />
+        ) : null}
+        <Body
+          result={result}
+          back={back}
+          tab={tab}
+          forcedLayout={forcedLayout}
+          headed={false}
+        />
+      </Shell>
+    );
+  }
+  return (
+    <Shell>
+      <PrHeader data={headerFromStored(stored)} back={back} />
+      <Suspense fallback={<PrBodySkeleton />}>
+        <LoadedBody
+          loading={loading}
+          back={back}
+          tab={tab}
+          forcedLayout={forcedLayout}
+        />
+      </Suspense>
+    </Shell>
+  );
+}
+
+async function LoadedBody({
+  loading,
+  back,
+  tab,
+  forcedLayout,
+}: {
+  loading: Promise<PrPageResult>;
+  back: Back;
+  tab: string;
+  forcedLayout: DiffLayout | null;
+}) {
+  return (
+    <Body
+      result={await loading}
+      back={back}
+      tab={tab}
+      forcedLayout={forcedLayout}
+      headed
+    />
+  );
+}
+
+// The saved layout; without a database the page still reads, in the default one.
+async function readLayout(): Promise<DiffLayout> {
+  try {
+    return (await getSettings()).settings.diffLayout;
+  } catch (error) {
+    logSafe("the diff layout could not be read", error);
+    return "unified";
+  }
+}
+
+async function Body({
+  result,
+  back,
+  tab,
+  forcedLayout,
+  headed,
+}: {
+  result: PrPageResult;
+  back: Back;
+  tab: string;
+  forcedLayout: DiffLayout | null;
+  headed: boolean;
+}) {
+  const level = headed ? 2 : 1;
+  switch (result.result) {
+    case "ready":
+    case "ready_stored": {
+      const now = clockNow();
+      const layout = forcedLayout ?? (await readLayout());
+      // A pull request that is in the inbox can hold marks; one that is not cannot (research R12).
+      const tracked = result.result === "ready_stored" || result.tracked;
+      // Items that came after my previous visit, from somebody else, carry **New** (FR-019).
+      const newIds = newItemIds(result.detail, result.marksSince);
+      const frame = (
+        <PrFrame
+          initialTab={tab}
+          panel={
+            <ThreadPanel
+              entries={buildPanelEntries(
+                result.detail,
+                result.marks.done,
+                newIds,
+              )}
+              initialFilter={defaultFilter(result.list)}
+              unresolvedThreads={unresolvedThreadCount(result.detail.threads)}
+            />
+          }
+          views={[
+            {
+              value: "conversation",
+              label: "Conversation",
+              content: (
+                <ConversationView
+                  detail={result.detail}
+                  now={now}
+                  tracked={tracked}
+                  newIds={newIds}
+                />
+              ),
+            },
+            {
+              value: "files",
+              label: `Files changed (${result.detail.totals.files})`,
+              content: (
+                <FilesView
+                  detail={result.detail}
+                  marks={result.marks}
+                  tracked={tracked}
+                  layout={layout}
+                  now={now}
+                  newIds={newIds}
+                />
+              ),
+            },
+          ]}
+        />
+      );
+      const partialCode =
+        result.result === "ready" ? result.partial[0] : undefined;
+      return (
+        <>
+          <div className="flex flex-wrap items-center gap-3">
+            <LoadedLine loadedAt={result.detail.loadedAt} />
+            <RefreshDetail variant="refresh" />
+          </div>
+          {result.result === "ready_stored" ? (
+            <PrNotice
+              kind="stored"
+              text={storedCopyNotice(
+                result.reason,
+                formatExactDate(new Date(result.detail.loadedAt)),
+                result.retryAt
+                  ? formatExactDate(new Date(result.retryAt))
+                  : undefined,
+              )}
+              retryInMs={retryInMs(result.retryAt, now)}
+            />
+          ) : null}
+          {partialCode ? (
+            <PrNotice
+              kind="partial"
+              text={`${sentenceFor(partialCode)} ${nextStepFor(partialCode)}`}
+            />
+          ) : null}
+          {/* Only live data of a PR in the inbox is an opening: an old stored copy is not. */}
+          {result.result === "ready" && result.tracked ? (
+            <OpenTracker
+              nodeId={result.detail.nodeId}
+              loadedAt={result.detail.loadedAt}
+            />
+          ) : null}
+          {tracked ? (
+            <DoneProvider
+              nodeId={result.detail.nodeId}
+              initial={Object.keys(result.marks.done)}
+            >
+              {frame}
+            </DoneProvider>
+          ) : (
+            frame
+          )}
+        </>
+      );
+    }
+    case "not_tracked":
+      return (
+        <PrState
+          kind="not_tracked"
+          url={result.url}
+          back={back}
+          level={level}
+        />
+      );
+    case "error":
+      return (
+        <PrState
+          kind="error"
+          code={result.code}
+          retryAt={result.retryAt}
+          retryInMs={retryInMs(result.retryAt, clockNow())}
+          back={back}
+          level={level}
+        />
+      );
+    case "invalid_address":
+      return <PrState kind="invalid_address" back={back} level={level} />;
+  }
+}

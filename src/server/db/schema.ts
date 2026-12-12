@@ -14,7 +14,8 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
-// The documented schema is specs/003-github-connection-inbox/data-model.md (constitution XIII).
+// The documented schema is specs/003-github-connection-inbox/data-model.md and, for the PR detail
+// tables and columns, specs/004-pr-detail-readonly/data-model.md (constitution XIII).
 // The GitHub token is never stored here.
 
 /** Baseline table: proves setup and repeatable migrations (data-model.md). */
@@ -38,12 +39,14 @@ export const settings = pgTable(
     autostart: boolean("autostart").notNull().default(true),
     openBrowser: boolean("open_browser").notNull().default(false),
     notifications: boolean("notifications").notNull().default(true),
+    diffLayout: text("diff_layout").notNull().default("unified"),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
   },
   (t) => [
     check("settings_singleton", sql`${t.id} = 1`),
+    check("settings_diff_layout", sql`${t.diffLayout} in ('unified', 'split')`),
     check(
       "settings_repo_scope",
       sql`${t.repoScope} in ('all_except_hidden', 'only_selected')`,
@@ -158,6 +161,12 @@ export const pullRequests = pgTable(
     deletions: integer("deletions").notNull().default(0),
     commentsCount: integer("comments_count").notNull().default(0),
     reviewsCount: integer("reviews_count").notNull().default(0),
+    // Times of comments, reviews and commits not made by me (newest 100 of each, ascending); the
+    // inbox "new" badge counts those later than pr_open_state.opened_at (research R1).
+    activity: jsonb("activity")
+      .$type<{ comments: string[]; reviews: string[]; commits: string[] }>()
+      .notNull()
+      .default({ comments: [], reviews: [], commits: [] }),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
     runId: integer("run_id")
       .notNull()
@@ -174,6 +183,62 @@ export const pullRequests = pgTable(
     index("pull_requests_repo").on(
       sql`lower(${t.owner})`,
       sql`lower(${t.repo})`,
+    ),
+  ],
+);
+
+// Feature 004 (specs/004-pr-detail-readonly/data-model.md). The four tables below are keyed by the
+// PR's GraphQL node id and have no foreign key to pull_requests, which each fetch replaces as a
+// whole; the fetch run and the detail loader clean them up explicitly (rule P1).
+
+/** What I had seen of a PR when I last opened it; written only by `recordOpen`. */
+export const prOpenState = pgTable("pr_open_state", {
+  nodeId: text("node_id").primaryKey(),
+  openedAt: timestamp("opened_at", { withTimezone: true }).notNull(),
+  marksSince: timestamp("marks_since", { withTimezone: true }),
+});
+
+/** A file I marked viewed, tied to the file's blob sha so a change clears the mark. */
+export const prViewedFiles = pgTable(
+  "pr_viewed_files",
+  {
+    nodeId: text("node_id").notNull(),
+    path: text("path").notNull(),
+    contentSha: text("content_sha").notNull(),
+    viewedAt: timestamp("viewed_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.nodeId, t.path] })],
+);
+
+/** A general comment or review summary I marked done (local only, never sent to GitHub). */
+export const prDoneItems = pgTable(
+  "pr_done_items",
+  {
+    nodeId: text("node_id").notNull(),
+    itemId: text("item_id").notNull(),
+    doneAt: timestamp("done_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.nodeId, t.itemId] })],
+);
+
+/** The last good live load of a PR that is open and in my fetched lists (offline reading). */
+export const prDetailCache = pgTable(
+  "pr_detail_cache",
+  {
+    nodeId: text("node_id").primaryKey(),
+    owner: text("owner").notNull(),
+    repo: text("repo").notNull(),
+    number: integer("number").notNull(),
+    headOid: text("head_oid").notNull(),
+    loadedAt: timestamp("loaded_at", { withTimezone: true }).notNull(),
+    patchesStored: boolean("patches_stored").notNull().default(true),
+    payload: jsonb("payload").$type<unknown>().notNull(),
+  },
+  (t) => [
+    index("pr_detail_cache_address").on(
+      sql`lower(${t.owner})`,
+      sql`lower(${t.repo})`,
+      t.number,
     ),
   ],
 );

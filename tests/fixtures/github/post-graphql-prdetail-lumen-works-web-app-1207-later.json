@@ -1,0 +1,377 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/graphql",
+    "operation": "PrDetail",
+    "variables": {
+      "owner": "lumen-works",
+      "name": "web-app",
+      "number": 1207
+    }
+  },
+  "variant": "later",
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "data": {
+        "repository": {
+          "pullRequest": {
+            "id": "PR_review-01",
+            "number": 1207,
+            "title": "Migrate the checkout form to the new validation library",
+            "url": "https://github.com/lumen-works/web-app/pull/1207",
+            "state": "OPEN",
+            "merged": false,
+            "isDraft": false,
+            "body": "Moves checkout validation to `validation-lib`.\n\nSee the [RFC](https://github.com/lumen-works/rfcs/pull/12).",
+            "createdAt": "2026-12-08T08:00:00Z",
+            "updatedAt": "2026-12-10T07:30:00Z",
+            "author": {
+              "login": "priya-nair"
+            },
+            "baseRefName": "main",
+            "headRefName": "feature/review-01",
+            "headRefOid": "c0000000000000000000000000000000000004b7",
+            "isCrossRepository": true,
+            "reviewDecision": "REVIEW_REQUIRED",
+            "changedFiles": 14,
+            "additions": 420,
+            "deletions": 188,
+            "commits": {
+              "nodes": [
+                {
+                  "commit": {
+                    "statusCheckRollup": {
+                      "state": "SUCCESS"
+                    }
+                  }
+                }
+              ]
+            },
+            "timelineItems": {
+              "totalCount": 8,
+              "pageInfo": {
+                "hasNextPage": false,
+                "endCursor": null
+              },
+              "nodes": [
+                {
+                  "__typename": "PullRequestCommit",
+                  "id": "PRC_f2_1",
+                  "url": "https://github.com/example/commit/c000000000000000000000000000000000002f27",
+                  "commit": {
+                    "oid": "c000000000000000000000000000000000002f27",
+                    "messageHeadline": "Move checkout validation to validation-lib",
+                    "authoredDate": "2026-12-09T09:00:00Z",
+                    "author": {
+                      "name": "Fixture Author",
+                      "user": {
+                        "login": "priya-nair"
+                      }
+                    },
+                    "committer": {
+                      "user": {
+                        "login": "priya-nair"
+                      }
+                    }
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f2_1",
+                  "body": "This was discussed in the validation RFC.",
+                  "createdAt": "2026-12-09T09:30:00Z",
+                  "url": "https://github.com/example/comment/IC_f2_1",
+                  "author": null
+                },
+                {
+                  "__typename": "PullRequestReview",
+                  "id": "PRR_f2_me",
+                  "state": "COMMENTED",
+                  "body": "First pass: two questions inline.",
+                  "submittedAt": "2026-12-09T11:00:00Z",
+                  "url": "https://github.com/example/review/PRR_f2_me",
+                  "author": {
+                    "login": "alex-rivera"
+                  },
+                  "comments": {
+                    "totalCount": 2
+                  }
+                },
+                {
+                  "__typename": "PullRequestReview",
+                  "id": "PRR_f2_pending",
+                  "state": "PENDING",
+                  "body": "",
+                  "submittedAt": "2026-12-09T11:05:00Z",
+                  "url": "https://github.com/example/review/PRR_f2_pending",
+                  "author": {
+                    "login": "alex-rivera"
+                  },
+                  "comments": {
+                    "totalCount": 0
+                  }
+                },
+                {
+                  "__typename": "PullRequestReview",
+                  "id": "PRR_f2_dismissed",
+                  "state": "DISMISSED",
+                  "body": "Stale after the rewrite.",
+                  "submittedAt": "2026-12-09T12:00:00Z",
+                  "url": "https://github.com/example/review/PRR_f2_dismissed",
+                  "author": {
+                    "login": "tomas-berg"
+                  },
+                  "comments": {
+                    "totalCount": 0
+                  }
+                },
+                {
+                  "__typename": "PullRequestCommit",
+                  "id": "PRC_f2_2",
+                  "url": "https://github.com/example/commit/c000000000000000000000000000000000002f28",
+                  "commit": {
+                    "oid": "c000000000000000000000000000000000002f28",
+                    "messageHeadline": "Keep the old error messages",
+                    "authoredDate": "2026-12-10T05:00:00Z",
+                    "author": {
+                      "name": "Fixture Author",
+                      "user": {
+                        "login": "priya-nair"
+                      }
+                    },
+                    "committer": {
+                      "user": {
+                        "login": "priya-nair"
+                      }
+                    }
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f2_2",
+                  "body": "Pushed the changes you asked for.",
+                  "createdAt": "2026-12-10T05:10:00Z",
+                  "url": "https://github.com/example/comment/IC_f2_2",
+                  "author": {
+                    "login": "priya-nair"
+                  }
+                },
+                {
+                  "__typename": "PullRequestCommit",
+                  "id": "PRC_f2_3",
+                  "url": "https://github.com/example/commit/c000000000000000000000000000000000002f29",
+                  "commit": {
+                    "oid": "c000000000000000000000000000000000002f29",
+                    "messageHeadline": "Address the review comments",
+                    "authoredDate": "2026-12-10T07:45:00Z",
+                    "author": {
+                      "name": "Fixture Author",
+                      "user": {
+                        "login": "priya-nair"
+                      }
+                    },
+                    "committer": {
+                      "user": {
+                        "login": "priya-nair"
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "reviewThreads": {
+              "totalCount": 5,
+              "pageInfo": {
+                "hasNextPage": false,
+                "endCursor": null
+              },
+              "nodes": [
+                {
+                  "id": "PRT_f2_1",
+                  "isResolved": false,
+                  "isOutdated": false,
+                  "path": "src/checkout/form.tsx",
+                  "line": 11,
+                  "startLine": null,
+                  "originalLine": 11,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": null,
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f2_1_1",
+                        "body": "Is `useSubmit` memoised?",
+                        "createdAt": "2026-12-09T11:01:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f2_1_1",
+                        "diffHunk": "@@ -8,4 +8,5 @@\n export function CheckoutForm() {\n-  const [errors, setErrors] = useState({});\n+  const errors = useValidation(schema);\n+  const submit = useSubmit(errors);\n   return (",
+                        "author": {
+                          "login": "alex-rivera"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f2_2",
+                  "isResolved": true,
+                  "isOutdated": false,
+                  "path": "src/checkout/validation.ts",
+                  "line": 4,
+                  "startLine": null,
+                  "originalLine": 4,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": {
+                    "login": "alex-rivera"
+                  },
+                  "comments": {
+                    "totalCount": 2,
+                    "nodes": [
+                      {
+                        "id": "TC_f2_2_1",
+                        "body": "Rename `check` to `validate`?",
+                        "createdAt": "2026-12-09T11:02:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f2_2_1",
+                        "diffHunk": "@@ -1,5 +1,5 @@\n-import { validate } from \"legacy\";\n+import { check } from \"./schema\";\n \n export function validateForm(values: Values) {\n-  return validate(values);\n+  return check(values);",
+                        "author": {
+                          "login": "alex-rivera"
+                        }
+                      },
+                      {
+                        "id": "TC_f2_2_2",
+                        "body": "Keeping `check`: it matches the library.",
+                        "createdAt": "2026-12-09T13:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f2_2_2",
+                        "diffHunk": "@@ -1,5 +1,5 @@\n-import { validate } from \"legacy\";\n+import { check } from \"./schema\";\n \n export function validateForm(values: Values) {\n-  return validate(values);\n+  return check(values);",
+                        "author": {
+                          "login": "priya-nair"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f2_3",
+                  "isResolved": false,
+                  "isOutdated": true,
+                  "path": "src/checkout/schema.ts",
+                  "line": null,
+                  "startLine": null,
+                  "originalLine": 3,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": null,
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f2_3_1",
+                        "body": "Export the inferred type as well.",
+                        "createdAt": "2026-12-09T12:30:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f2_3_1",
+                        "diffHunk": "@@ -0,0 +1,3 @@\n+import { object } from 'validation-lib';\n+\n+export const schema = object({",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f2_4",
+                  "isResolved": false,
+                  "isOutdated": false,
+                  "path": "src/checkout/Old.tsx",
+                  "line": 5,
+                  "startLine": null,
+                  "originalLine": 5,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": null,
+                  "comments": {
+                    "totalCount": 3,
+                    "nodes": [
+                      {
+                        "id": "TC_f2_4_1",
+                        "body": "This file is gone in the PR, but the question stands.",
+                        "createdAt": "2026-12-09T12:40:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f2_4_1",
+                        "diffHunk": "@@ -1,5 +1,5 @@\n export function Old() {\n   return null;\n }",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      },
+                      {
+                        "id": "TC_f2_4_2",
+                        "body": "Removed on purpose.",
+                        "createdAt": "2026-12-09T13:20:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f2_4_2",
+                        "diffHunk": "@@ -1,5 +1,5 @@\n export function Old() {\n   return null;\n }",
+                        "author": {
+                          "login": "priya-nair"
+                        }
+                      },
+                      {
+                        "id": "TC_f2_4_3",
+                        "body": "Fine, then.",
+                        "createdAt": "2026-12-09T13:30:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f2_4_3",
+                        "diffHunk": "@@ -1,5 +1,5 @@\n export function Old() {\n   return null;\n }",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f2_5",
+                  "isResolved": false,
+                  "isOutdated": false,
+                  "path": "src/checkout/Field.tsx",
+                  "line": 2,
+                  "startLine": null,
+                  "originalLine": 2,
+                  "originalStartLine": null,
+                  "diffSide": "LEFT",
+                  "startDiffSide": null,
+                  "resolvedBy": null,
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f2_5_1",
+                        "body": "The old markup had a wrapper element; is it needed?",
+                        "createdAt": "2026-12-09T11:04:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f2_5_1",
+                        "diffHunk": "@@ -1,3 +1,8 @@\n export function Field({ label, children }: Props) {\n-  return <label>{label}{children}</label>;",
+                        "author": {
+                          "login": "alex-rivera"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "viewer": {
+          "login": "alex-rivera"
+        }
+      }
+    }
+  },
+  "recordedAt": "2026-12-11",
+  "note": "PrDetail for lumen-works/web-app#1207 (fictional)."
+}

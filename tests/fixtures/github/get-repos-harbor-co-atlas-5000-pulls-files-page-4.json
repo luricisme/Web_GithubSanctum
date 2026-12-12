@@ -1,0 +1,18 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/repos/harbor-co/atlas/pulls/5000/files",
+    "query": {
+      "page": "4"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": []
+  },
+  "recordedAt": "2026-12-11",
+  "note": "Changed files, page 4, of harbor-co/atlas#5000 (fictional)."
+}

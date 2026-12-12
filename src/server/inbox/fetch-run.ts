@@ -218,6 +218,7 @@ async function fetchAndStore(
       review: prs.review,
       repositories: repositories.repositories,
       now: at,
+      complete: !isPartial,
     });
     const newCounts = baseline
       ? sumNewItems(

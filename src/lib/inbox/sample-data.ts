@@ -27,7 +27,12 @@ type Entry = {
   additions?: number;
   deletions?: number;
   age: number;
+  // What others did since I last opened it: shown as a badge once the PR has been opened. A PR
+  // with the `new` label gets a small default, so the badge can be reviewed on sample data.
+  activity?: { comments?: number; reviews?: number; commits?: number };
 };
+
+const DEFAULT_NEW = { comments: 2, reviews: 1, commits: 0 };
 
 function make(entry: Entry): SamplePr {
   const [owner, name] = entry.repo.split("/");
@@ -52,6 +57,12 @@ function make(entry: Entry): SamplePr {
     additions: entry.additions ?? 38,
     deletions: entry.deletions ?? 12,
     updatedOffsetMinutes: entry.age,
+    newActivity: {
+      comments: 0,
+      reviews: 0,
+      commits: 0,
+      ...(entry.activity ?? (labels.includes("new") ? DEFAULT_NEW : {})),
+    },
   };
 }
 

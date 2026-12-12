@@ -17,6 +17,14 @@ export type PrLabel = (typeof PR_LABELS)[number];
 const nonEmpty = z.string().min(1);
 const count = z.number().int().min(0);
 
+// What others did on a PR since I last opened it, per kind, each capped at 100 (feature 004).
+export const newActivitySchema = z.object({
+  comments: count,
+  reviews: count,
+  commits: count,
+});
+export type NewActivity = z.infer<typeof newActivitySchema>;
+
 export const samplePrSchema = z
   .object({
     id: nonEmpty,
@@ -35,6 +43,11 @@ export const samplePrSchema = z
     additions: count,
     deletions: count,
     updatedOffsetMinutes: count,
+    newActivity: newActivitySchema.default({
+      comments: 0,
+      reviews: 0,
+      commits: 0,
+    }),
   })
   .superRefine((pr, ctx) => {
     const issue = (message: string) =>

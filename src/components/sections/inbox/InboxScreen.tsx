@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   applyQuery,
@@ -8,13 +8,13 @@ import {
   type InboxQuery,
   type Tab,
 } from "@/lib/inbox/query";
+import { serializeInboxQuery } from "@/lib/inbox/query-string";
 import type { InboxView } from "@/lib/inbox/schema";
 import type { InboxState as InboxStateName } from "@/lib/inbox/state";
 import { InboxHeader } from "./InboxHeader";
 import { FetchNotice } from "./FetchNotice";
 import { InboxState } from "./InboxState";
 import { InboxToolbar } from "./InboxToolbar";
-import { NoticeStatus, useNotice } from "./NoticeStatus";
 import { PrRow } from "./PrRow";
 
 const TABS: { value: Tab; label: string }[] = [
@@ -26,10 +26,23 @@ const TABS: { value: Tab; label: string }[] = [
 // client keeps the tabs, search, sort and filters on the rows it was given. A ?state= address
 // forces a state so each can be reviewed; `empty-no-match` also keeps the rows, so clearing the
 // filters brings the list back.
-export function InboxScreen({ view }: { view: InboxView }) {
-  const [query, setQuery] = useState<InboxQuery>(defaultQuery);
+export function InboxScreen({
+  view,
+  initialQuery = defaultQuery,
+}: {
+  view: InboxView;
+  initialQuery?: InboxQuery;
+}) {
+  const [query, setQuery] = useState<InboxQuery>(() => ({
+    ...initialQuery,
+    // An address can name a repository this list does not have; it would show nothing.
+    repository: view.repositories[initialQuery.tab].includes(
+      initialQuery.repository,
+    )
+      ? initialQuery.repository
+      : defaultQuery.repository,
+  }));
   const [noMatchDismissed, setNoMatchDismissed] = useState(false);
-  const { notice, notify } = useNotice();
   // Tests wait for data-hydrated before they type. A ref callback runs once the screen is
   // interactive and, unlike state, costs no second render.
   const markHydrated = (element: HTMLDivElement | null) => {
@@ -38,6 +51,26 @@ export function InboxScreen({ view }: { view: InboxView }) {
 
   const repositoriesOn = (tab: Tab) => view.repositories[tab];
   const repositories = repositoriesOn(query.tab);
+  const backQuery = serializeInboxQuery(query);
+
+  // The query lives in the address so "Back to inbox" and the browser's Back button restore it.
+  // replaceState adds no history entry per keystroke and keeps ?state= and ?notice=.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    for (const key of ["tab", "repo", "q", "sort", "drafts"]) {
+      url.searchParams.delete(key);
+    }
+    for (const [key, value] of new URLSearchParams(backQuery)) {
+      url.searchParams.set(key, value);
+    }
+    const next = `${url.pathname}${url.search}${url.hash}`;
+    if (
+      next !==
+      `${window.location.pathname}${window.location.search}${window.location.hash}`
+    ) {
+      window.history.replaceState(window.history.state, "", next);
+    }
+  }, [backQuery]);
   const { rows, isNoMatch } = useMemo(
     () => applyQuery(view.rows, query),
     [view.rows, query],
@@ -77,7 +110,7 @@ export function InboxScreen({ view }: { view: InboxView }) {
         className="m-0 list-none bw-t-bar border-ink p-0"
       >
         {rows.map((pr) => (
-          <PrRow key={pr.id} pr={pr} notify={notify} />
+          <PrRow key={pr.id} pr={pr} backQuery={backQuery} />
         ))}
       </ul>
     ) : (
@@ -140,7 +173,6 @@ export function InboxScreen({ view }: { view: InboxView }) {
           ))}
         </Tabs>
       </div>
-      <NoticeStatus notice={notice} />
     </>
   );
 }

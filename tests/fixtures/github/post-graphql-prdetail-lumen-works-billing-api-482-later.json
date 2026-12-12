@@ -1,0 +1,1020 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/graphql",
+    "operation": "PrDetail",
+    "variables": {
+      "owner": "lumen-works",
+      "name": "billing-api",
+      "number": 482
+    }
+  },
+  "variant": "later",
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "data": {
+        "repository": {
+          "pullRequest": {
+            "id": "PR_mine-01",
+            "number": 482,
+            "title": "Add proration for mid-cycle plan changes",
+            "url": "https://github.com/lumen-works/billing-api/pull/482",
+            "state": "OPEN",
+            "merged": false,
+            "isDraft": false,
+            "body": "Adds proration for plan changes in the middle of a billing cycle.\n\n- Charges the remaining days\n- Credits half of the unused amount\n\n| Case | Result |\n|------|--------|\n| upgrade | charge |\n| downgrade | credit |\n\n- [x] tests\n- [ ] docs",
+            "createdAt": "2026-12-08T08:00:00Z",
+            "updatedAt": "2026-12-10T07:30:00Z",
+            "author": {
+              "login": "alex-rivera"
+            },
+            "baseRefName": "main",
+            "headRefName": "feature/mine-01",
+            "headRefOid": "c0000000000000000000000000000000000001e2",
+            "isCrossRepository": false,
+            "reviewDecision": "CHANGES_REQUESTED",
+            "changedFiles": 4,
+            "additions": 38,
+            "deletions": 12,
+            "commits": {
+              "nodes": [
+                {
+                  "commit": {
+                    "statusCheckRollup": {
+                      "state": "FAILURE"
+                    }
+                  }
+                }
+              ]
+            },
+            "timelineItems": {
+              "totalCount": 13,
+              "pageInfo": {
+                "hasNextPage": false,
+                "endCursor": null
+              },
+              "nodes": [
+                {
+                  "__typename": "PullRequestCommit",
+                  "id": "PRC_f1_1",
+                  "url": "https://github.com/example/commit/c0000000000000000000000000000000000012d5",
+                  "commit": {
+                    "oid": "c0000000000000000000000000000000000012d5",
+                    "messageHeadline": "Add proration for mid-cycle plan changes",
+                    "authoredDate": "2026-12-08T09:00:00Z",
+                    "author": {
+                      "name": "Fixture Author",
+                      "user": {
+                        "login": "alex-rivera"
+                      }
+                    },
+                    "committer": {
+                      "user": {
+                        "login": "alex-rivera"
+                      }
+                    }
+                  }
+                },
+                {
+                  "__typename": "PullRequestCommit",
+                  "id": "PRC_f1_2",
+                  "url": "https://github.com/example/commit/c0000000000000000000000000000000000012d6",
+                  "commit": {
+                    "oid": "c0000000000000000000000000000000000012d6",
+                    "messageHeadline": "Credit the unused amount on a downgrade",
+                    "authoredDate": "2026-12-08T10:30:00Z",
+                    "author": {
+                      "name": "Fixture Author",
+                      "user": {
+                        "login": "alex-rivera"
+                      }
+                    },
+                    "committer": {
+                      "user": {
+                        "login": "alex-rivera"
+                      }
+                    }
+                  }
+                },
+                {
+                  "__typename": "PullRequestReview",
+                  "id": "PRR_f1_1",
+                  "state": "CHANGES_REQUESTED",
+                  "body": "Close. Please address the inline comments.",
+                  "submittedAt": "2026-12-09T08:00:00Z",
+                  "url": "https://github.com/example/review/PRR_f1_1",
+                  "author": {
+                    "login": "priya-nair"
+                  },
+                  "comments": {
+                    "totalCount": 6
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f1_1",
+                  "body": "Also: does this respect the grace period?",
+                  "createdAt": "2026-12-09T08:20:00Z",
+                  "url": "https://github.com/example/comment/IC_f1_1",
+                  "author": {
+                    "login": "priya-nair"
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f1_2",
+                  "body": "Good point, checking the contract for the grace period.",
+                  "createdAt": "2026-12-09T09:00:00Z",
+                  "url": "https://github.com/example/comment/IC_f1_2",
+                  "author": {
+                    "login": "alex-rivera"
+                  }
+                },
+                {
+                  "__typename": "PullRequestReview",
+                  "id": "PRR_f1_2",
+                  "state": "COMMENTED",
+                  "body": "",
+                  "submittedAt": "2026-12-09T12:00:00Z",
+                  "url": "https://github.com/example/review/PRR_f1_2",
+                  "author": {
+                    "login": "tomas-berg"
+                  },
+                  "comments": {
+                    "totalCount": 2
+                  }
+                },
+                {
+                  "__typename": "PullRequestCommit",
+                  "id": "PRC_f1_3",
+                  "url": "https://github.com/example/commit/c0000000000000000000000000000000000012d7",
+                  "commit": {
+                    "oid": "c0000000000000000000000000000000000012d7",
+                    "messageHeadline": "Rename the ratio and guard zero days",
+                    "authoredDate": "2026-12-09T15:00:00Z",
+                    "author": {
+                      "name": "Fixture Author",
+                      "user": {
+                        "login": "alex-rivera"
+                      }
+                    },
+                    "committer": {
+                      "user": {
+                        "login": "alex-rivera"
+                      }
+                    }
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f1_3",
+                  "body": "Nit: the docs table is missing the grace period row.",
+                  "createdAt": "2026-12-10T06:30:00Z",
+                  "url": "https://github.com/example/comment/IC_f1_3",
+                  "author": {
+                    "login": "tomas-berg"
+                  }
+                },
+                {
+                  "__typename": "PullRequestReview",
+                  "id": "PRR_f1_3",
+                  "state": "COMMENTED",
+                  "body": "Thanks for the update. Two threads are still open.",
+                  "submittedAt": "2026-12-10T07:00:00Z",
+                  "url": "https://github.com/example/review/PRR_f1_3",
+                  "author": {
+                    "login": "priya-nair"
+                  },
+                  "comments": {
+                    "totalCount": 1
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f1_4",
+                  "body": "One more thing: please update the changelog.",
+                  "createdAt": "2026-12-10T07:30:00Z",
+                  "url": "https://github.com/example/comment/IC_f1_4",
+                  "author": {
+                    "login": "priya-nair"
+                  }
+                },
+                {
+                  "__typename": "IssueComment",
+                  "id": "IC_f1_5",
+                  "body": "Will do, in the next push.",
+                  "createdAt": "2026-12-10T07:35:00Z",
+                  "url": "https://github.com/example/comment/IC_f1_5",
+                  "author": {
+                    "login": "alex-rivera"
+                  }
+                },
+                {
+                  "__typename": "PullRequestReview",
+                  "id": "PRR_f1_4",
+                  "state": "COMMENTED",
+                  "body": "The proration reads well now.",
+                  "submittedAt": "2026-12-10T07:40:00Z",
+                  "url": "https://github.com/example/review/PRR_f1_4",
+                  "author": {
+                    "login": "tomas-berg"
+                  },
+                  "comments": {
+                    "totalCount": 0
+                  }
+                },
+                {
+                  "__typename": "PullRequestCommit",
+                  "id": "PRC_f1_4",
+                  "url": "https://github.com/example/commit/c0000000000000000000000000000000000012d8",
+                  "commit": {
+                    "oid": "c0000000000000000000000000000000000012d8",
+                    "messageHeadline": "Update the changelog",
+                    "authoredDate": "2026-12-10T07:50:00Z",
+                    "author": {
+                      "name": "Fixture Author",
+                      "user": {
+                        "login": "priya-nair"
+                      }
+                    },
+                    "committer": {
+                      "user": {
+                        "login": "priya-nair"
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "reviewThreads": {
+              "totalCount": 8,
+              "pageInfo": {
+                "hasNextPage": false,
+                "endCursor": null
+              },
+              "nodes": [
+                {
+                  "id": "PRT_f1_1",
+                  "isResolved": false,
+                  "isOutdated": false,
+                  "path": "src/proration/calc.ts",
+                  "line": 8,
+                  "startLine": null,
+                  "originalLine": 8,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": null,
+                  "comments": {
+                    "totalCount": 3,
+                    "nodes": [
+                      {
+                        "id": "TC_f1_1_1",
+                        "body": "Why a fixed 30-day cycle? Months differ in length.",
+                        "createdAt": "2026-12-09T08:05:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_1_1",
+                        "diffHunk": "@@ -3,9 +3,15 @@\n import { roundMoney } from \"../money\";\n \n+const DAYS_IN_CYCLE = 30;\n+\n export function prorate(amount: number, daysLeft: number): number {\n-  return roundMoney(amount * (daysLeft / 30));\n+  const ratio = daysLeft / DAYS_IN_CYCLE;",
+                        "author": {
+                          "login": "priya-nair"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_1_2",
+                        "body": "The contract bills in 30-day cycles, I will say so in a comment.",
+                        "createdAt": "2026-12-09T08:40:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_1_2",
+                        "diffHunk": "@@ -3,9 +3,15 @@\n import { roundMoney } from \"../money\";\n \n+const DAYS_IN_CYCLE = 30;\n+\n export function prorate(amount: number, daysLeft: number): number {\n-  return roundMoney(amount * (daysLeft / 30));\n+  const ratio = daysLeft / DAYS_IN_CYCLE;",
+                        "author": {
+                          "login": "alex-rivera"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_1_3",
+                        "body": "Thanks, that reads clearly now.",
+                        "createdAt": "2026-12-10T07:45:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_1_3",
+                        "diffHunk": "@@ -3,9 +3,15 @@\n import { roundMoney } from \"../money\";\n \n+const DAYS_IN_CYCLE = 30;\n+\n export function prorate(amount: number, daysLeft: number): number {\n-  return roundMoney(amount * (daysLeft / 30));\n+  const ratio = daysLeft / DAYS_IN_CYCLE;",
+                        "author": {
+                          "login": "priya-nair"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f1_2",
+                  "isResolved": false,
+                  "isOutdated": false,
+                  "path": "src/proration/calc.ts",
+                  "line": 10,
+                  "startLine": 8,
+                  "originalLine": 10,
+                  "originalStartLine": 8,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": "RIGHT",
+                  "resolvedBy": null,
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f1_2_1",
+                        "body": "Consider simplifying:\n\n```suggestion\n  return roundMoney(amount * (daysLeft / DAYS_IN_CYCLE));\n```",
+                        "createdAt": "2026-12-09T08:10:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_2_1",
+                        "diffHunk": "@@ -3,9 +3,15 @@\n import { roundMoney } from \"../money\";\n \n+const DAYS_IN_CYCLE = 30;\n+\n export function prorate(amount: number, daysLeft: number): number {\n-  return roundMoney(amount * (daysLeft / 30));\n+  const ratio = daysLeft / DAYS_IN_CYCLE;\n+  if (ratio <= 0) return 0;\n+  return roundMoney(amount * ratio);",
+                        "author": {
+                          "login": "priya-nair"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f1_3",
+                  "isResolved": false,
+                  "isOutdated": false,
+                  "path": "src/proration/calc.ts",
+                  "line": 9,
+                  "startLine": null,
+                  "originalLine": 9,
+                  "originalStartLine": null,
+                  "diffSide": "LEFT",
+                  "startDiffSide": null,
+                  "resolvedBy": null,
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f1_3_1",
+                        "body": "Was the legacy rate used anywhere else?",
+                        "createdAt": "2026-12-09T12:05:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_3_1",
+                        "diffHunk": "@@ -3,9 +3,15 @@\n import { roundMoney } from \"../money\";\n \n+const DAYS_IN_CYCLE = 30;\n+\n export function prorate(amount: number, daysLeft: number): number {\n-  return roundMoney(amount * (daysLeft / 30));\n+  const ratio = daysLeft / DAYS_IN_CYCLE;\n+  if (ratio <= 0) return 0;\n+  return roundMoney(amount * ratio);\n }\n \n-export const LEGACY_RATE = 0.5;",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f1_4",
+                  "isResolved": false,
+                  "isOutdated": false,
+                  "path": "src/proration/calc.test.ts",
+                  "line": 8,
+                  "startLine": null,
+                  "originalLine": 8,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": null,
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f1_4_1",
+                        "body": "Please add a test for a negative number of days.",
+                        "createdAt": "2026-12-09T08:15:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_4_1",
+                        "diffHunk": "@@ -0,0 +1,11 @@\n+import { prorate } from \"./calc\";\n+\n+describe(\"prorate\", () => {\n+  it(\"charges the days left\", () => {\n+    expect(prorate(300, 15)).toBe(150);\n+  });\n+\n+  it(\"charges nothing when no days are left\", () => {",
+                        "author": {
+                          "login": "priya-nair"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f1_5",
+                  "isResolved": false,
+                  "isOutdated": false,
+                  "path": "src/billing/plan-change.ts",
+                  "line": 24,
+                  "startLine": null,
+                  "originalLine": 24,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": null,
+                  "comments": {
+                    "totalCount": 60,
+                    "nodes": [
+                      {
+                        "id": "TC_f1_5_1",
+                        "body": "Question 1 about the save order.",
+                        "createdAt": "2026-12-09T10:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_1",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_2",
+                        "body": "Answer 1: save runs after the credit is computed.",
+                        "createdAt": "2026-12-09T10:05:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_2",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "alex-rivera"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_3",
+                        "body": "Question 2 about the save order.",
+                        "createdAt": "2026-12-09T10:10:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_3",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_4",
+                        "body": "Answer 2: save runs after the credit is computed.",
+                        "createdAt": "2026-12-09T10:15:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_4",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "alex-rivera"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_5",
+                        "body": "Question 3 about the save order.",
+                        "createdAt": "2026-12-09T10:20:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_5",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_6",
+                        "body": "Answer 3: save runs after the credit is computed.",
+                        "createdAt": "2026-12-09T10:25:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_6",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "alex-rivera"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_7",
+                        "body": "Question 4 about the save order.",
+                        "createdAt": "2026-12-09T10:30:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_7",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_8",
+                        "body": "Answer 4: save runs after the credit is computed.",
+                        "createdAt": "2026-12-09T10:35:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_8",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "alex-rivera"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_9",
+                        "body": "Question 5 about the save order.",
+                        "createdAt": "2026-12-09T10:40:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_9",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_10",
+                        "body": "Answer 5: save runs after the credit is computed.",
+                        "createdAt": "2026-12-09T10:45:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_10",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "alex-rivera"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_11",
+                        "body": "Question 6 about the save order.",
+                        "createdAt": "2026-12-09T11:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_11",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_12",
+                        "body": "Answer 6: save runs after the credit is computed.",
+                        "createdAt": "2026-12-09T11:05:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_12",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "alex-rivera"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_13",
+                        "body": "Question 7 about the save order.",
+                        "createdAt": "2026-12-09T11:10:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_13",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_14",
+                        "body": "Answer 7: save runs after the credit is computed.",
+                        "createdAt": "2026-12-09T11:15:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_14",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "alex-rivera"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_15",
+                        "body": "Question 8 about the save order.",
+                        "createdAt": "2026-12-09T11:20:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_15",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_16",
+                        "body": "Answer 8: save runs after the credit is computed.",
+                        "createdAt": "2026-12-09T11:25:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_16",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "alex-rivera"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_17",
+                        "body": "Question 9 about the save order.",
+                        "createdAt": "2026-12-09T11:30:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_17",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_18",
+                        "body": "Answer 9: save runs after the credit is computed.",
+                        "createdAt": "2026-12-09T11:35:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_18",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "alex-rivera"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_19",
+                        "body": "Question 10 about the save order.",
+                        "createdAt": "2026-12-09T11:40:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_19",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_20",
+                        "body": "Answer 10: save runs after the credit is computed.",
+                        "createdAt": "2026-12-09T11:45:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_20",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "alex-rivera"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_21",
+                        "body": "Question 11 about the save order.",
+                        "createdAt": "2026-12-09T12:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_21",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_22",
+                        "body": "Answer 11: save runs after the credit is computed.",
+                        "createdAt": "2026-12-09T12:05:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_22",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "alex-rivera"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_23",
+                        "body": "Question 12 about the save order.",
+                        "createdAt": "2026-12-09T12:10:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_23",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_24",
+                        "body": "Answer 12: save runs after the credit is computed.",
+                        "createdAt": "2026-12-09T12:15:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_24",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "alex-rivera"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_25",
+                        "body": "Question 13 about the save order.",
+                        "createdAt": "2026-12-09T12:20:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_25",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_26",
+                        "body": "Answer 13: save runs after the credit is computed.",
+                        "createdAt": "2026-12-09T12:25:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_26",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "alex-rivera"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_27",
+                        "body": "Question 14 about the save order.",
+                        "createdAt": "2026-12-09T12:30:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_27",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_28",
+                        "body": "Answer 14: save runs after the credit is computed.",
+                        "createdAt": "2026-12-09T12:35:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_28",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "alex-rivera"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_29",
+                        "body": "Question 15 about the save order.",
+                        "createdAt": "2026-12-09T12:40:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_29",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_30",
+                        "body": "Answer 15: save runs after the credit is computed.",
+                        "createdAt": "2026-12-09T12:45:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_30",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "alex-rivera"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_31",
+                        "body": "Question 16 about the save order.",
+                        "createdAt": "2026-12-09T13:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_31",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_32",
+                        "body": "Answer 16: save runs after the credit is computed.",
+                        "createdAt": "2026-12-09T13:05:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_32",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "alex-rivera"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_33",
+                        "body": "Question 17 about the save order.",
+                        "createdAt": "2026-12-09T13:10:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_33",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_34",
+                        "body": "Answer 17: save runs after the credit is computed.",
+                        "createdAt": "2026-12-09T13:15:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_34",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "alex-rivera"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_35",
+                        "body": "Question 18 about the save order.",
+                        "createdAt": "2026-12-09T13:20:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_35",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_36",
+                        "body": "Answer 18: save runs after the credit is computed.",
+                        "createdAt": "2026-12-09T13:25:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_36",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "alex-rivera"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_37",
+                        "body": "Question 19 about the save order.",
+                        "createdAt": "2026-12-09T13:30:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_37",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_38",
+                        "body": "Answer 19: save runs after the credit is computed.",
+                        "createdAt": "2026-12-09T13:35:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_38",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "alex-rivera"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_39",
+                        "body": "Question 20 about the save order.",
+                        "createdAt": "2026-12-09T13:40:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_39",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_40",
+                        "body": "Answer 20: save runs after the credit is computed.",
+                        "createdAt": "2026-12-09T13:45:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_40",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "alex-rivera"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_41",
+                        "body": "Question 21 about the save order.",
+                        "createdAt": "2026-12-09T14:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_41",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_42",
+                        "body": "Answer 21: save runs after the credit is computed.",
+                        "createdAt": "2026-12-09T14:05:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_42",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "alex-rivera"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_43",
+                        "body": "Question 22 about the save order.",
+                        "createdAt": "2026-12-09T14:10:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_43",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_44",
+                        "body": "Answer 22: save runs after the credit is computed.",
+                        "createdAt": "2026-12-09T14:15:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_44",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "alex-rivera"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_45",
+                        "body": "Question 23 about the save order.",
+                        "createdAt": "2026-12-09T14:20:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_45",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_46",
+                        "body": "Answer 23: save runs after the credit is computed.",
+                        "createdAt": "2026-12-09T14:25:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_46",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "alex-rivera"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_47",
+                        "body": "Question 24 about the save order.",
+                        "createdAt": "2026-12-09T14:30:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_47",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_48",
+                        "body": "Answer 24: save runs after the credit is computed.",
+                        "createdAt": "2026-12-09T14:35:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_48",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "alex-rivera"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_49",
+                        "body": "Question 25 about the save order.",
+                        "createdAt": "2026-12-09T14:40:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_49",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_5_50",
+                        "body": "Answer 25: save runs after the credit is computed.",
+                        "createdAt": "2026-12-09T14:45:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_5_50",
+                        "diffHunk": "@@ -20,3 +20,6 @@\n export async function changePlan(id: string, plan: Plan) {\n-  await save(id, plan);\n+  const current = await load(id);\n+  const credit = creditFor(current.unusedAmount);\n+  const charge = prorate(plan.price, current.daysLeft);\n+  await save(id, plan, { credit, charge });",
+                        "author": {
+                          "login": "alex-rivera"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f1_6",
+                  "isResolved": false,
+                  "isOutdated": true,
+                  "path": "src/billing/plan-change.ts",
+                  "line": null,
+                  "startLine": null,
+                  "originalLine": 12,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": null,
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f1_6_1",
+                        "body": "This write is not awaited.",
+                        "createdAt": "2026-12-08T16:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_6_1",
+                        "diffHunk": "@@ -8,4 +8,4 @@\n function legacySave(id: string, plan: Plan) {\n-  db.write(id);\n+  db.write(id, plan);\n }",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f1_7",
+                  "isResolved": true,
+                  "isOutdated": false,
+                  "path": "src/proration/calc.ts",
+                  "line": 5,
+                  "startLine": null,
+                  "originalLine": 5,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": {
+                    "login": "priya-nair"
+                  },
+                  "comments": {
+                    "totalCount": 2,
+                    "nodes": [
+                      {
+                        "id": "TC_f1_7_1",
+                        "body": "Please name this constant.",
+                        "createdAt": "2026-12-09T08:12:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_7_1",
+                        "diffHunk": "@@ -3,9 +3,15 @@\n import { roundMoney } from \"../money\";\n \n+const DAYS_IN_CYCLE = 30;",
+                        "author": {
+                          "login": "priya-nair"
+                        }
+                      },
+                      {
+                        "id": "TC_f1_7_2",
+                        "body": "Done: DAYS_IN_CYCLE.",
+                        "createdAt": "2026-12-09T09:10:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_7_2",
+                        "diffHunk": "@@ -3,9 +3,15 @@\n import { roundMoney } from \"../money\";\n \n+const DAYS_IN_CYCLE = 30;",
+                        "author": {
+                          "login": "alex-rivera"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f1_8",
+                  "isResolved": true,
+                  "isOutdated": false,
+                  "path": "docs/proration.md",
+                  "line": 3,
+                  "startLine": null,
+                  "originalLine": 3,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": {
+                    "login": "tomas-berg"
+                  },
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f1_8_1",
+                        "body": "Typo: prorated.",
+                        "createdAt": "2026-12-09T12:10:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f1_8_1",
+                        "diffHunk": "@@ -1,3 +1,5 @@\n # Proration\n \n+Charges are prorated by the days left in the cycle.",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "viewer": {
+          "login": "alex-rivera"
+        }
+      }
+    }
+  },
+  "recordedAt": "2026-12-11",
+  "note": "PrDetail for lumen-works/billing-api#482 (fictional)."
+}

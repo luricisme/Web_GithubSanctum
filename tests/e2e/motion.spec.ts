@@ -1,9 +1,9 @@
 import { expect, test } from "./helpers/hydrated";
-import { VIEWS } from "./helpers/views";
+import { PR_VIEWS, VIEWS } from "./helpers/views";
 
 test.use({ reducedMotion: "reduce" });
 
-for (const view of VIEWS) {
+for (const view of [...VIEWS, ...PR_VIEWS]) {
   test(`${view.path} has no running animation and instant transitions (SC-008)`, async ({
     page,
   }) => {

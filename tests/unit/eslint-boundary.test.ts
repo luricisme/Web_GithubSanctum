@@ -36,3 +36,22 @@ it("allows page, layout, server actions and route handlers to import server code
 it("blocks other files under src/app from importing server code", async () => {
   expect(await lint("src/app/loading.tsx", importDb)).not.toHaveLength(0);
 });
+
+// Feature 004: the PR page and its actions are server entry points; its components are not.
+it("allows the PR page and its server actions to import server code", async () => {
+  for (const file of [
+    "src/app/pr/actions.ts",
+    "src/app/pr/[owner]/[repo]/[number]/page.tsx",
+  ]) {
+    expect(await lint(file, importDb)).toHaveLength(0);
+  }
+});
+
+it("blocks the PR components and any client file from importing server code", async () => {
+  expect(
+    await lint("src/components/sections/pr/PrFrame.tsx", importDb),
+  ).not.toHaveLength(0);
+  expect(
+    await lint("src/app/pr/Client.tsx", `"use client";\n${importDb}`),
+  ).not.toHaveLength(0);
+});

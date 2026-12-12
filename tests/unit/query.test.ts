@@ -22,6 +22,7 @@ function pr(overrides: Partial<SamplePr> = {}): SamplePr {
     additions: 1,
     deletions: 1,
     updatedOffsetMinutes: seq,
+    newActivity: { comments: 0, reviews: 0, commits: 0 },
     ...overrides,
   };
 }

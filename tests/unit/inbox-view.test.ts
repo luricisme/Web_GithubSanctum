@@ -303,3 +303,73 @@ describe("inboxViewSchema", () => {
     );
   });
 });
+
+describe("toInboxRow: newActivity (feature 004)", () => {
+  const stored: StoredPrLike = {
+    list: "mine",
+    nodeId: "PR_1",
+    reviewReason: null,
+    owner: "acme",
+    repo: "web",
+    number: 1,
+    title: "A change",
+    url: "https://github.com/acme/web/pull/1",
+    authorLogin: "ada",
+    headRef: "feature",
+    baseRef: "main",
+    isDraft: false,
+    ciState: "passing",
+    reviewState: "pending",
+    unresolvedThreads: 0,
+    changedFiles: 1,
+    additions: 1,
+    deletions: 1,
+    updatedAt: new Date("2026-12-10T07:00:00Z"),
+    activity: {
+      comments: ["2026-12-10T05:00:00Z", "2026-12-10T07:00:00Z"],
+      reviews: ["2026-12-10T06:00:00Z"],
+      commits: [],
+    },
+  };
+  const now = new Date("2026-12-10T08:00:00Z");
+
+  it("is all zero when the PR was never opened", () => {
+    expect(toInboxRow(stored, now).newActivity).toEqual({
+      comments: 0,
+      reviews: 0,
+      commits: 0,
+    });
+  });
+
+  it("counts what came after the baseline, per kind", () => {
+    const row = toInboxRow(stored, now, new Date("2026-12-10T05:30:00Z"));
+    expect(row.newActivity).toEqual({ comments: 1, reviews: 1, commits: 0 });
+    expect(inboxRowSchema.safeParse(row).success).toBe(true);
+  });
+
+  it("is all zero when the baseline is after everything", () => {
+    const row = toInboxRow(stored, now, new Date("2026-12-10T07:30:00Z"));
+    expect(row.newActivity).toEqual({ comments: 0, reviews: 0, commits: 0 });
+  });
+
+  it("caps a count at 100 and treats a row with no stored activity as zeros", () => {
+    const many = {
+      ...stored,
+      activity: {
+        comments: Array.from({ length: 130 }, (_, index) =>
+          new Date(Date.UTC(2026, 11, 10, 6, index)).toISOString(),
+        ),
+        reviews: [],
+        commits: [],
+      },
+    };
+    expect(
+      toInboxRow(many, now, new Date("2026-12-10T00:00:00Z")).newActivity
+        .comments,
+    ).toBe(100);
+    const bare: StoredPrLike = { ...stored, activity: undefined };
+    expect(
+      toInboxRow(bare, now, new Date("2026-12-10T00:00:00Z")).newActivity,
+    ).toEqual({ comments: 0, reviews: 0, commits: 0 });
+  });
+});

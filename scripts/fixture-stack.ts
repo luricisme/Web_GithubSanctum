@@ -14,6 +14,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
 import { SAMPLE_NOW } from "../src/lib/inbox/sample-data";
+import { buildPrFixtures } from "../tests/support/build-pr-fixtures";
 import { buildSampleFixtures } from "../tests/support/seed-from-sample";
 import { startFixtureServer } from "../tests/support/github-fixture-server";
 import { ensureDatabase } from "../tests/support/test-database";
@@ -48,7 +49,7 @@ async function main() {
 
   async function seed({ empty = false }: { empty?: boolean } = {}) {
     await drizzle(client).execute(
-      sql`truncate fetch_runs, pull_requests, known_repositories, scope_rules, settings restart identity cascade`,
+      sql`truncate fetch_runs, pull_requests, known_repositories, scope_rules, settings, pr_detail_cache, pr_open_state, pr_viewed_files, pr_done_items restart identity cascade`,
     );
     if (empty) return;
     const deps = defaultDeps();
@@ -64,8 +65,33 @@ async function main() {
 
   const fixtureServer = await startFixtureServer({
     port: FIXTURE_PORT,
-    fixtures: buildSampleFixtures(new Date(SAMPLE_NOW)),
+    fixtures: [
+      ...buildSampleFixtures(new Date(SAMPLE_NOW)),
+      ...buildPrFixtures(),
+    ],
     onReset: seed,
+    onAction: async (action) => {
+      const db = drizzle(client);
+      if (action.name === "ageOpenState") {
+        // Moves every open baseline back, as if I had opened the PRs that long ago (the fixture
+        // clock is fixed, so a second visit more than 30 minutes later needs this).
+        const minutes = Number(action.minutes);
+        if (!Number.isFinite(minutes)) throw new Error("minutes is required");
+        await db.execute(
+          sql`update pr_open_state set opened_at = opened_at - make_interval(mins => ${minutes})`,
+        );
+      } else if (action.name === "openAll") {
+        // Every stored PR counts as opened a day before the fixed clock, so the inbox shows the
+        // new-activity badge of the sample data.
+        await db.execute(
+          sql`insert into pr_open_state (node_id, opened_at)
+              select node_id, ${new Date(Date.parse(SAMPLE_NOW) - 24 * 60 * 60 * 1000).toISOString()}::timestamptz
+              from pull_requests on conflict do nothing`,
+        );
+      } else {
+        throw new Error(`unknown action ${action.name}`);
+      }
+    },
   });
   await seed();
 

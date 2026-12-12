@@ -11,6 +11,15 @@ export const test = base.extend({
     page.goto = async (url, options) => {
       const response = await goto(url, options);
       if (options?.waitUntil === "domcontentloaded") return response;
+      // A PR page has no inbox to wait for; its header is in the first HTML and the body streams in
+      // behind a skeleton, so wait for the skeleton to go.
+      if (url.startsWith("/pr/")) {
+        await page
+          .locator('[aria-busy="true"]')
+          .first()
+          .waitFor({ state: "detached" });
+        return response;
+      }
       const loading = url.includes("state=loading");
       await page
         .locator(

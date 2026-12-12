@@ -1,0 +1,37 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/graphql",
+    "operation": "PrDetail",
+    "variables": {
+      "owner": "harbor-co",
+      "name": "atlas",
+      "number": 9999
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "data": {
+        "repository": {
+          "pullRequest": null
+        },
+        "viewer": {
+          "login": "alex-rivera"
+        }
+      },
+      "errors": [
+        {
+          "type": "NOT_FOUND",
+          "path": ["repository", "pullRequest"],
+          "message": "Could not resolve to a PullRequest with the number of 9999."
+        }
+      ]
+    }
+  },
+  "recordedAt": "2026-12-11",
+  "note": "PrDetail for harbor-co/atlas#9999 (fictional)."
+}

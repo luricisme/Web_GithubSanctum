@@ -1,6 +1,15 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { EMPTY_ACTIVITY } from "@/lib/pr/new-items";
 import { getDb } from "@/server/db/client";
-import { fetchRuns, knownRepositories, pullRequests } from "@/server/db/schema";
+import {
+  fetchRuns,
+  knownRepositories,
+  prDetailCache,
+  prDoneItems,
+  prOpenState,
+  prViewedFiles,
+  pullRequests,
+} from "@/server/db/schema";
 import type {
   AccessibleRepository,
   PullRequestRecord,
@@ -98,6 +107,7 @@ function toRow(
     commentsCount: pr.commentsCount,
     reviewsCount: pr.reviewsCount,
     updatedAt: pr.updatedAt,
+    activity: pr.activity ?? EMPTY_ACTIVITY,
     runId,
   };
 }
@@ -115,6 +125,8 @@ export async function replaceInbox(
     review: ReviewRecord[];
     repositories: AccessibleRepository[] | null;
     now: Date;
+    /** The run is `success`: the lists are whole, so local PR data of absent PRs can go (P1a). */
+    complete: boolean;
   },
 ): Promise<void> {
   await tx.delete(pullRequests);
@@ -125,6 +137,22 @@ export async function replaceInbox(
     ),
   ];
   for (const part of chunks(rows)) await tx.insert(pullRequests).values(part);
+
+  if (input.complete) {
+    const stillListed = sql`(select ${pullRequests.nodeId} from ${pullRequests})`;
+    await tx
+      .delete(prDetailCache)
+      .where(sql`${prDetailCache.nodeId} not in ${stillListed}`);
+    await tx
+      .delete(prOpenState)
+      .where(sql`${prOpenState.nodeId} not in ${stillListed}`);
+    await tx
+      .delete(prViewedFiles)
+      .where(sql`${prViewedFiles.nodeId} not in ${stillListed}`);
+    await tx
+      .delete(prDoneItems)
+      .where(sql`${prDoneItems.nodeId} not in ${stillListed}`);
+  }
 
   if (input.repositories) {
     await tx.delete(knownRepositories);
@@ -206,4 +234,14 @@ export async function readRunById(
     .from(fetchRuns)
     .where(eq(fetchRuns.id, runId));
   return run;
+}
+
+/** The baseline of the last opening of each PR, by node id: the inbox badge counts from it. */
+export async function readOpenStates(
+  executor: Executor = getDb(),
+): Promise<Map<string, Date>> {
+  const rows = await executor
+    .select({ nodeId: prOpenState.nodeId, openedAt: prOpenState.openedAt })
+    .from(prOpenState);
+  return new Map(rows.map((row) => [row.nodeId, row.openedAt]));
 }

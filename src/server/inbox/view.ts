@@ -18,6 +18,7 @@ import {
   readKnownRepositories,
   readLastGoodRun,
   readLatestRuns,
+  readOpenStates,
   readRows,
   type StoredRun,
 } from "./store";
@@ -105,7 +106,7 @@ export async function loadInboxView(
   }
   try {
     const at = clockNow();
-    const [{ settings }, rules, stored, known, runs, lastGood] =
+    const [{ settings }, rules, stored, known, runs, lastGood, openStates] =
       await Promise.all([
         getSettings(),
         listRules(),
@@ -113,6 +114,7 @@ export async function loadInboxView(
         readKnownRepositories(),
         readLatestRuns(5),
         readLastGoodRun(),
+        readOpenStates(),
       ]);
 
     const typed = stored.map((pr) => ({
@@ -121,7 +123,10 @@ export async function loadInboxView(
       reviewReason: pr.reviewReason as "requested" | "reviewed_changed" | null,
     }));
     const visible = visibleRows(typed, settings, rules);
-    const rows = visible.map((pr) => toInboxRow(pr, at));
+    // The badge counts what others did after the last opening; a PR never opened has no badge.
+    const rows = visible.map((pr) =>
+      toInboxRow(pr, at, openStates.get(pr.nodeId) ?? null),
+    );
     const repositories = (tab: "mine" | "review") =>
       [
         ...new Set(

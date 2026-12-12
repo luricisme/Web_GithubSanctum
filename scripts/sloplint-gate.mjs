@@ -5,6 +5,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { PAGES } from "./inbox-pages.mjs";
+import { PR_PAGES } from "./pr-pages.mjs";
 import { SETUP_PAGES } from "./setup-pages.mjs";
 
 const require = createRequire(import.meta.url);
@@ -55,7 +56,7 @@ function stopServer() {
 let problems = [];
 try {
   await waitFor(`${origin}/`, 60_000);
-  for (const page of [...PAGES, ...SETUP_PAGES]) {
+  for (const page of [...PAGES, ...SETUP_PAGES, ...PR_PAGES]) {
     const run = spawnSync(
       process.execPath,
       [

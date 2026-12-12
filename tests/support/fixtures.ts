@@ -19,6 +19,9 @@ const fixtureSchema = z.strictObject({
     variables: z.record(z.string(), z.unknown()).optional(),
     query: z.record(z.string(), z.string()).optional(),
   }),
+  // `later` fixtures answer only while the fixture server (or a test) is in the `later` variant,
+  // and then win over the plain fixture for the same request (feature 004: a second round of data).
+  variant: z.literal("later").optional(),
   response: z.strictObject({
     status: z.number().int().min(100).max(599),
     headers: z
@@ -40,10 +43,13 @@ const fixtureSchema = z.strictObject({
 });
 
 export type Fixture = z.infer<typeof fixtureSchema>;
+export type FixtureVariant = "plain" | "later";
 
 /** A stable identity for a fixture request, to reject two files that answer the same request. */
-function fixtureKey(request: Fixture["request"]): string {
+function fixtureKey(fixture: Fixture): string {
+  const { request } = fixture;
   return JSON.stringify([
+    fixture.variant ?? "plain",
     request.method,
     request.path,
     request.operation ?? null,
@@ -73,7 +79,7 @@ export function loadFixtures(dir: string = FIXTURE_DIR): Fixture[] {
           `Malformed fixture ${file}:\n${z.prettifyError(result.error)}`,
         );
       }
-      const key = fixtureKey(result.data.request);
+      const key = fixtureKey(result.data);
       const earlier = seen.get(key);
       if (earlier) {
         throw new Error(
@@ -145,18 +151,23 @@ function isSubset(
 /**
  * The fixture that answers a request: method and path must match; a fixture that names an
  * operation, variables or query parameters needs them all to match too. The most specific
- * matching fixture wins.
+ * matching fixture wins; in the `later` variant a `later` fixture wins over a plain one with the
+ * same specificity, and in the plain variant `later` fixtures are ignored.
  */
 export function matchFixture(
   fixtures: Fixture[],
   incoming: IncomingRequest,
+  variant: FixtureVariant = "plain",
 ): Fixture | undefined {
   const specificity = (f: Fixture) =>
     (f.request.operation ? 1 : 0) +
     Object.keys(f.request.variables ?? {}).length +
     Object.keys(f.request.query ?? {}).length;
+  const rank = (f: Fixture) =>
+    specificity(f) * 2 + (f.variant === "later" ? 1 : 0);
   return fixtures
     .filter((f) => {
+      if (f.variant === "later" && variant !== "later") return false;
       const r = f.request;
       if (r.method !== incoming.method.toUpperCase()) return false;
       if (r.path !== incoming.path) return false;
@@ -176,7 +187,7 @@ export function matchFixture(
       }
       return true;
     })
-    .sort((a, b) => specificity(b) - specificity(a))[0];
+    .sort((a, b) => rank(b) - rank(a))[0];
 }
 
 /** The text used when nothing matches (also the unit-test failure message). */

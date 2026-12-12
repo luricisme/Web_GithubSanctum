@@ -1,0 +1,37 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/graphql",
+    "operation": "PrDetail",
+    "variables": {
+      "owner": "harbor-co",
+      "name": "atlas",
+      "number": 475
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "data": {
+        "repository": {
+          "pullRequest": {
+            "id": "PR_mine-03",
+            "number": 475,
+            "title": "Cache tile lookups per viewport",
+            "url": "https://github.com/harbor-co/atlas/pull/475",
+            "state": "MERGED",
+            "merged": true
+          }
+        },
+        "viewer": {
+          "login": "alex-rivera"
+        }
+      }
+    }
+  },
+  "recordedAt": "2026-12-11",
+  "note": "PrDetail for harbor-co/atlas#475 (fictional)."
+}

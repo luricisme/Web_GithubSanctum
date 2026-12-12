@@ -47,3 +47,14 @@ const localFormat = new Intl.DateTimeFormat("en-GB", {
 export function formatLocalDate(date: Date): string {
   return localFormat.format(date);
 }
+
+const localTimeFormat = new Intl.DateTimeFormat("en-GB", {
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
+/** "14:32" in the machine's own time zone; drawn on the server only, like the Setup times. */
+export function formatLocalTime(date: Date): string {
+  return localTimeFormat.format(date);
+}

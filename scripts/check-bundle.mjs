@@ -11,6 +11,11 @@ export const FORBIDDEN = [
   { name: "a classic token", pattern: /gh[pousr]_[A-Za-z0-9]{20,}/ },
   { name: "a fine-grained token", pattern: /github_pat_[A-Za-z0-9_]{20,}/ },
   { name: "a server module path", pattern: /src[\\/]server[\\/]/ },
+  // Markdown is rendered on the server only (research R6, Feature 004).
+  { name: "react-markdown", pattern: /react-markdown/ },
+  { name: "remark-gfm", pattern: /remark-gfm/ },
+  { name: "micromark", pattern: /micromark/ },
+  { name: "mdast-util", pattern: /mdast-util/ },
 ];
 
 const TEXT = /\.(js|mjs|cjs|css|json|map|html|txt)$/;

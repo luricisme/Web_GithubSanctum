@@ -1,0 +1,104 @@
+import { threadState, type ReviewThread } from "@/lib/pr/schema";
+import { CURRENT_RING, threadDomId } from "@/lib/pr/dom";
+import { excerpt, visibleEscapes } from "@/lib/pr/text";
+import { cn } from "@/lib/utils";
+import { ThreadComment } from "./ThreadComment";
+import { ThreadState } from "./ThreadState";
+
+const NO_NEW_IDS: ReadonlySet<string> = new Set();
+
+// A review thread under its line (or at the end of its file). A resolved thread is one summary
+// line that opens on demand; an outdated one shows the code it was written against above its
+// comments. The id lets the thread panel jump here (US3); `idPrefix` tells apart the second copy
+// that the narrow split fallback renders.
+export function ThreadBox({
+  thread,
+  now,
+  idPrefix = "",
+  newIds = NO_NEW_IDS,
+}: {
+  thread: ReviewThread;
+  now: Date;
+  idPrefix?: string;
+  // Comments that came after my previous visit, from somebody else.
+  newIds?: ReadonlySet<string>;
+}) {
+  const replaces =
+    thread.startLine !== null && thread.line !== null
+      ? Math.max(1, thread.line - thread.startLine + 1)
+      : 1;
+  const missing = thread.commentsTotal - thread.comments.length;
+  const head = (
+    <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+      <ThreadState thread={thread} />
+      {thread.isResolved && thread.resolvedBy ? (
+        <span className="text-xs text-muted">
+          Resolved by {visibleEscapes(thread.resolvedBy)}
+        </span>
+      ) : null}
+    </span>
+  );
+  const body = (
+    <>
+      {thread.isOutdated ? (
+        <div className="mt-2">
+          <p className="m-0 text-xs text-muted">
+            The code this thread was written against:
+          </p>
+          <pre
+            tabIndex={0}
+            className="m-0 max-h-48 max-w-full overflow-auto bg-paper-2 p-2 font-mono text-xs"
+          >
+            {thread.diffHunk}
+          </pre>
+        </div>
+      ) : null}
+      <ol className="m-0 list-none p-0">
+        {thread.comments.map((comment) => (
+          <ThreadComment
+            key={comment.id}
+            comment={comment}
+            now={now}
+            isNew={newIds.has(comment.id)}
+            diffHunk={thread.diffHunk}
+            replaces={replaces}
+          />
+        ))}
+      </ol>
+      {missing > 0 ? (
+        <p className="m-0 text-xs text-muted">
+          {missing} more {missing === 1 ? "comment" : "comments"} on GitHub
+        </p>
+      ) : null}
+    </>
+  );
+  const shared = {
+    id: threadDomId(thread.id, idPrefix),
+    "data-thread-id": thread.id,
+    "data-thread-state": threadState(thread),
+    tabIndex: -1,
+    className: cn(
+      `scroll-mt-16 ${CURRENT_RING}`,
+      "my-1 w-full max-w-prose bw-l-bar border-l-source-github bg-paper px-3 py-2 text-sm",
+    ),
+  };
+  if (thread.isResolved) {
+    return (
+      <details {...shared}>
+        <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1">
+          {head}
+          <span className="min-w-0 text-xs break-words text-muted">
+            {excerpt(thread.comments[0]?.body ?? "", 80)}
+          </span>
+        </summary>
+        {body}
+      </details>
+    );
+  }
+  return (
+    <div {...shared}>
+      <div>{head}</div>
+      {body}
+    </div>
+  );
+}

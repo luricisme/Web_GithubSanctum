@@ -49,13 +49,38 @@ const INBOX_SEARCH = /* GraphQL */ `
               state
             }
           }
-          commits(last: 1) {
+          lastCommit: commits(last: 1) {
             nodes {
               commit {
                 oid
                 statusCheckRollup {
                   state
                 }
+              }
+            }
+          }
+          commits(last: 100) {
+            nodes {
+              commit {
+                committedDate
+                author {
+                  user {
+                    login
+                  }
+                }
+                committer {
+                  user {
+                    login
+                  }
+                }
+              }
+            }
+          }
+          comments(last: 100) {
+            nodes {
+              createdAt
+              author {
+                login
               }
             }
           }
@@ -75,8 +100,15 @@ const INBOX_SEARCH = /* GraphQL */ `
             }
           }
           totalCommentsCount
-          reviews {
+          reviews(last: 100) {
             totalCount
+            nodes {
+              state
+              submittedAt
+              author {
+                login
+              }
+            }
           }
         }
       }
@@ -128,10 +160,10 @@ type GraphqlFailure = {
   headers?: Record<string, string | number | undefined>;
 };
 
-type Collected = { partial: Set<ErrorCode>; sso: Set<string> };
+export type Collected = { partial: Set<ErrorCode>; sso: Set<string> };
 
 /** Runs one query. A response with data and errors is a partial result, not a failure. */
-async function runQuery(
+export async function runQuery(
   client: GithubClient,
   query: string,
   variables: Record<string, unknown>,
@@ -180,6 +212,7 @@ async function extraUnresolvedThreads(
 /** Every pull request one search returns, mapped; reports the cap and any partial result. */
 async function searchAll(
   client: GithubClient,
+  viewerLogin: string,
   search: string,
   collected: Collected,
   capped: { value: boolean },
@@ -211,7 +244,7 @@ async function searchAll(
             collected,
           )
         : 0;
-      const record = mapPullRequest(node, extra);
+      const record = mapPullRequest(node, extra, viewerLogin);
       if (record) {
         found.push({ record, changedSinceMyReview: reviewedAndChanged(node) });
       }
@@ -243,18 +276,21 @@ export async function fetchInboxPullRequests(
 
   const mineFound = await searchAll(
     client,
+    viewerLogin,
     `is:pr is:open author:${viewerLogin}`,
     collected,
     capped,
   );
   const requestedFound = await searchAll(
     client,
+    viewerLogin,
     `is:pr is:open review-requested:${viewerLogin}`,
     collected,
     capped,
   );
   const reviewedFound = await searchAll(
     client,
+    viewerLogin,
     `is:pr is:open reviewed-by:${viewerLogin} -author:${viewerLogin}`,
     collected,
     capped,
