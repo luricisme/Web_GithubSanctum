@@ -38,7 +38,8 @@ export type StartRunInput = {
   worktree: Worktree;
   kind: RunKind;
   prompt: string;
-  model?: string | null;
+  /** Always chosen by the caller: without one a machine with a custom provider cannot start a run. */
+  model: string;
   limits?: Partial<Limits>;
   /** Progress only: an event is never data to trust. */
   onEvent?: (event: RunEvent) => void;
@@ -118,6 +119,10 @@ async function execute(
     Object.assign(meta, extra, { durationMs: Date.now() - started });
     return failure ? { ok: false, failure, meta } : { ok: true, output, meta };
   };
+
+  // 0. a model is always chosen; nothing is started, locked or written without one
+  if (typeof input.model !== "string" || input.model.trim() === "")
+    return finish(fail("model_unavailable", "no model was chosen"));
 
   // 1. only a worktree this app made, registered with its clone
   const worktreePath = input.worktree.path;

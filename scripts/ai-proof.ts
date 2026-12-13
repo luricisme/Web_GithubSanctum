@@ -342,7 +342,7 @@ async function main() {
         worktree,
         kind,
         prompt: REVIEW_PROMPT,
-        model: args.flags.get("model"),
+        model: need(args, "model"),
         onEvent: (event) => {
           counts.set(event.type, (counts.get(event.type) ?? 0) + 1);
           if (dump)
@@ -375,7 +375,7 @@ async function main() {
       const guard = await assertDraftWorktree(path, folder, doc);
       if (!guard.ok) stop(guard.message, 3);
       const worktree = await worktreeOf(path);
-      const model = args.flags.get("model");
+      const model = need(args, "model");
       const dump = args.flags.get("dump");
       if (dump) writeFileSync(dump, "");
       // Boundary probe (live proof L2): ask for what the allowlist must stop, and read what the model says.

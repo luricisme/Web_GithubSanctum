@@ -15,7 +15,7 @@ const DIR = isWindows
 const FILE = isWindows
   ? `${DIR}\\${PROMPT_FILE_NAME}`
   : `${DIR}/${PROMPT_FILE_NAME}`;
-const base = { promptDir: DIR, promptFile: FILE };
+const base = { promptDir: DIR, promptFile: FILE, model: "claude-sonnet-5.5" };
 
 const COMMON = [
   "--no-ask-user",
@@ -69,16 +69,12 @@ describe("buildRunArgs (R2)", () => {
     expect(args.filter((a) => a === "--add-dir")).toHaveLength(1);
   });
 
-  it("adds --model only when one is given, and refuses a model that is not a plain name", () => {
-    expect(buildRunArgs("review", base).args).not.toContain("--model");
-    const withModel = buildRunArgs("review", {
-      ...base,
-      model: "claude-sonnet-5.5",
-    }).args;
+  it("always passes --model, and refuses a model that is not a plain name", () => {
+    const withModel = buildRunArgs("review", base).args;
     expect(withModel[withModel.indexOf("--model") + 1]).toBe(
       "claude-sonnet-5.5",
     );
-    for (const bad of ["a b", "--yolo", "x;y", "a\0b", "m".repeat(200)])
+    for (const bad of ["", "a b", "--yolo", "x;y", "a\0b", "m".repeat(200)])
       expect(() => buildRunArgs("review", { ...base, model: bad })).toThrow();
   });
 
@@ -109,6 +105,7 @@ describe("buildRunArgs (R2)", () => {
         buildRunArgs("review", {
           promptDir: dir,
           promptFile: `${dir}/prompt.md`,
+          model: "m",
         }),
       ).toThrow();
     }

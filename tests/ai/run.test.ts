@@ -78,6 +78,7 @@ const run = (over: Partial<StartRunInput> = {}) =>
     worktree: first,
     kind: "review",
     prompt: "do the thing",
+    model: "test-model",
     copilotCommand: fakeCommand(),
     configText: SIGNED_IN,
     ...over,
@@ -280,6 +281,17 @@ describe("failures before and during a run", () => {
     fake.set({ FAKE_COPILOT_SCENARIO: "answer" });
     const noLogin = await run({ configText: "{}" }).done;
     expect(reason(noLogin)).toBe("copilot_not_signed_in");
+  });
+
+  it("R7f a run without a model is refused before anything starts", async () => {
+    for (const model of ["", "  ", undefined as unknown as string]) {
+      const result = await run({ model }).done;
+      expect(reason(result)).toBe("model_unavailable");
+      expect(result.ok === false && result.failure.detail).toBe(
+        "no model was chosen",
+      );
+    }
+    expect(fake.record()).toBeNull();
   });
 
   it("R7c an unknown model fails fast", async () => {

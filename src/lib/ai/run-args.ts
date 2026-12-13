@@ -60,7 +60,7 @@ export type RunArgs = { args: string[]; stdin: null };
  */
 export function buildRunArgs(
   kind: RunKind,
-  input: { promptDir: string; promptFile: string; model?: string | null },
+  input: { promptDir: string; promptFile: string; model: string },
 ): RunArgs {
   for (const path of [input.promptDir, input.promptFile]) {
     if (!isAbsolute(path) || !SAFE_PATH.test(path))
@@ -78,10 +78,8 @@ export function buildRunArgs(
     ...commonSafetyFlags(),
     "--disallow-temp-dir",
   ];
-  if (input.model) {
-    if (!MODEL.test(input.model)) throw new Error("model name is not valid");
-    args.push("--model", input.model);
-  }
+  if (!MODEL.test(input.model)) throw new Error("model name is not valid");
+  args.push("--model", input.model);
   const visible =
     kind === "fix" ? [...READ_TOOLS, ...WRITE_TOOLS] : [...READ_TOOLS];
   args.push(`--available-tools=${visible.join(",")}`);

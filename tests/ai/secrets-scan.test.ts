@@ -119,6 +119,7 @@ describe("a full fake run", () => {
         worktree,
         kind: "review",
         prompt: "p",
+        model: "test-model",
         copilotCommand: fakeCommand(),
         configText: '{"loggedInUsers":[{"login":"tester"}]}',
         onEvent: (event) => lines.push(JSON.stringify(event)),

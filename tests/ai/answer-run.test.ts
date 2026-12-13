@@ -70,6 +70,7 @@ const run = (over: Partial<StartRunInput> = {}) =>
     worktree,
     kind: "review",
     prompt: "p",
+    model: "test-model",
     copilotCommand: fakeCommand(),
     configText: SIGNED_IN,
     ...over,

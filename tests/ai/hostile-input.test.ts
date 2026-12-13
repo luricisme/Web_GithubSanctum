@@ -54,6 +54,7 @@ const run = (prompt: string) =>
     worktree,
     kind: "review",
     prompt,
+    model: "test-model",
     copilotCommand: fakeCommand(),
     configText: SIGNED_IN,
   }).done;

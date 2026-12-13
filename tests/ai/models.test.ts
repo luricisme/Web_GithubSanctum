@@ -233,7 +233,7 @@ describe("the chosen model in a run (M2, M3, M4)", () => {
   });
   afterEach(() => fake.restore());
 
-  const run = (model?: string) =>
+  const run = (model: string) =>
     startRun({
       worktree,
       kind: "review",
@@ -261,10 +261,11 @@ describe("the chosen model in a run (M2, M3, M4)", () => {
     expect(git(worktree.path, "status", "--porcelain")).toBe("");
   });
 
-  it("M4 with no model there is no --model and the result records the CLI's own default", async () => {
-    const result = await run();
-    expect(result.ok).toBe(true);
-    expect(fake.record()!.argv).not.toContain("--model");
-    expect(result.meta.model).toBe("default-model");
+  it("M4 a run needs a model: without one nothing starts (a custom provider would stop the CLI anyway)", async () => {
+    const result = await run("");
+    expect(result.ok === false && result.failure.reason).toBe(
+      "model_unavailable",
+    );
+    expect(fake.record()).toBeNull();
   });
 });
