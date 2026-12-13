@@ -17,7 +17,7 @@ const MAX_CONFIG_BYTES = 256 * 1024;
  * (the command name `copilot-config`), so a test never reads the real file of the machine it runs
  * on. Anything unreadable is simply absent.
  */
-async function readConfig(runner?: ToolRunner): Promise<string | null> {
+export async function readConfig(runner?: ToolRunner): Promise<string | null> {
   if (getRuntimeConfig().fixtureToolsPath) {
     const canned = await runCommand(
       "copilot-config",
