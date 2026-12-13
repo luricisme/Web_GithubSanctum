@@ -276,4 +276,17 @@ wording. **Decision** stays "pending" until the owner decides (T069); a constitu
 
 ## Spec reproduced
 
-Not yet (T071). To be ticked with the date after the quickstart sections A and C have been re-read against the code.
+Reproduced on 2026-12-13 (T071), by re-reading quickstart sections A and C against the code and running what is free and
+write-free:
+
+- Every test id of the section A table exists in `tests/ai` (W1 to W14, R1 to R12 with R7a to R7f, O1 to O5, M1 to M4, P1 to P6),
+  and `npm run test:ai` is green (236 passed, 2 skipped).
+- Every command of section C was compared with the flags the script really requires; five lines were wrong or incomplete
+  and are fixed (the `push` line lacked `--head`, `--head-ref`, `--clone-url` and `--worktree`; `run` and `hostile` lacked
+  `--model`; `worktree` needs an existing repos folder; `discard` was missing).
+- Run again: `ai:proof doctor` (resolved executable, version 1.0.125, the wrapper files listed as "not run") and
+  `ai:proof models --live` (eight models from `copilot --acp`, no premium request).
+- Not run again: the live `worktree`, `run`, `hostile` and `push` steps (the last needs a write to the draft repository);
+  their outputs of 2026-12-13 are in `evidence.md`. The Linux CI job has not run on this branch.
+
+Spec reproduced: **yes** (2026-12-13), with the limits above.

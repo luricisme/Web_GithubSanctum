@@ -7,13 +7,16 @@ Run order for whoever implements or repeats the spike (spec SC-009). Contracts:
 ## Prerequisites
 
 - Windows 11 with Git 2.40+, `gh` signed in, Node 22 (`.nvmrc`), `npm ci` done. Copilot CLI
-  installed (the probes used 1.0.121).
+  installed as the standalone `copilot.exe` (the app starts the VS Code shim, 1.0.125 when this was
+  last run; the npm `copilot.cmd` wrapper is not started by the app, `doctor` shows which is which).
 - The **draft test repository** in [docs/test-repository.md](../../docs/test-repository.md)
   (`luongnguyentrinh-kms/TestPR`, constitution XV), with its open PRs; for the push proof also one
   disposable branch with its own PR (suggested name `scratch/push-proof`), not one of the PRs kept
   as review data. Never a work repository and never real data reached through your token.
-- Offline steps need nothing else. Live steps (L*, W6-live) need **`copilot login`**; at the time
-  of planning this machine's Copilot CLI was *not* signed in (research P3).
+- Offline steps need nothing else. Live steps (L*, W6-live) need **`copilot login`** and a model
+  name you pass with `--model` (a config that shows a login is not proof that a model is usable:
+  a custom provider in `~/.copilot/providers.json` makes Copilot ask for an explicit model). The
+  names come from step L3 (`claude-sonnet-5.5`, with a dot).
 
 ## A. Offline (no sign-in, no network)
 
@@ -22,8 +25,12 @@ npm run test:ai          # all offline proofs, real git, stand-in copilot
 npm run typecheck && npm run lint && npm run format:check && npm run build && npm run check:bundle
 ```
 
-Expected: all green on Windows and on Linux CI; `no-ui-entry` and `check:bundle` confirm nothing
-under `src/app` reaches `src/server/ai`.
+Expected: `test:ai` green on Windows (236 passed, 2 skipped on the last run; the two are
+POSIX-only), `typecheck`, `lint`, `build` and `check:bundle` green, and `no-ui-entry` and
+`check:bundle` confirm nothing under `src/app` reaches `src/server/ai`. The `ai` CI job runs the
+same on `ubuntu-latest` and `windows-latest`; it had not run on this branch when this was written.
+`format:check` also reports files of other features on a Windows checkout with CRLF line endings
+(167 in this working tree); the files of this feature pass `prettier --check`.
 
 | Scenario (spec) | Test | Expected outcome |
 |-----------------|------|------------------|
@@ -59,12 +66,13 @@ phantom change in `git status`, and `taskkill /T` removing a grandchild.
 
 ```text
 copilot login                                          # once, interactive, yours
-npm run ai:proof -- doctor
-npm run ai:proof -- worktree --repos-folder <path> --pr luongnguyentrinh-kms/TestPR#<n> --head <sha> --clone-url <url>
+npm run ai:proof -- doctor                                          # no --repos-folder needed; reads settings only if the database is up
+npm run ai:proof -- worktree --repos-folder <path> --pr luongnguyentrinh-kms/TestPR#<n> --head <sha> --clone-url <url>   # add --base <sha> --head-ref <branch> if known; the folder must exist
 npm run ai:proof -- run --live --repos-folder <path> --kind review --worktree <path> --model <id>   # L1: real answer, real event shape
 npm run ai:proof -- hostile --live --repos-folder <path> --worktree <path> --model <id>   # L2: denials as the model sees them
 npm run ai:proof -- models --live                                     # L3: ACP model list, or the fallback
-npm run ai:proof -- push --repos-folder <path> --pr luongnguyentrinh-kms/TestPR#<n> --accept-push <branch> # W6-live / P1: the only real write
+npm run ai:proof -- push --repos-folder <path> --pr luongnguyentrinh-kms/TestPR#<n> --head <sha> --head-ref <branch> --clone-url <url> --worktree <path> --accept-push <branch>   # W6-live / P1: the only real write (commit in the worktree first)
+npm run ai:proof -- discard --repos-folder <path> --path <worktree>   # clean up; then `leftovers --repos-folder <path>` should print "no leftovers"
 ```
 
 | Step | Decides | Written into the decision record |
@@ -86,7 +94,8 @@ messages, worktree naming/location/reuse/discard/leftovers, cancel behaviour, au
 version proven, how a version mismatch is detected, the proposed amendments (below), and what was
 not proven and why.
 
-Amendments already expected (FR-031), to confirm or drop at the end:
+Amendments that were expected (FR-031). All were decided on 2026-12-13; the outcome of each is in
+`decision-record.md`, "Findings":
 
 1. Constitution XII / product 6.1.1: the worktree is **untrusted for Copilot's own configuration**
    (repository instructions, hooks, MCP, skills): never `--trust-folder`, never allow-all.
