@@ -21,7 +21,7 @@ listLeftovers(reposFolder: string): Promise<Leftover[]>;     // read-only
 // copilot-run.ts
 startRun(input: {
   worktree: Worktree; kind: "review" | "fix"; prompt: string;
-  model?: string; limits?: Partial<Limits>;               // clamped to the maximums
+  model: string; limits?: Partial<Limits>;                // model is required; limits are clamped to the maximums
   onEvent?: (e: RunEvent) => void;                        // progress only, never data to trust
 }): RunHandle;                                            // { cancel(): Promise<void>; done: Promise<AiRunResult> }
 
@@ -72,10 +72,10 @@ pushHead(input: { worktree: Worktree; target: PrTarget }): Promise<PushAttempt>;
 Common flags: `-p <fixed instruction to read the prompt file>`, `--add-dir <the per-run prompt folder>` (the only
 extra directory), `--output-format json`, `--no-ask-user`, `--no-auto-update`,
 `--disable-client-telemetry`, `--disable-builtin-mcps`, `--no-custom-instructions`,
-`--disallow-temp-dir`, optional `--model`. `commonSafetyFlags()` is the five flags from `--no-ask-user` to `--no-custom-instructions`; `listModels` uses those and omits `-p`, `--output-format` and `--disallow-temp-dir` (it runs in an empty temporary directory), so `--disallow-temp-dir` belongs to code runs only. **Never**: `--yolo`, `--allow-all*`, `--trust-folder`,
+`--disallow-temp-dir`, `--model` (always). `commonSafetyFlags()` is the five flags from `--no-ask-user` to `--no-custom-instructions`; `listModels` uses those and omits `-p`, `--output-format` and `--disallow-temp-dir` (it runs in an empty temporary directory), so `--disallow-temp-dir` belongs to code runs only. **Never**: `--yolo`, `--allow-all*`, `--trust-folder`,
 any other `--add-dir`, `--share*`, `--experimental`, `COPILOT_ALLOW_ALL`; the prompt as an argument or on standard
 input (live proof L2: stdin is not read, and a batch hop reinterprets arguments).
 The prompt is `<repos folder>/.sanctum-prompts/<random>/prompt.md`, removed when the run ends; an old folder is a leftover.
 Tool identifiers confirmed by live proof L2: `view`, `grep`, `glob` (read). The editing tools for a fix run are not
 confirmed yet (`edit` and `create` were listed as disabled in a review run; proven in 008). 006 to 008 always pass
-`--model` (a machine with a custom provider fails without one); names use a dot, e.g. `claude-sonnet-5.5`.
+`--model` (a machine with a custom provider fails without one; `startRun` refuses a run without one as `model_unavailable`, "no model was chosen"); names use a dot, e.g. `claude-sonnet-5.5`.

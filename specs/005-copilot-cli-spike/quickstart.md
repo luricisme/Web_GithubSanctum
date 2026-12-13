@@ -46,7 +46,7 @@ under `src/app` reaches `src/server/ai`.
 | Edge: idle, huge output, concurrent run, no token in env or args, result metadata | `R8..R12`, `secrets-scan` | `run_in_progress` for the second run of one PR; two PRs run together; every result carries head, model, CLI version and path |
 | Resolved executable (FR-028) and draft-repository guard (FR-033) | `resolve-exe`, `draft-repo` | one absolute `copilot` path; any repository or worktree other than the draft test repository is refused before anything runs |
 | Story 3 | `O1..O5` | good output validates; every bad sample rejected with its rule; path outside and line not in diff rejected |
-| Story 4 | `M1..M4` | default model, listed model, unknown model fails fast |
+| Story 4 | `M1..M4` | listed model, unknown model fails fast, no model is refused |
 | Story 5 | `P1..P6` | push succeeds on a quiet branch; `push_branch_moved` when a second clone advanced the remote; base branch, force-like, option-like names and forks refused before git runs; unusual branch names handled as data |
 
 ## B. Windows-specific, offline
@@ -61,8 +61,8 @@ phantom change in `git status`, and `taskkill /T` removing a grandchild.
 copilot login                                          # once, interactive, yours
 npm run ai:proof -- doctor
 npm run ai:proof -- worktree --repos-folder <path> --pr luongnguyentrinh-kms/TestPR#<n> --head <sha> --clone-url <url>
-npm run ai:proof -- run --live --repos-folder <path> --kind review --worktree <path>   # L1: real answer, real event shape
-npm run ai:proof -- hostile --live --repos-folder <path>                   # L2: denials as the model sees them
+npm run ai:proof -- run --live --repos-folder <path> --kind review --worktree <path> --model <id>   # L1: real answer, real event shape
+npm run ai:proof -- hostile --live --repos-folder <path> --worktree <path> --model <id>   # L2: denials as the model sees them
 npm run ai:proof -- models --live                                     # L3: ACP model list, or the fallback
 npm run ai:proof -- push --repos-folder <path> --pr luongnguyentrinh-kms/TestPR#<n> --accept-push <branch> # W6-live / P1: the only real write
 ```

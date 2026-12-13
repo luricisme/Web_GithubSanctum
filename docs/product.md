@@ -123,6 +123,13 @@ changed since the last run, the existing worktree is reused. Copilot CLI sees th
 repository** in that worktree, not just the changed files. An **Open in VS Code** button opens the
 worktree, so I can also change code by hand; my edits show up in the same preview as the AI's.
 
+**What the app adds to my clone.** My checkout (branch, index, files, local branches) is never
+touched. Inside the clone's `.git` the app adds a hidden ref `refs/sanctum/pr/<n>` per PR, the
+worktree's registration and, after a push, the remote-tracking ref of the pushed branch. The
+worktree's own Copilot configuration (instructions, hooks, MCP servers, skills) is never trusted,
+and Copilot CLI is never started with trust or allow-all flags. Keep the repos folder path short:
+on Windows a worktree path longer than about 200 characters is refused.
+
 **Keyboard shortcuts** for the preview: next / previous finding or thread, edit, delete, approve;
 `?` lists them. Every action stays reachable by mouse.
 
@@ -261,8 +268,10 @@ v1. These are the rule sets offered in the AI run panel (6.1.1).
   deleted, by reason, so I can fix or drop noisy rules.
 
 **Models** — which Copilot CLI models I can pick in the run panel.
-- The list of models comes from Copilot CLI itself (what my Copilot plan offers); I tick the ones
-  to show in the run panel.
+- The list of models comes from Copilot CLI itself (what my Copilot plan offers), read without
+  starting an AI run (`copilot --acp`, no prompt, no premium request, a few seconds); it can also
+  contain models of a custom provider and `auto`. I tick the ones to show in the run panel.
+- A run always names its model; there is no "CLI default".
 - A default model for **Review** and a default model for **Resolve**.
 - If a chosen model is no longer offered by Copilot CLI, it is flagged and the run panel falls
   back to the default.
@@ -328,7 +337,7 @@ Measured locally from the activity log and draft history; no telemetry leaves th
 | 002 | Design foundation | Locked design system (tokens + design.md) suited to a dense, code-centric workbench; mock PR inbox screen. | 001 |
 | 003 | GitHub connection + PR inbox | GitHub connection, repository scope setting, the two PR lists (drafts labelled) with daily 06:00 fetch, manual refresh and Windows notification (6.1), app and local database starting at Windows sign-in (D8), Setup page: Connections, Schedule, Repositories (6.4 partial). | 002 |
 | 004 | PR detail (read-only) | Conversation / Files changed views, review threads and general comments with their states (6.1.1–6.3 detail views); "new since I last opened" badges in the inbox. | 003 |
-| 005 | Copilot CLI spike | Prove non-interactive runs confined to a per-PR worktree (repos folder lookup by remote URL, clone if missing, detached worktree, push `HEAD:<branch>` on Windows), structured output, model selection, timeouts; decide the integration contract. | 001 |
+| 005 | Copilot CLI spike | Prove non-interactive runs confined to a per-PR worktree (repos folder lookup by remote URL, clone if missing, detached worktree, push `HEAD:<branch>` on Windows), structured output, model selection, timeouts; decide the integration contract (written in `specs/005-copilot-cli-spike/decision-record.md`). | 001 |
 | 006 | Setup: rule sets + models | Setup page sections Rule sets (CRUD, per-repo scope, import/export Markdown, effective-rules preview, starter rule sets) and Models (list from Copilot CLI, defaults) (6.4). | 003, 005 |
 | 007 | AI review → line comments | Review with AI, findings shown inline on the code as a local draft review (edit / delete / add own), submit as one review (6.3 flow); re-review of changes since my last review; delete reasons; Save as rule; Self-review on my PR (findings only); keyboard shortcuts. | 004, 005, 006 |
 | 008 | Resolve comments flow | Resolve with AI, proposals, apply, quick check on request, one commit and push confirm, replies and resolve (6.2 flow); Fix with AI from self-review findings; Open in VS Code. | 004, 005 |

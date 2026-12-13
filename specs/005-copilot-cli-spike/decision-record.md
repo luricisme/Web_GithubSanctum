@@ -3,7 +3,7 @@
 The contract features 006, 007 and 008 rely on (spec FR-030). Every item links to its evidence in
 [evidence.md](./evidence.md) (blocks are named by their heading). The drafts in [contracts/](./contracts/) are
 the long form; where they differ from this file, this file and the code win. Status: written from the code and the
-evidence of 2026-12-13; the amendments in "Findings" wait for the owner's decision (T069).
+evidence of 2026-12-13; the owner decided every finding in "Findings" on 2026-12-13 (T069).
 
 ## Module shape (operations, inputs, outputs)
 
@@ -19,7 +19,7 @@ discardWorktree(reposFolder: string, path: string): Promise<Result<void>>;
 listLeftovers(reposFolder: string): Promise<Leftover[]>;
 // copilot-run.ts
 startRun(input: StartRunInput): { cancel(): Promise<void>; done: Promise<AiRunResult> };
-// StartRunInput = { kind: "review" | "fix"; worktree: Worktree; prompt: string; model?: string | null;
+// StartRunInput = { kind: "review" | "fix"; worktree: Worktree; prompt: string; model: string;
 //                   limits?: Partial<Limits>; refs?: string[]; onEvent?: (e: RunEvent) => void }  (+ test-only hooks)
 // copilot-check.ts
 checkCopilot(): Promise<Result<{ version: string; signedIn: boolean; path: string }>>;
@@ -35,8 +35,9 @@ returns every field. The prompt text, model, kind and limits come from 006 to 00
 `AiRunResult` is `{ ok: true, output, meta } | { ok: false, failure, meta }` where `meta` carries `kind, headOid, model,
 cliVersion, cliPath, startedAt, durationMs, filesChanged, denied[], worktreePath` (the audit fields below).
 **A model is always passed (`--model`).** Without it Copilot can stop with "No supported model available" when a
-custom provider is configured (live proof; evidence "L0 attempt" and "L0 to L2"). 006 must therefore make the model a
-required input of `startRun`; today the type keeps it optional so tests can run without one (decision for T069).
+custom provider is configured (live proof; evidence "L0 attempt" and "L0 to L2"). the model is therefore a
+required input of `startRun` (done, decided by the owner on 2026-12-13): a missing or blank model is refused before anything is
+locked, written or started, as `model_unavailable` with the detail "no model was chosen" (the taxonomy stays closed).
 
 ## Output schemas
 
@@ -224,37 +225,39 @@ wording. **Decision** stays "pending" until the owner decides (T069); a constitu
    instructions, hooks, MCP servers and skills in it must never load. Runs use `--no-custom-instructions`, never
    `--trust-folder` and never allow-all. *Consequence:* 006 to 008 cannot offer a "trust this repo" option.
    *Proposed XII wording:* "The worktree is never trusted for Copilot's own configuration (instructions, hooks, MCP,
-   skills); trust and allow-all flags are never passed." Decision: pending.
+   skills); trust and allow-all flags are never passed." Decision: **Accepted** (2026-12-13), to go in its own constitution pull request with its rationale; this feature does not edit the constitution.
 2. **Token scrubbing must also cover Copilot's own variables.** Copilot prefers `GITHUB_TOKEN` and `COPILOT_GITHUB_TOKEN`
    over its own sign-in, so an unscrubbed child would run on the app's PAT (a breach of XIII). The strip list now has
    `GITHUB_TOKEN`, `GH_TOKEN`, `GITHUB_ENTERPRISE_TOKEN`, `COPILOT_GITHUB_TOKEN`, `COPILOT_PROVIDER_API_KEY`,
    `COPILOT_PROVIDER_BEARER_TOKEN` (`src/server/exec.ts`, tested). *Proposed XIII wording:* name these variables as examples
-   of what a child process must never inherit. Decision: pending.
+   of what a child process must never inherit. Decision: **Accepted** (2026-12-13), to go in its own constitution pull request with its rationale; this feature does not edit the constitution.
 3. **Product 6.4 "Models" can read the list from Copilot** (ACP, free, about 4.5 s) instead of a typed list. It includes
    custom-provider models and `auto`. *Consequence:* 006 builds the Setup list from `listModels()` and keeps a typed list
-   only as a fallback. Decision: pending.
+   only as a fallback. Decision: **accepted and applied** (2026-12-13): `docs/product.md` 6.4 now says how the list is read.
 4. **The clone is slightly changed.** It gains `refs/sanctum/pr/<n>`, a worktree registration under `.git`, and, after a
    push through a worktree, the remote-tracking ref of that branch. Checkout, branch, index, files and local branches stay
    byte-identical. *Proposed product 6.1.1 wording:* replace "my clone is never modified" with "my checkout, branches and
-   files are never modified; the app adds hidden refs and a worktree registration inside `.git`". Decision: pending.
+   files are never modified; the app adds hidden refs and a worktree registration inside `.git`". Decision: **accepted and applied** (2026-12-13) to `docs/product.md` 6.1.1.
 5. **Exception to XII for the model list.** `listModels()` is not a code run: it starts `copilot --acp` in an empty
    temporary folder with no repository content. *Proposed XII wording:* "Runs that read repository content use a per-PR
-   worktree; a command that reads none (listing models) may use an empty temporary folder." Decision: pending.
+   worktree; a command that reads none (listing models) may use an empty temporary folder." Decision: **Accepted** (2026-12-13), to go in its own constitution pull request with its rationale; this feature does not edit the constitution.
 6. **One resolved `copilot` executable (XII, XIII).** The app starts one absolute path, records it with its version and
    never falls back to a shell for a wrapper-only install. *Proposed wording:* "The AI integration starts one resolved
-   executable and records its path and version with every run." Decision: pending.
+   executable and records its path and version with every run." Decision: **Accepted** (2026-12-13), to go in its own constitution pull request with its rationale; this feature does not edit the constitution.
 7. **Follow-up for 003 (not changed here).** Setup, Connections still starts a bare `copilot` and may show another version
-   than runs use. Fix in 006 or a patch to 003 by reusing `checkCopilot()`.
-8. **Always pass a model.** Added from the proofs (see module shape): `startRun` should require `model`. Decision: pending.
+   than runs use. Fix in 006 or a patch to 003 by reusing `checkCopilot()`. Decision: **accepted** (2026-12-13) as a follow-up for 006, nothing changed in 003 here.
+8. **Always pass a model.** Added from the proofs (see module shape). Decision: **accepted and applied** (2026-12-13): `startRun`
+   and `buildRunArgs` require `model`; the proof script's `run` and `hostile` steps need `--model`; a test asserts the refusal. No
+   constitution or product wording changes.
 9. **The prompt channel.** Stdin is not read and the shim re-parses arguments, so the prompt travels in a file in a per-run
-   folder. 007 and 008 must build prompts as files, not strings on a command line. No amendment needed.
+   folder. 007 and 008 must build prompts as files, not strings on a command line. No amendment needed. Decision: **accepted** (2026-12-13), a rule for 007 and 008.
 10. **Windows path limit** of 205 characters for the worktree path: Setup should warn when the repos folder is long. No
-    amendment, a note for 006.
-11. **A gap in the taxonomy:** network failures while pushing are `push_rejected`. 008 may ask for a reason of its own.
+    amendment, a note for 006. Decision: **accepted** (2026-12-13), also added to `docs/product.md` 6.1.1.
+11. **A gap in the taxonomy:** network failures while pushing are `push_rejected`. 008 may ask for a reason of its own. Decision: **accepted** (2026-12-13), left to 008.
 12. **Constitution XV wording** (found while working): its third rule says agents never push or comment "anywhere except
     the draft test repository", which read literally also forbids pushing this project's own branches. The intent is
     testing, probing and demonstration. *Proposed wording:* add "for testing, probing or demonstration" and state that
-    normal development pushes and pull requests of this project are allowed when the owner asks. Decision: pending.
+    normal development pushes and pull requests of this project are allowed when the owner asks. Decision: **Accepted** (2026-12-13), to go in its own constitution pull request with its rationale; this feature does not edit the constitution.
 
 ## Not proven
 

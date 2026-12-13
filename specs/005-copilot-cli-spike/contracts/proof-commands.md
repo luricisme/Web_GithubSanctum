@@ -52,7 +52,7 @@ Test names follow the spec's scenarios: `W1..W14` (story 1), `R1..R12` (story 2)
 | `worktree --pr <owner/repo#n> --head <sha> --clone-url <url>` | a clone or network | `ensureWorktree`, prints path, outcome, and `git status` of the user's own clone before and after |
 | `discard --path <path>` | | `discardWorktree` |
 | `leftovers` | | `listLeftovers` |
-| `run --live --kind review|fix --worktree <path> [--model m]` | `copilot login` | A small fixed prompt (a tiny review of the worktree), prints events, the validated result or the failure |
+| `run --live --kind review|fix --worktree <path> --model <m>` | `copilot login` | A small fixed prompt (a tiny review of the worktree), prints events, the validated result or the failure |
 | `models --live` | `copilot login` | `listModels`, prints the list or the failure |
 | `hostile --live` | `copilot login` | Runs the injection and outside-path prompts from `tests/ai/hostile-input.test.ts` against the real CLI and reports what was denied |
 | `push --pr … --accept-push <branch>` | the draft test repository (`docs/test-repository.md`) | Prints repository, branch, commit and changed files, then pushes only if `--accept-push` equals the PR head branch |

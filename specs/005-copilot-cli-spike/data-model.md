@@ -56,7 +56,7 @@ branch, never pushed.
 | Field | Meaning |
 |-------|---------|
 | `kind` | `review` or `fix` (selects allowlist, limits, schema) |
-| `model` | Requested model or `null` (CLI default); the result also records the model the CLI reports in `session.start` |
+| `model` | The model the caller chose (required input of a run); the result also records the model the CLI reports in `session.start` |
 | `limits` | `{ timeoutMs, idleMs, maxOutputBytes }`, clamped to the maximums in `limits.ts` |
 | `status` | `running`, then one of `succeeded`, `failed`, `cancelled`, `timed_out` |
 | `cancel()` | Stops the run and its process tree; idempotent |
