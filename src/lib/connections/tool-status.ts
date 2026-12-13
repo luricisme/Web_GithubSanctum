@@ -11,7 +11,14 @@ export type GitStatus =
 
 export type CopilotStatus =
   | { kind: "not_installed" }
-  | { kind: "installed"; version: string; login: string | null };
+  | {
+      kind: "installed";
+      version: string;
+      login: string | null;
+      /** The one executable runs start (feature 006); absent for the canned fixture check. */
+      path?: string;
+    }
+  | { kind: "too_old"; version: string | null };
 
 export function gitText(status: GitStatus): RowText {
   switch (status) {
@@ -70,12 +77,22 @@ export function copilotText(status: CopilotStatus): RowText {
       fix: "Install it by following the Setup help link, then check again.",
     };
   }
+  if (status.kind === "too_old") {
+    return {
+      word: status.version ? `Too old (${status.version})` : "Too old",
+      tone: "attention",
+      detail:
+        "This Copilot CLI is older than the version the app was proven with, so AI runs are refused.",
+      fix: "Run copilot update in a terminal, then check again.",
+    };
+  }
+  const signIn = status.login
+    ? `Signed in as ${status.login}.`
+    : "Sign-in not verified. The app could not read which account the CLI uses; it will ask you to sign in the first time it is needed.";
   return {
     word: `Installed ${status.version}`,
     tone: "ok",
-    detail: status.login
-      ? `Signed in as ${status.login}.`
-      : "Sign-in not verified. The app could not read which account the CLI uses; it will ask you to sign in the first time it is needed.",
+    detail: status.path ? `${signIn} Started from ${status.path}.` : signIn,
     fix: null,
   };
 }

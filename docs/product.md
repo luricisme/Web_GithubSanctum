@@ -256,22 +256,30 @@ v1. These are the rule sets offered in the AI run panel (6.1.1).
 - Create, rename, duplicate, delete, enable/disable a rule set.
 - Each rule set applies to **all repositories** or only to **selected repositories**; that decides
   which ones are pre-ticked in the run panel for a PR.
-- Rule content: title, description/rationale, default severity, optional file scope (e.g. only
-  `*.groovy`, only `src/api/**`), and good/bad examples.
+- Rule content: title, description/rationale, default severity (blocker, major, minor, nit),
+  optional file scope (e.g. only `*.groovy`, only `src/api/**`), and at most one good and one bad
+  example per rule.
 - Import a rule set from a Markdown file and export it back, so I can reuse it or hand it to a
-  teammate manually (sharing itself is not a feature in v1).
+  teammate manually (sharing itself is not a feature in v1). The file is plain Markdown with a small
+  header block and one section per rule, format version 1 (D19); an import shows a preview first and
+  never overwrites an existing set.
 - **Effective rules preview**: for a chosen repository, show exactly which rules a run would use,
-  and flag conflicts (two rules contradicting each other).
+  which sets are left out and why, and flag **duplicates** and **severity conflicts** (same title,
+  overlapping file scope). The check compares titles and file scopes only; it does not read meaning
+  and starts no AI run (D19).
 - **Starter rule sets** (general, TypeScript, Groovy/Katalon, security) can be added as a starting
   point and then edited.
-- **Rule stats**: per rule, how many findings it produced, how many were posted and how many were
-  deleted, by reason, so I can fix or drop noisy rules.
+- **Rule stats** (feature 009, not part of 006): per rule, how many findings it produced, how many
+  were posted and how many were deleted, by reason, so I can fix or drop noisy rules.
 
 **Models** — which Copilot CLI models I can pick in the run panel.
 - The list of models comes from Copilot CLI itself (what my Copilot plan offers), read without
   starting an AI run (`copilot --acp`, no prompt, no premium request, a few seconds); it can also
   contain models of a custom provider and `auto`. I tick the ones to show in the run panel.
 - A run always names its model; there is no "CLI default".
+- The list is read when the section opens and on **Read again**; the last good list, my ticks and
+  my defaults are kept, so a failed read changes nothing. A default is never chosen for me; the
+  model Copilot reports as current is offered as a one-click suggestion.
 - A default model for **Review** and a default model for **Resolve**.
 - If a chosen model is no longer offered by Copilot CLI, it is flagged and the run panel falls
   back to the default.
@@ -365,8 +373,8 @@ Measured locally from the activity log and draft history; no telemetry leaves th
 | D16 | 2026-12-10 | **Success metrics** are the table in section 8, computed locally. |
 | D17 | 2026-12-10 | **Inbox scope is a setting**, default **All, except hidden**; the alternative is Only selected. Both map to GitHub search qualifiers (`-repo:` / `repo:` / `org:`). Awaiting my review also keeps PRs I reviewed that got new commits since (setting, default on). *Note (feature 003): GitHub search limits a query to 256 characters and 5 operators, so the scope is applied locally when the inbox is read; the behaviour is the same.* |
 | D18 | 2026-12-12 | **PR detail loads live; the stored copy is for reading only.** A stored copy is kept only while the PR is open and in my lists, and is shown (with a notice) only when GitHub cannot be reached; a merged or closed PR is not shown and its local data is removed. "New" means since I last opened the PR (an old stored copy never counts as opening it). The thread panel defaults to Unresolved on my PRs and All on PRs awaiting my review. Viewed and done marks are local only and never sent to GitHub. |
+| D19 | 2026-12-13 | **Rule sets and models (feature 006).** (1) A rule set file is plain Markdown: a header block between `---` lines holding `sanctum-rule-set: 1` and the set `name`, then one `## <title>` section per rule with `- severity:` and optional `- files:` lines, the rationale, and optional `### Good example` / `### Bad example` code blocks; unknown header fields are ignored with a warning so a later shared version can add fields (format in `specs/006-setup-rules-models/contracts/rule-set-file.md`). (2) Rule conflicts are a deterministic title and file-scope comparison (duplicate or severity conflict), never an AI run. (3) A rule has at most one good and one bad example. (4) Setup, Models stores the last good list from Copilot CLI; no built-in model list replaces it. |
 
 ## 11. Open questions
 
-- Exact Markdown import/export format for rule sets — decide in 006 (plain Markdown with a small
-  frontmatter, so a future team/shared version can read the same files).
+None open. (The rule set file format was decided in feature 006: D19.)

@@ -1,13 +1,16 @@
 // Hairline-count check (constitution V, contracts/ci-checks.md). The figure and its engine are
 // imported only by src/components/illustrations/HairlineFigure.tsx, and the wrapper is used only
-// by src/components/sections/inbox/InboxState.tsx, so a screen can never show more than one.
+// by the empty-state components below (inbox, rule sets), so a screen can never show more than one.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const SRC = "src";
 const WRAPPER = "src/components/illustrations/HairlineFigure.tsx";
-const WRAPPER_USER = "src/components/sections/inbox/InboxState.tsx";
+const WRAPPER_USERS = [
+  "src/components/sections/inbox/InboxState.tsx",
+  "src/components/sections/setup/rules/RuleSetList.tsx",
+];
 const ILLUSTRATIONS = "src/components/illustrations/";
 
 const IMPORT = /(?:from\s*|import\s*\(\s*|import\s+)["'`]([^"'`]+)["'`]/g;
@@ -36,11 +39,11 @@ export function scanSource(text, file) {
         line,
         message: `imports the Hairline figure or engine (${m[1]}); only HairlineFigure.tsx may`,
       });
-    } else if (usesWrapper(m[1]) && file !== WRAPPER_USER) {
+    } else if (usesWrapper(m[1]) && !WRAPPER_USERS.includes(file)) {
       failures.push({
         file,
         line,
-        message: `imports HairlineFigure; only ${WRAPPER_USER} may`,
+        message: `imports HairlineFigure; only ${WRAPPER_USERS.join(", ")} may`,
       });
     }
   }

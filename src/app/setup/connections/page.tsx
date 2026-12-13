@@ -15,7 +15,7 @@ import {
   COPILOT_HELP_URL,
   gitText,
 } from "@/lib/connections/tool-status";
-import { checkCopilot } from "@/server/connections/copilot";
+import { copilotStatus } from "@/server/connections/copilot-status";
 import { checkGit } from "@/server/connections/git";
 import { checkGithub } from "@/server/connections/github";
 import { readRows } from "@/server/inbox/store";
@@ -56,7 +56,7 @@ async function GitRow() {
 
 async function CopilotRow() {
   await connection();
-  const status = await checkCopilot();
+  const status = await copilotStatus();
   return (
     <ConnectionRow title="Copilot CLI" text={copilotText(status)}>
       {status.kind === "not_installed" ? (

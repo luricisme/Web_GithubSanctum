@@ -1,12 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
 import { resolve } from "node:path";
-import { SETUP_PAGES } from "../../scripts/setup-pages.mjs";
+import { SETUP_EXTRA_PAGES, SETUP_PAGES } from "../../scripts/setup-pages.mjs";
 import { expect, test, type Page } from "./helpers/hydrated";
 import { SCHEMES } from "./helpers/views";
 
 // Checks that every Setup page must pass, like the inbox views (accessibility, narrow widths,
 // responsiveness of typing). They only read, so they run with the other read-only tests.
 
+const ALL_PAGES = [...SETUP_PAGES, ...SETUP_EXTRA_PAGES];
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const WIDTHS = [320, 375, 768, 1280];
 
@@ -29,7 +30,7 @@ for (const colorScheme of SCHEMES) {
   test.describe(`${colorScheme} theme`, () => {
     test.use({ colorScheme });
 
-    for (const path of SETUP_PAGES) {
+    for (const path of ALL_PAGES) {
       test(`${path} has no WCAG 2.2 AA violations`, async ({ page }) => {
         await page.goto(path);
         expect(await violations(page)).toEqual([]);
@@ -51,7 +52,7 @@ test.describe("widths", () => {
       page,
     }) => {
       await page.setViewportSize({ width, height: 800 });
-      for (const path of SETUP_PAGES) {
+      for (const path of ALL_PAGES) {
         await page.goto(path);
         await openEveryOwner(page);
         const overflow = await page.evaluate(
@@ -110,6 +111,8 @@ test("Tab reaches the scope choice, the switches and the search with a visible o
     page.getByRole("link", { name: "Connections" }),
     page.getByRole("link", { name: "Schedule" }),
     page.getByRole("link", { name: "Repositories" }),
+    page.getByRole("link", { name: "Rule sets" }),
+    page.getByRole("link", { name: "Models" }),
     page.getByRole("radio", { name: /All, except hidden/ }),
     page.getByRole("switch", { name: "Keep reviewed PRs with new changes" }),
     page.getByLabel("Search repositories"),

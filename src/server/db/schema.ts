@@ -15,7 +15,8 @@ import {
 } from "drizzle-orm/pg-core";
 
 // The documented schema is specs/003-github-connection-inbox/data-model.md and, for the PR detail
-// tables and columns, specs/004-pr-detail-readonly/data-model.md (constitution XIII).
+// tables and columns, specs/004-pr-detail-readonly/data-model.md, and for the rule set and model
+// tables, specs/006-setup-rules-models/data-model.md (constitution XIII).
 // The GitHub token is never stored here.
 
 /** Baseline table: proves setup and repeatable migrations (data-model.md). */
@@ -239,6 +240,108 @@ export const prDetailCache = pgTable(
       sql`lower(${t.owner})`,
       sql`lower(${t.repo})`,
       t.number,
+    ),
+  ],
+);
+
+// Feature 006 (specs/006-setup-rules-models/data-model.md). Personal rule sets and model choices;
+// nothing here is ever sent to GitHub.
+
+/** A named group of my rules. Row order is list order. */
+export const ruleSets = pgTable(
+  "rule_sets",
+  {
+    id: serial("id").primaryKey(),
+    name: text("name").notNull(),
+    enabled: boolean("enabled").notNull().default(true),
+    scope: text("scope").notNull().default("all"),
+    version: integer("version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    check("rule_sets_scope", sql`${t.scope} in ('all', 'selected')`),
+    uniqueIndex("rule_sets_name_unique").on(sql`lower(${t.name})`),
+  ],
+);
+
+/** The repositories a `selected` rule set applies to. */
+export const ruleSetRepos = pgTable(
+  "rule_set_repos",
+  {
+    ruleSetId: integer("rule_set_id")
+      .notNull()
+      .references(() => ruleSets.id, { onDelete: "cascade" }),
+    owner: text("owner").notNull(),
+    name: text("name").notNull(),
+  },
+  (t) => [
+    uniqueIndex("rule_set_repos_unique").on(
+      t.ruleSetId,
+      sql`lower(${t.owner})`,
+      sql`lower(${t.name})`,
+    ),
+  ],
+);
+
+/** One review guideline; order within a set is the id. */
+export const rules = pgTable(
+  "rules",
+  {
+    id: serial("id").primaryKey(),
+    ruleSetId: integer("rule_set_id")
+      .notNull()
+      .references(() => ruleSets.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    severity: text("severity").notNull(),
+    rationale: text("rationale").notNull().default(""),
+    fileScope: jsonb("file_scope").$type<string[]>().notNull().default([]),
+    goodExample: text("good_example"),
+    badExample: text("bad_example"),
+    version: integer("version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    check(
+      "rules_severity",
+      sql`${t.severity} in ('blocker', 'major', 'minor', 'nit')`,
+    ),
+    index("rules_set_id").on(t.ruleSetId, t.id),
+  ],
+);
+
+/** Exactly one row (id = 1): the models I allow in the run panel and the two defaults. */
+export const modelSettings = pgTable(
+  "model_settings",
+  {
+    id: smallint("id").primaryKey().default(1),
+    ticked: jsonb("ticked").$type<string[]>().notNull().default([]),
+    reviewDefault: text("review_default"),
+    resolveDefault: text("resolve_default"),
+    lastList: jsonb("last_list").$type<unknown>(),
+    listedAt: timestamp("listed_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    check("model_settings_singleton", sql`${t.id} = 1`),
+    check(
+      "model_settings_review_ticked",
+      sql`${t.reviewDefault} is null or jsonb_exists(${t.ticked}, ${t.reviewDefault})`,
+    ),
+    check(
+      "model_settings_resolve_ticked",
+      sql`${t.resolveDefault} is null or jsonb_exists(${t.ticked}, ${t.resolveDefault})`,
     ),
   ],
 );

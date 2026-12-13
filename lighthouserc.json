@@ -8,6 +8,9 @@
         "http://127.0.0.1:3000/setup/connections",
         "http://127.0.0.1:3000/setup/schedule",
         "http://127.0.0.1:3000/setup/repositories",
+        "http://127.0.0.1:3000/setup/rule-sets",
+        "http://127.0.0.1:3000/setup/rule-sets/1",
+        "http://127.0.0.1:3000/setup/models",
         "http://127.0.0.1:3000/pr/lumen-works/billing-api/482",
         "http://127.0.0.1:3000/pr/lumen-works/web-app/1207"
       ],

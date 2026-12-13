@@ -5,4 +5,11 @@ export const SETUP_PAGES = [
   "/setup/connections",
   "/setup/schedule",
   "/setup/repositories",
+  "/setup/rule-sets",
+  "/setup/models",
 ];
+
+// Setup pages that are not sections of their own: the rule set editor (feature 006). The seed of the
+// fixture stack always creates rule set 1, so this address is stable. The gate and the page checks
+// run these together with SETUP_PAGES.
+export const SETUP_EXTRA_PAGES = ["/setup/rule-sets/1"];

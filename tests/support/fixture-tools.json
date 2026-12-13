@@ -1,5 +1,7 @@
 {
-  "git --version": { "stdout": "git version 2.50.0.windows.1" },
+  "git --version": {
+    "stdout": "git version 2.50.0.windows.1"
+  },
   "git config --get-all credential.helper": {
     "stdout": "!gh auth git-credential"
   },
@@ -9,8 +11,13 @@
   "gh auth status": {
     "stdout": "github.com\n  Logged in to github.com account alex-rivera (keyring)"
   },
-  "copilot --version": { "stdout": "GitHub Copilot CLI 1.0.121." },
+  "copilot --version": {
+    "stdout": "GitHub Copilot CLI 1.0.121."
+  },
   "copilot-config": {
     "stdout": "// User settings belong in settings.json.\n// This file is managed automatically.\n{\"loggedInUsers\":[{\"host\":\"https://github.com\",\"login\":\"alex-rivera\"}]}"
+  },
+  "copilot-models": {
+    "stdout": "{\"models\": {\"availableModels\": [{\"modelId\": \"auto\", \"name\": \"Auto\", \"description\": \"Let Copilot pick\"}, {\"modelId\": \"auto\", \"name\": \"Auto\", \"description\": \"Auto\", \"_meta\": {\"copilotUsage\": \"1x\", \"copilotEnablement\": \"enabled\"}}, {\"modelId\": \"claude-sonnet-5.5\", \"name\": \"Claude Sonnet 5.5\", \"description\": \"Balanced, the usual choice\", \"_meta\": {\"copilotUsage\": \"1x\", \"copilotEnablement\": \"enabled\"}}, {\"modelId\": \"claude-opus-5.5\", \"name\": \"Claude Opus 5.5\", \"description\": \"The most capable, the most costly\", \"_meta\": {\"copilotUsage\": \"15x\", \"copilotEnablement\": \"enabled\"}}, {\"modelId\": \"claude-haiku-4.5\", \"name\": \"Claude Haiku 4.5\", \"description\": \"Fast and light\", \"_meta\": {\"copilotUsage\": \"0.33x\", \"copilotEnablement\": \"enabled\"}}, {\"modelId\": \"gpt-test-off\", \"name\": \"GPT Test\", \"description\": \"Not enabled for this account\", \"_meta\": {\"copilotUsage\": \"1x\", \"copilotEnablement\": \"disabled\"}}, {\"modelId\": \"ollama-http-127.0.0.1-11434/test-model\", \"name\": \"Local test model\", \"description\": \"A local custom provider\", \"_meta\": {\"copilotUsage\": \"0x\", \"copilotEnablement\": \"enabled\"}}, {\"modelId\": \"-not-safe\", \"name\": \"Unsafe\", \"description\": \"A name that cannot be passed to a run\", \"_meta\": {\"copilotUsage\": \"1x\", \"copilotEnablement\": \"enabled\"}}], \"currentModelId\": \"claude-sonnet-5.5\"}}"
   }
 }

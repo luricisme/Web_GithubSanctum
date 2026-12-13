@@ -28,7 +28,12 @@ const resultSchema = z.object({
   }),
 });
 
-export type ModelList = { models: ModelInfo[]; currentModelId: string | null };
+export type ModelList = {
+  models: ModelInfo[];
+  currentModelId: string | null;
+  /** Ids left out because they could not be a safe `--model` value (not counting duplicates). */
+  skipped: number;
+};
 
 /** A model name that can be given to `--model` (it can never read as a flag). */
 export const MODEL_NAME = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$/;
@@ -51,9 +56,14 @@ export function parseAcpModels(result: unknown): Result<ModelList> {
   const current = parsed.data.models.currentModelId ?? null;
   const seen = new Set<string>();
   const models: ModelInfo[] = [];
+  let skipped = 0;
   for (const entry of parsed.data.models.availableModels) {
-    if (seen.has(entry.modelId) || !MODEL_NAME.test(entry.modelId)) continue;
+    if (seen.has(entry.modelId)) continue;
     seen.add(entry.modelId);
+    if (!MODEL_NAME.test(entry.modelId)) {
+      skipped += 1;
+      continue;
+    }
     const enablement = entry._meta?.copilotEnablement ?? null;
     models.push({
       id: entry.modelId,
@@ -64,5 +74,5 @@ export function parseAcpModels(result: unknown): Result<ModelList> {
       isDefault: entry.modelId === current,
     });
   }
-  return ok({ models, currentModelId: current });
+  return ok({ models, currentModelId: current, skipped });
 }

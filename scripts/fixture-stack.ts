@@ -49,7 +49,7 @@ async function main() {
 
   async function seed({ empty = false }: { empty?: boolean } = {}) {
     await drizzle(client).execute(
-      sql`truncate fetch_runs, pull_requests, known_repositories, scope_rules, settings, pr_detail_cache, pr_open_state, pr_viewed_files, pr_done_items restart identity cascade`,
+      sql`truncate fetch_runs, pull_requests, known_repositories, scope_rules, settings, pr_detail_cache, pr_open_state, pr_viewed_files, pr_done_items, rule_sets, rule_set_repos, rules, model_settings restart identity cascade`,
     );
     if (empty) return;
     const deps = defaultDeps();
@@ -61,6 +61,18 @@ async function main() {
     if (outcome.status === "failed") {
       throw new Error(`The seed fetch failed: ${outcome.errorCode}`);
     }
+    // One rule set (always id 1, so /setup/rule-sets/1 is a stable address) with two made-up rules.
+    // The empty seed leaves none, which is the empty state of the Rule sets section.
+    const db = drizzle(client);
+    await db.execute(
+      sql`insert into rule_sets (name) values ('Review conventions')`,
+    );
+    await db.execute(
+      sql`insert into rules (rule_set_id, title, severity, rationale, file_scope)
+          values
+            (1, 'Name things for what they hold', 'minor', 'A name is read far more often than it is written.', '[]'::jsonb),
+            (1, 'Keep functions short', 'nit', 'Short functions are easier to review and to test.', '["src/**"]'::jsonb)`,
+    );
   }
 
   const fixtureServer = await startFixtureServer({

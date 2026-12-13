@@ -181,6 +181,24 @@ describe("Copilot CLI row", () => {
         .detail,
     ).toBe("Signed in as alex.");
   });
+
+  it("words the resolved path and a too old version (feature 006)", () => {
+    expect(
+      copilotText({
+        kind: "installed",
+        version: "1.0.125",
+        login: "alex",
+        path: "C:/tools/copilot.exe",
+      }).detail,
+    ).toBe("Signed in as alex. Started from C:/tools/copilot.exe.");
+    expect(copilotText({ kind: "too_old", version: "1.0.100" })).toMatchObject({
+      word: "Too old (1.0.100)",
+      tone: "attention",
+    });
+    expect(copilotText({ kind: "too_old", version: null }).word).toBe(
+      "Too old",
+    );
+  });
 });
 
 describe("helpers", () => {

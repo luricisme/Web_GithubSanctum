@@ -13,7 +13,9 @@ export function SetupNav({ sections }: { sections: SetupSection[] }) {
     <nav aria-label="Setup sections">
       <ul className="m-0 flex list-none flex-row flex-wrap gap-x-4 gap-y-1 p-0 md:flex-col md:gap-x-0">
         {sections.map((section) => {
-          const current = pathname === section.href;
+          const current =
+            pathname === section.href ||
+            pathname.startsWith(`${section.href}/`);
           return (
             <li key={section.href}>
               <Link

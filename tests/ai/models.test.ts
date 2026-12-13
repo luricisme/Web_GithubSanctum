@@ -269,3 +269,25 @@ describe("the chosen model in a run (M2, M3, M4)", () => {
     expect(fake.record()).toBeNull();
   });
 });
+
+describe("parseAcpModels skipped (feature 006)", () => {
+  it("counts ids that cannot be a safe --model value, not duplicates", () => {
+    const parsed = parseAcpModels({
+      models: {
+        availableModels: [
+          { modelId: "auto" },
+          { modelId: "auto" },
+          { modelId: "good-1" },
+          { modelId: "--yolo" },
+          { modelId: "--yolo" },
+          { modelId: "has space" },
+        ],
+        currentModelId: "good-1",
+      },
+    });
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.value.models.map((m) => m.id)).toEqual(["auto", "good-1"]);
+    expect(parsed.value.skipped).toBe(2);
+  });
+});
