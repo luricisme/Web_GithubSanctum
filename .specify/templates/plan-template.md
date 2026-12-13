@@ -74,14 +74,17 @@ justified in Complexity Tracking below.
   non-interactive with a tool allowlist, timeout, and a detached per-PR worktree created from the
   repos-folder clone, never the user's own checkout; commands use argument arrays; PR titles,
   comments, paths and rule text treated as untrusted; pushes only `HEAD:<branch>` to the PR head
-  branch, never force, never to base; quick checks only on user action; output schema-validated
-  (SHOULD).
+  branch, never force, never to base; quick checks only on user action; the worktree's own Copilot
+  configuration is never trusted and no trust or allow-all flag is passed; one resolved absolute
+  Copilot executable, path and version recorded, no shell fallback (the model list may use an empty
+  temporary folder); output schema-validated (SHOULD).
 - [ ] **XIII. Local-first data & credentials**: tokens/credentials stay server-side, never in
   the browser, the database or the repo; GitHub API via a classic PAT limited to `repo` +
   `read:org`, each scope's purpose documented; git and Copilot CLI use their own sign-ins and get
   no token from the app; personal rules/app state in local PostgreSQL (`compose.yaml` run with Podman) via Drizzle with a documented
   schema, changed only through versioned migrations; `DATABASE_URL` from gitignored `.env`,
-  `.env.example` committed with a placeholder.
+  `.env.example` committed with a placeholder; child-process environments scrubbed of GitHub and
+  Copilot credential variables.
 - [ ] **XIV. GitHub integration contracts** *(N/A if no GitHub access)*: all GitHub access
   through the single typed module; contract tests on recorded fixtures; e2e never hits real
   GitHub; line comments sent as one review with path/line/side validated against the diff; rate
@@ -89,8 +92,9 @@ justified in Complexity Tracking below.
 - [ ] **XV. Test data isolation**: live tests, proofs, probes and agent experiments use only the
   draft test repository in `docs/test-repository.md`; automated tests use recorded fixtures and
   local temporary repositories, never the real GitHub API or real data reached through the user's
-  token; agents push, comment, review, reply or resolve only there and only on an explicit user
-  action; fixtures and evidence hold no real repository names, PR text or account names (SHOULD).
+  token; for testing, probing or demonstration agents push, comment, review, reply or resolve only
+  there and only on an explicit user action (ordinary development pushes and pull requests of this
+  project are allowed when the user asks); fixtures and evidence hold no real repository names, PR text or account names (SHOULD).
 
 ## UI Plan *(mandatory for any feature with UI)*
 

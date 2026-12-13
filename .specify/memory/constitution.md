@@ -1,5 +1,34 @@
 <!--
 Sync Impact Report
+Version change: 1.3.0 → 1.4.0 (MINOR: materially expanded guidance in XII, XIII and XV; no principle
+  added, removed or renamed)
+Modified principles:
+  - XII. Safe AI and Git Execution: (a) the worktree is never trusted for Copilot's own
+    configuration (repository instructions, hooks, MCP servers, skills) and trust or allow-all
+    flags are never passed; (b) narrow exception to the working-directory rule: a command that
+    reads no repository content (listing models with `copilot --acp`) may use an empty temporary
+    folder; (c) one resolved absolute Copilot CLI executable, its path and version recorded with
+    every run, no shell fallback for a wrapper-only install.
+  - XIII. Local-First Data and Credentials: the environment of every child process is scrubbed of
+    the GitHub token variables and of Copilot's own credential variables (`COPILOT_GITHUB_TOKEN`,
+    the custom-provider key and token variables), because Copilot prefers them over its sign-in.
+  - XV. Test Data Isolation: rule 3 is scoped to testing, probing and demonstration; ordinary
+    development work on this project's own repository (branches, commits, pushes, pull requests,
+    merged only by the user) is allowed when the user asks for it.
+Added sections: none
+Removed sections: none
+Bump rationale: new MUSTs and one narrow exception expand existing guidance, so MINOR. No rule was
+  removed and no earlier requirement became weaker for the user's checkout or credentials.
+Source: Feature 005 spike, specs/005-copilot-cli-spike/decision-record.md, Findings 1, 2, 5, 6 and
+  12, accepted by the user on 2026-12-13.
+Templates needing follow-up: none outstanding. Updated with this amendment:
+  - .specify/templates/plan-template.md (XII, XIII and XV Constitution Check items).
+  - .claude/CLAUDE.md and .github/copilot-instructions.md (Safe execution, Local-first
+    credentials and Test data isolation lines, identical in both files).
+Applies from 1.4.0 on; feature 005 already conforms (its code, tests and decision record).
+Follow-up TODOs: none.
+
+--- History: 1.2.0 → 1.3.0 ---
 Version change: 1.2.0 → 1.3.0 (MINOR: new principle XV; no principle removed or renamed)
 Modified principles:
   - X. Integration with the Spec Kit Workflow: the plan.md Constitution Check now covers XI–XV
@@ -281,7 +310,15 @@ user, not the model, is accountable for them, and the log makes every one audita
 - MUST: Copilot CLI runs non-interactively with an explicit allowlist of tools, a timeout, and
   its working directory confined to a detached git worktree per PR, created from that clone.
   It never runs in the user's own checkout, whose branch and uncommitted changes are never
-  touched.
+  touched. Narrow exception: a command that reads no repository content, such as listing the
+  models Copilot offers (`copilot --acp`), may run in an empty temporary folder, with the same
+  safety flags and no repository content.
+- MUST: The worktree is never trusted for Copilot's own configuration (repository instructions,
+  hooks, MCP servers, skills): repository-provided instructions are not loaded, and trust and
+  allow-all flags (for example `--trust-folder`, `--yolo`, `--allow-all*`) are never passed.
+- MUST: The integration starts one resolved absolute Copilot CLI executable and records its path
+  and version with every run. It never falls back to a shell for a wrapper-only install
+  (`copilot.cmd`); it reports that instead.
 - MUST: Commands are spawned with argument arrays, never shell-interpolated strings. PR titles,
   comments, file paths and rule text are untrusted input and MUST be handled as
   prompt-injection-aware.
@@ -296,9 +333,11 @@ user, not the model, is accountable for them, and the log makes every one audita
   (Zod) before it reaches the UI.
 
 **Rationale**: Review comments and PR content are written by third parties and can carry
-injected instructions or shell metacharacters. Confinement, allowlists and argument arrays limit
-the damage to a throwaway worktree, and keeping AI work out of the user's own checkout means a
-run can never cost the user uncommitted work.
+injected instructions or shell metacharacters, and a repository's own Copilot configuration is
+written by those same third parties. Confinement, allowlists, argument arrays and distrust of the
+worktree's configuration limit the damage to a throwaway worktree, and keeping AI work out of the
+user's own checkout means a run can never cost the user uncommitted work. One recorded executable
+makes a run reproducible and stops a shell from re-interpreting its arguments.
 
 ### XIII. Local-First Data and Credentials
 - MUST: The app runs on the user's machine. GitHub tokens and Copilot credentials stay
@@ -311,7 +350,11 @@ run can never cost the user uncommitted work.
   a classic token allows for the product.
 - MUST: git clone, fetch and push use the machine's existing git credentials (e.g. `gh` as
   credential helper), and Copilot CLI uses its own sign-in. The app never passes a token to
-  either CLI.
+  either CLI. The environment of every child process (git, Copilot CLI, any command) is scrubbed
+  of the GitHub token variables (`GITHUB_TOKEN`, `GH_TOKEN`, `GITHUB_ENTERPRISE_TOKEN`) and of
+  Copilot's own credential variables (`COPILOT_GITHUB_TOKEN` and the custom-provider variables
+  such as `COPILOT_PROVIDER_API_KEY` and `COPILOT_PROVIDER_BEARER_TOKEN`), because Copilot prefers
+  them over its own sign-in and a child would otherwise run on the app's token.
 - MUST: Personal rules and app state are stored in
   a local PostgreSQL database run from a `compose.yaml` with Podman (`podman compose`), accessed
   through Drizzle ORM, with a
@@ -323,7 +366,7 @@ run can never cost the user uncommitted work.
 **Rationale**: Credentials and personal review data have no reason to leave the machine, and a
 fixed, documented scope list keeps the blast radius of a leaked token as small as a classic token
 allows. Reusing the machine's own git and Copilot sign-ins means the app holds one secret, not
-three. Versioned
+three; a child process that inherited the app's token would break that rule. Versioned
 migrations make the local schema reproducible across machines and reviewable in PRs.
 
 ### XIV. GitHub Integration Contracts
@@ -348,10 +391,13 @@ against the diff prevents rejected or misplaced comments, and fixtures keep test
   (this restates and strengthens Principle XIV).
 - MUST: Agents (Claude Code, Copilot) never use the user's token to read real inbox, pull request
   or repository data for testing, debugging, probing or demonstration, and never push, comment,
-  review, reply or resolve anywhere except the draft test repository, and then only on an explicit
-  user action (Principle XI).
-- MUST: This principle binds development, testing and agents. It does not restrict the user's own
-  use of the finished app on their real pull requests, which is normal product use.
+  review, reply or resolve anywhere except the draft test repository when doing so for testing,
+  probing or demonstration, and then only on an explicit user action (Principle XI).
+- MUST: This principle binds testing, probing, demonstration and agents' use of the token. It does
+  not restrict the user's own use of the finished app on their real pull requests, which is normal
+  product use, nor ordinary development work on this project's own repository (branches, commits,
+  pushes and pull requests of the project, merged only by the user), which is allowed when the user
+  asks for it.
 - SHOULD: Fixtures and evidence files contain no real repository names, pull request text or
   account names taken from the user's real data.
 
@@ -388,4 +434,4 @@ TypeScript (strict) · Tailwind CSS v4 · shadcn/ui · npm · Playwright · Ligh
 - `plan.md` and code review MUST verify constitution compliance; any violation MUST be
   justified in the "Complexity Tracking" section of `plan.md`.
 
-**Version**: 1.3.0 | **Ratified**: 2026-12-10 | **Last Amended**: 2026-12-12
+**Version**: 1.4.0 | **Ratified**: 2026-12-10 | **Last Amended**: 2026-12-13
