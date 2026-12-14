@@ -1,4 +1,4 @@
-import { SETUP_PAGES } from "../../scripts/setup-pages.mjs";
+import { SETUP_EXTRA_PAGES, SETUP_PAGES } from "../../scripts/setup-pages.mjs";
 import { expect, test } from "./helpers/hydrated";
 import { openInbox, withNewActivity, openF1 } from "./helpers/new-activity";
 import { fixtureAction, resetStack } from "./helpers/stack";
@@ -17,9 +17,9 @@ const SHOTS = [
   { view: VIEWS[0], scheme: "dark" as const },
 ];
 
-const SETUP_SHOTS = SETUP_PAGES.flatMap((path) =>
+const SETUP_SHOTS = [...SETUP_PAGES, ...SETUP_EXTRA_PAGES].flatMap((path) =>
   (["light", "dark"] as const).map((scheme) => ({
-    name: path.replace("/setup/", "setup-"),
+    name: path.replace("/setup/", "setup-").replaceAll("/", "-"),
     path,
     scheme,
   })),

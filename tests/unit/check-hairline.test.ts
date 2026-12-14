@@ -8,6 +8,7 @@ const read = (name: string) => readFileSync(join(dir, name), "utf8");
 
 const WRAPPER = "src/components/illustrations/HairlineFigure.tsx";
 const INBOX_STATE = "src/components/sections/inbox/InboxState.tsx";
+const RULE_SETS_LIST = "src/components/sections/setup/rules/RuleSetList.tsx";
 const OTHER = "src/components/sections/inbox/PrRow.tsx";
 
 describe("check-hairline scanner", () => {
@@ -18,7 +19,7 @@ describe("check-hairline scanner", () => {
     expect(failures[1]).toMatchObject({ file: OTHER, line: 2 });
   });
 
-  it("fails when the wrapper is used outside InboxState.tsx", () => {
+  it("fails when the wrapper is used outside the empty-state components", () => {
     const failures = scanSource(read("uses-wrapper.tsx.fixture"), OTHER);
     expect(failures).toHaveLength(1);
     expect(failures[0]).toMatchObject({ file: OTHER, line: 1 });
@@ -29,6 +30,9 @@ describe("check-hairline scanner", () => {
     expect(scanSource(read("uses-wrapper.tsx.fixture"), INBOX_STATE)).toEqual(
       [],
     );
+    expect(
+      scanSource(read("uses-wrapper.tsx.fixture"), RULE_SETS_LIST),
+    ).toEqual([]);
     expect(
       scanSource(`import { Badge } from "@/components/ui/badge";`, OTHER),
     ).toEqual([]);

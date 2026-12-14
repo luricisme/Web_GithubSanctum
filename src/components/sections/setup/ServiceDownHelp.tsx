@@ -1,7 +1,13 @@
 // Shown on the Schedule section when the database cannot be read, which is also where the inbox's
 // "service not running" state sends people. It names what is missing and how to start it, and never
 // shows a connection string or an error text.
-export function ServiceDownHelp() {
+export function ServiceDownHelp({
+  title = "Schedule",
+  subject = "the schedule",
+}: {
+  title?: string;
+  subject?: string;
+}) {
   return (
     <section
       aria-labelledby="service-down-title"
@@ -9,10 +15,10 @@ export function ServiceDownHelp() {
     >
       <header className="flex flex-col gap-1">
         <h1 id="service-down-title" className="m-0 text-2xl font-bold">
-          Schedule
+          {title}
         </h1>
         <p className="m-0 text-sm text-ink">
-          The local database is not running, so the schedule cannot be read.
+          The local database is not running, so {subject} cannot be read.
         </p>
       </header>
       <ol className="m-0 flex list-decimal flex-col gap-2 pl-5 text-sm text-ink-2">
