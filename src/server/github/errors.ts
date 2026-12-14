@@ -12,6 +12,9 @@ export type GithubErrorCode = Extract<
   | "github_unavailable"
   | "network"
   | "pr_not_found"
+  | "review_rejected"
+  | "access_denied"
+  | "outcome_unknown"
   | "unknown"
 >;
 
@@ -39,6 +42,9 @@ export function isGithubErrorCode(value: unknown): value is GithubErrorCode {
       "github_unavailable",
       "network",
       "pr_not_found",
+      "review_rejected",
+      "access_denied",
+      "outcome_unknown",
       "unknown",
     ].includes(value as string)
   );
@@ -125,4 +131,39 @@ export function toGithubError(error: unknown, now: Date): GithubError {
   if (failure.errors?.length) return new GithubError("unknown");
   // No status and no GraphQL errors: the request did not complete (DNS, refused, timeout, TLS).
   return new GithubError("network");
+}
+
+/**
+ * Maps anything thrown by a request that WRITES to GitHub (feature 007, contracts/github-review-
+ * operations.md). It differs from `toGithubError` in one way that matters: a write that never got an
+ * answer (timeout, reset, DNS, TLS after the request started) is `outcome_unknown`, because GitHub may
+ * have taken it, while a read that did not complete is only `network`.
+ */
+export function toWriteError(error: unknown, now: Date): GithubError {
+  if (error instanceof GithubError) return error;
+  const failure = (error ?? {}) as Failure;
+  if (typeof failure.status === "number") {
+    if (failure.response === undefined)
+      return new GithubError("outcome_unknown");
+    const headers = failure.response?.headers ?? failure.headers;
+    switch (failure.status) {
+      case 401:
+        return new GithubError("token_rejected");
+      case 404:
+        return new GithubError("pr_not_found");
+      case 422:
+        return new GithubError("review_rejected");
+      case 403: {
+        const classified = classifyResponse(403, headers, now);
+        return classified.code === "unknown"
+          ? new GithubError("access_denied")
+          : classified;
+      }
+      default:
+        return classifyResponse(failure.status, headers, now);
+    }
+  }
+  if (failure.errors?.some((e) => e.type === "RATE_LIMITED"))
+    return new GithubError("rate_limited", retryTime(failure.headers, now));
+  return new GithubError("outcome_unknown");
 }

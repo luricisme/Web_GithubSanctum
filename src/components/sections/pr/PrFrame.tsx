@@ -22,7 +22,7 @@ export type PrView = {
 /** What the thread panel asks the frame to bring into view. */
 export type JumpTarget = {
   id: string;
-  kind: "thread" | "general";
+  kind: "thread" | "general" | "comment";
   // The id of the element to jump to, and the view that holds it.
   target: string;
   tab: string;
@@ -60,11 +60,13 @@ const isShown = (element: Element) => element.getClientRects().length > 0;
 
 function findTarget(entry: JumpTarget): HTMLElement | null {
   const candidates =
-    entry.kind === "thread"
+    entry.kind === "thread" || entry.kind === "comment"
       ? // A split diff keeps a second, unified copy for narrow screens: take the one on show.
         Array.from(
           document.querySelectorAll<HTMLElement>(
-            `[data-thread-id="${CSS.escape(entry.id)}"]`,
+            entry.kind === "thread"
+              ? `[data-thread-id="${CSS.escape(entry.id)}"]`
+              : `[data-comment-id="${CSS.escape(entry.target)}"]`,
           ),
         )
       : [document.getElementById(entry.target)].filter(

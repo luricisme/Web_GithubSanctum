@@ -7,6 +7,7 @@ import {
   type PanelEntry,
   type PanelFilter,
 } from "@/lib/pr/panel";
+import { FindingsList } from "../review/FindingsList";
 import { useDone } from "./DoneToggle";
 import { NewMarker } from "./NewMarker";
 import { useFrame } from "./PrFrame";
@@ -130,6 +131,7 @@ function PanelBody({
             : "No general comments."}
         </p>
       )}
+      <FindingsList />
     </div>
   );
 }

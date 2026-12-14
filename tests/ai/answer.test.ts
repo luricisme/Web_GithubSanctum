@@ -169,17 +169,22 @@ describe("the real finding against the real diff of pull request #2", () => {
       ],
     });
 
-  it("is refused as not in the diff (the model commented on code the PR did not touch)", async () => {
+  it("drops a finding that is not in the diff and keeps going (the model commented on code the PR did not touch)", async () => {
     const result = await validateAnswer("review", finding(6), {
       worktree: { path: dir },
       anchors,
       filesChanged: [],
     });
-    expect(result.ok).toBe(false);
-    expect(result.ok === false && result.failure.reason).toBe("invalid_output");
-    expect(result.ok === false && result.failure.detail).toMatch(
-      /anchor: findings\.0 \(RIGHT line 6\)/,
-    );
+    expect(result.ok).toBe(true);
+    expect(result.ok && result.value.findings).toEqual([]);
+    expect(result.ok && result.value.dropped).toEqual([
+      {
+        path: "src/cart.js",
+        line: 6,
+        side: "RIGHT",
+        reason: "line_not_in_diff",
+      },
+    ]);
   });
 
   it("is accepted on a line the PR changed, with the Windows separator normalised", async () => {

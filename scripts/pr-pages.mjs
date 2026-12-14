@@ -13,4 +13,6 @@ export const PR_PAGES = [
   "/pr/lumen-works/billing-api/482?tab=files",
   "/pr/lumen-works/web-app/1207?tab=files",
   "/pr/lumen-works/web-app/1207?tab=files&layout=split",
+  // Feature 007: the drafts kept read-only after their pull request closed (empty on the seeded stack).
+  "/drafts",
 ];

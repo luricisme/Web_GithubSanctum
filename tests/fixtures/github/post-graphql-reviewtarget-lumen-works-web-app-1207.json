@@ -1,0 +1,51 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/graphql",
+    "operation": "ReviewTarget",
+    "variables": {
+      "owner": "lumen-works",
+      "name": "web-app",
+      "number": 1207
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "data": {
+        "repository": {
+          "pullRequest": {
+            "id": "PR_review-01",
+            "state": "OPEN",
+            "isDraft": false,
+            "title": "Migrate the checkout form to the new validation library",
+            "body": "Moves checkout validation to `validation-lib`.\n\nSee the [RFC](https://github.com/lumen-works/rfcs/pull/12).",
+            "headRefName": "feature/review-01",
+            "headRefOid": "c0000000000000000000000000000000000004b7",
+            "baseRefName": "main",
+            "baseRefOid": "c000000000000000000000000000000000018b57",
+            "isCrossRepository": true,
+            "headRepository": {
+              "nameWithOwner": "forked-dev/web-app"
+            },
+            "baseRepository": {
+              "nameWithOwner": "lumen-works/web-app",
+              "url": "https://github.com/lumen-works/web-app"
+            },
+            "author": {
+              "login": "priya-nair"
+            }
+          }
+        },
+        "viewer": {
+          "login": "alex-rivera"
+        }
+      }
+    }
+  },
+  "recordedAt": "2026-12-11",
+  "note": "ReviewTarget for lumen-works/web-app#1207 (fictional)."
+}

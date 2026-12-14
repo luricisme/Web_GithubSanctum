@@ -1,8 +1,7 @@
 import { parsePrAddress, type PrRef } from "@/lib/pr/address";
 import type { ErrorCode } from "@/lib/inbox/messages";
 import type { GithubClient } from "../client";
-import { GithubError, toGithubError } from "../errors";
-import { now } from "@/server/clock";
+import { GithubError } from "../errors";
 import {
   mapDetailState,
   mapPrDetail,
@@ -15,9 +14,8 @@ import {
   prReviewThreadsPageSchema,
   prStateSchema,
   prTimelinePageSchema,
-  restFilesPageSchema,
-  type RestFileItem,
 } from "../schemas";
+import { fetchPrFiles } from "./files";
 import { runQuery, type Collected } from "./pull-requests";
 
 // The PR detail (feature 004, contracts/github-operations.md): one GraphQL document for the header,
@@ -76,7 +74,7 @@ const TIMELINE_FIELDS = /* GraphQL */ `
   }
 `;
 
-const THREAD_FIELDS = /* GraphQL */ `
+export const THREAD_FIELDS = /* GraphQL */ `
   pageInfo {
     hasNextPage
     endCursor
@@ -191,8 +189,6 @@ const PR_REVIEW_THREADS = /* GraphQL */ `
 // 1,000 timeline items, 500 threads and GitHub's own 3,000 files (30 pages of 100).
 const MAX_TIMELINE_PAGES = 10;
 const MAX_THREAD_PAGES = 5;
-const MAX_FILE_PAGES = 30;
-const FILES_PER_PAGE = 100;
 
 export type PrDetailResult =
   | { kind: "open"; detail: RawPrDetail; partial: ErrorCode[] }
@@ -216,36 +212,6 @@ async function readPages(options: {
     pages += 1;
   }
   return { nodes, truncated: info.hasNextPage };
-}
-
-async function readFiles(
-  client: GithubClient,
-  ref: PrRef,
-): Promise<{ files: RestFileItem[]; truncated: boolean }> {
-  const files: RestFileItem[] = [];
-  for (let page = 1; page <= MAX_FILE_PAGES; page += 1) {
-    let data: unknown;
-    try {
-      ({ data } = await client.request(
-        "GET /repos/{owner}/{repo}/pulls/{pull_number}/files",
-        {
-          owner: ref.owner,
-          repo: ref.repo,
-          pull_number: ref.number,
-          per_page: FILES_PER_PAGE,
-          page,
-        },
-      ));
-    } catch (error) {
-      throw toGithubError(error, now());
-    }
-    const parsed = restFilesPageSchema.safeParse(data);
-    if (!parsed.success) throw new GithubError("unknown");
-    files.push(...parsed.data);
-    if (parsed.data.length < FILES_PER_PAGE) return { files, truncated: false };
-  }
-  // 30 full pages: GitHub stops listing here, so the list may be partial.
-  return { files, truncated: true };
 }
 
 /**
@@ -324,7 +290,7 @@ export async function fetchPrDetail(
         return page.data.node.reviewThreads;
       },
     }),
-    readFiles(client, checked),
+    fetchPrFiles(client, checked),
   ]);
 
   const detail = mapPrDetail({

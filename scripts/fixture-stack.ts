@@ -14,7 +14,8 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
 import { SAMPLE_NOW } from "../src/lib/inbox/sample-data";
-import { buildPrFixtures } from "../tests/support/build-pr-fixtures";
+import { buildPrFixtures, f2Files } from "../tests/support/build-pr-fixtures";
+import { parsePatch } from "../src/lib/pr/patch";
 import { buildSampleFixtures } from "../tests/support/seed-from-sample";
 import { startFixtureServer } from "../tests/support/github-fixture-server";
 import { ensureDatabase } from "../tests/support/test-database";
@@ -49,7 +50,7 @@ async function main() {
 
   async function seed({ empty = false }: { empty?: boolean } = {}) {
     await drizzle(client).execute(
-      sql`truncate fetch_runs, pull_requests, known_repositories, scope_rules, settings, pr_detail_cache, pr_open_state, pr_viewed_files, pr_done_items, rule_sets, rule_set_repos, rules, model_settings restart identity cascade`,
+      sql`truncate fetch_runs, pull_requests, known_repositories, scope_rules, settings, pr_detail_cache, pr_open_state, pr_viewed_files, pr_done_items, rule_sets, rule_set_repos, rules, model_settings, review_drafts, review_runs, finding_outcomes, activity_entries restart identity cascade`,
     );
     if (empty) return;
     const deps = defaultDeps();
@@ -99,6 +100,183 @@ async function main() {
           sql`insert into pr_open_state (node_id, opened_at)
               select node_id, ${new Date(Date.parse(SAMPLE_NOW) - 24 * 60 * 60 * 1000).toISOString()}::timestamptz
               from pull_requests on conflict do nothing`,
+        );
+      } else if (action.name === "seedReviewSetup") {
+        // Two models ticked, one chosen as the Review default, so the run panel is usable (feature 007).
+        // The model list is the last good read, as Setup, Models stores it.
+        const models = [
+          {
+            id: "claude-sonnet-5.5",
+            name: "Claude Sonnet 5.5",
+            description: "Balanced",
+            usage: "1x",
+            enabled: true,
+            isDefault: true,
+          },
+          {
+            id: "claude-haiku-4.5",
+            name: "Claude Haiku 4.5",
+            description: "Fast and light",
+            usage: "0.33x",
+            enabled: true,
+            isDefault: false,
+          },
+        ];
+        await db.execute(sql`delete from model_settings`);
+        await db.execute(
+          sql`insert into model_settings (id, ticked, review_default, resolve_default, last_list, listed_at)
+              values (1, ${JSON.stringify(models.map((m) => m.id))}::jsonb, 'claude-sonnet-5.5', 'claude-sonnet-5.5',
+                      ${JSON.stringify({ models, currentModelId: "claude-sonnet-5.5", skipped: 0 })}::jsonb, now())`,
+        );
+      } else if (action.name === "seedReviewDraft") {
+        // `stale`: the comments were made against an earlier head (feature 007, US5).
+        const anchoredAt = action.stale === true ? "0".repeat(40) : null;
+        // A draft on F2 (a PR awaiting my review) with one comment of each source, on lines the diff
+        // really has, so the review states can be looked at without running a review (feature 007).
+        const f2 = buildPrFixtures().find(
+          (f) =>
+            f.request.operation === "ReviewTarget" &&
+            (f.request.variables as { number?: number } | undefined)?.number ===
+              1207,
+        );
+        const node = (
+          f2?.response.body as {
+            data: {
+              repository: { pullRequest: { id: string; headRefOid: string } };
+            };
+          }
+        ).data.repository.pullRequest;
+        const file = f2Files().find(
+          (x) => x.filename === "src/checkout/schema.ts",
+        );
+        const line = file?.patch
+          ? parsePatch(file.patch)[0].lines.find((l) => l.kind === "add")
+              ?.newLine
+          : null;
+        if (!line) throw new Error("F2 has no added line to comment on");
+        await db.execute(
+          sql`delete from review_drafts where node_id = ${node.id}`,
+        );
+        await db.execute(
+          sql`insert into review_drafts (node_id, owner, repo, number, mode) values (${node.id}, 'lumen-works', 'web-app', 1207, 'review')`,
+        );
+        const rows: [
+          string,
+          string,
+          string | null,
+          string | null,
+          string | null,
+        ][] = [
+          [
+            "ai",
+            "major",
+            "Name things for what they hold",
+            "Review conventions",
+            "This name says nothing about what it holds.",
+          ],
+          ["mine", "", null, null, "I would split this into two functions."],
+          [
+            "github_pending",
+            "",
+            null,
+            null,
+            "Started on github.com: is this exported on purpose?",
+          ],
+        ];
+        for (const [i, [source, severity, rule, set, body]] of rows.entries()) {
+          await db.execute(
+            sql`insert into draft_comments (node_id, source, path, side, line, anchored_oid, severity, rule_title, rule_set_name, explanation, body)
+                values (${node.id}, ${source}, 'src/checkout/schema.ts', 'RIGHT', ${line + i}, ${anchoredAt ?? node.headRefOid}, ${severity || null}, ${rule}, ${set},
+                        ${source === "ai" ? "A canned explanation for the screenshots." : ""}, ${body})`,
+          );
+        }
+      } else if (action.name === "seedLargeDraft") {
+        // 50 comments on the first line of a 460-line file of F6 (harbor-co/atlas#5000, 300 files, not in
+        // my inbox), to measure the Files changed view with a real draft (feature 007, INP).
+        await db.execute(
+          sql`delete from review_drafts where node_id = 'PR_big-5000'`,
+        );
+        await db.execute(
+          sql`insert into review_drafts (node_id, owner, repo, number, mode) values ('PR_big-5000', 'harbor-co', 'atlas', 5000, 'review')`,
+        );
+        for (let line = 1; line <= 50; line += 1) {
+          await db.execute(
+            sql`insert into draft_comments (node_id, source, path, side, line, anchored_oid, severity, rule_title, rule_set_name, explanation, body)
+                values ('PR_big-5000', ${line % 3 === 0 ? "mine" : "ai"}, 'src/modules/m007/file7.ts', 'RIGHT', ${line}, ${"5".repeat(40)},
+                        ${line % 3 === 0 ? null : "minor"}, ${line % 3 === 0 ? null : "Keep functions short"}, ${line % 3 === 0 ? null : "Review conventions"},
+                        ${line % 3 === 0 ? "" : "A canned explanation."}, ${`Comment number ${line} on this line.`})`,
+          );
+        }
+      } else if (action.name === "seedBlockedComment") {
+        // A comment of mine on a line that is not in F2's diff: Submit must refuse it until it is dropped.
+        const f2 = buildPrFixtures().find(
+          (f) =>
+            f.request.operation === "ReviewTarget" &&
+            !f.variant &&
+            (f.request.variables as { number?: number } | undefined)?.number ===
+              1207,
+        );
+        const node = (
+          f2?.response.body as {
+            data: {
+              repository: { pullRequest: { id: string; headRefOid: string } };
+            };
+          }
+        ).data.repository.pullRequest;
+        await db.execute(
+          sql`insert into draft_comments (node_id, source, path, side, line, anchored_oid, body)
+              values (${node.id}, 'mine', 'src/checkout/schema.ts', 'RIGHT', 999, ${node.headRefOid}, 'A comment on a line that is gone.')`,
+        );
+      } else if (action.name === "seedClosedDraft") {
+        // A draft kept read-only after its PR closed, closed ten days before the fixed clock (feature 007).
+        const closed = new Date(
+          Date.parse(SAMPLE_NOW) - 10 * 24 * 60 * 60 * 1000,
+        ).toISOString();
+        await db.execute(
+          sql`delete from review_drafts where node_id = 'PR_closed-draft'`,
+        );
+        await db.execute(
+          sql`insert into review_drafts (node_id, owner, repo, number, mode, state, closed_at)
+              values ('PR_closed-draft', 'lumen-works', 'billing-api', 4040, 'review', 'closed_readonly', ${closed}::timestamptz)`,
+        );
+        for (const [i, body] of [
+          "Rename this before it ships.",
+          "Is this call needed on every request?",
+        ].entries()) {
+          await db.execute(
+            sql`insert into draft_comments (node_id, source, path, side, line, anchored_oid, body)
+                values ('PR_closed-draft', ${i === 0 ? "ai" : "mine"}, 'src/billing/invoice.ts', 'RIGHT', ${10 + i}, ${"1".repeat(40)}, ${body})`,
+          );
+        }
+      } else if (action.name === "seedEndedPrDraft") {
+        // An OPEN draft with one unsent comment on F4 (harbor-co/atlas#475), which is merged in the fixture:
+        // opening that PR finds it ended and must keep the draft read-only (feature 007, research R11).
+        await db.execute(
+          sql`delete from review_drafts where node_id = 'PR_mine-03'`,
+        );
+        await db.execute(
+          sql`insert into review_drafts (node_id, owner, repo, number, mode) values ('PR_mine-03', 'harbor-co', 'atlas', 475, 'review')`,
+        );
+        await db.execute(
+          sql`insert into draft_comments (node_id, source, path, side, line, anchored_oid, body)
+              values ('PR_mine-03', 'mine', 'src/tiles/cache.ts', 'RIGHT', 7, ${"2".repeat(40)}, 'Remember to invalidate on zoom.')`,
+        );
+      } else if (action.name === "seedHostileDraft") {
+        // A self-review draft on F3 (my PR with hostile text) whose comments hold markup, links and
+        // control characters, to prove the page shows them as plain text (spec FR-040, SC-009).
+        const path = `src/${"a-very-long-directory-name/".repeat(8)}dialog.tsx`;
+        await db.execute(
+          sql`delete from review_drafts where node_id = 'PR_mine-02'`,
+        );
+        await db.execute(
+          sql`insert into review_drafts (node_id, owner, repo, number, mode) values ('PR_mine-02', 'lumen-works', 'web-app', 479, 'self')`,
+        );
+        const hostile =
+          '<img src=x onerror="window.__pwned=1"> <script>window.__pwned=1</script> [click](javascript:alert(1)) ![x](https://evil.test/p.png) <a href="javascript:alert(1)">link</a>';
+        await db.execute(
+          sql`insert into draft_comments (node_id, source, path, side, line, anchored_oid, severity, rule_title, rule_set_name, explanation, body, suggestion)
+              values ('PR_mine-02', 'ai', ${path}, 'RIGHT', 1, ${"0".repeat(40)}, 'major', '<b>rule</b> <script>1</script>', '<i>set</i>',
+                      ${"<style>*{display:none}</style> because " + hostile}, ${hostile}, '<script>window.__pwned=1</script>')`,
         );
       } else {
         throw new Error(`unknown action ${action.name}`);

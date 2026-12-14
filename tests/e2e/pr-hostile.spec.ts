@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { fixtureAction, resetStack } from "./helpers/stack";
 
 // F3 (lumen-works/web-app#479): hostile text must show as text or safe formatting, never run.
 
@@ -93,4 +94,60 @@ test("a very long description cuts with a note and the page does not scroll side
       document.documentElement.clientWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+// Feature 007 (spec FR-040, SC-009): the text of a draft comment, its explanation, its rule title and its
+// suggestion come from an AI or a person and are shown as plain text, never as markup.
+test.describe("@stateful hostile draft comments", () => {
+  test.beforeEach(async () => {
+    await resetStack();
+  });
+  test.afterEach(async () => {
+    await resetStack();
+  });
+
+  test("markup, links and images in a draft comment are text, and nothing runs", async ({
+    page,
+  }) => {
+    const dialogs: string[] = [];
+    page.on("dialog", (dialog) => {
+      dialogs.push(dialog.message());
+      void dialog.dismiss();
+    });
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "__pwned", {
+        configurable: true,
+        get: () => undefined,
+        set: () => {
+          (window as unknown as { __tripped: boolean }).__tripped = true;
+        },
+      });
+    });
+    await fixtureAction({ name: "seedHostileDraft" });
+    await page.goto(`${F3}?tab=files`);
+    const box = page.locator('main article[data-source="ai"]').first();
+    await expect(box).toBeVisible();
+    // the hostile sentences are there as text
+    await expect(box).toContainText("<img src=x onerror");
+    await expect(box).toContainText("<script>window.__pwned=1</script>");
+    await expect(box).toContainText("[click](javascript:alert(1))");
+    await expect(box).toContainText("<b>rule</b>");
+    // and made no element, link, image or handler
+    await expect(
+      box.locator("img, script, style, iframe, a, b, i"),
+    ).toHaveCount(0);
+    const main = page.locator("main");
+    await expect(main.locator("script, iframe, object, embed")).toHaveCount(0);
+    await expect(main.locator("img")).toHaveCount(0);
+    await expect(main.locator("[onerror], [onclick], [onload]")).toHaveCount(0);
+    await expect(
+      main.locator('a[href^="javascript:" i], a[href^="data:" i]'),
+    ).toHaveCount(0);
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { __tripped?: boolean }).__tripped,
+      ),
+    ).toBeUndefined();
+    expect(dialogs).toEqual([]);
+  });
 });

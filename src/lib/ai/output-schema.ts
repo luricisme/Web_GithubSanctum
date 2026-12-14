@@ -83,6 +83,16 @@ export type ReviewOutput = z.infer<typeof reviewOutputSchema>;
 export type FixOutput = z.infer<typeof fixOutputSchema>;
 export type Finding = ReviewOutput["findings"][number];
 
+/**
+ * What a validated review answer is (feature 007, research R4): the findings that can be placed on the
+ * PR's diff, and the ones that were dropped one by one. A structurally bad answer never gets here.
+ */
+export type ReviewAnswer = {
+  findings: Finding[];
+  summary?: string;
+  dropped: import("@/lib/ai/anchor").DroppedFinding[];
+};
+
 const invalid = (detail: string) => err(fail("invalid_output", detail));
 
 /** The JSON inside one optional Markdown code fence; text with anything else around it is left as it is. */

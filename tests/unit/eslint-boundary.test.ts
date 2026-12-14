@@ -41,6 +41,7 @@ it("blocks other files under src/app from importing server code", async () => {
 it("allows the PR page and its server actions to import server code", async () => {
   for (const file of [
     "src/app/pr/actions.ts",
+    "src/app/pr/review-actions.ts",
     "src/app/pr/[owner]/[repo]/[number]/page.tsx",
   ]) {
     expect(await lint(file, importDb)).toHaveLength(0);

@@ -16,7 +16,8 @@ import {
 
 // The documented schema is specs/003-github-connection-inbox/data-model.md and, for the PR detail
 // tables and columns, specs/004-pr-detail-readonly/data-model.md, and for the rule set and model
-// tables, specs/006-setup-rules-models/data-model.md (constitution XIII).
+// tables, specs/006-setup-rules-models/data-model.md, and for the review draft tables,
+// specs/007-ai-review-line-comments/data-model.md (constitution XIII).
 // The GitHub token is never stored here.
 
 /** Baseline table: proves setup and repeatable migrations (data-model.md). */
@@ -343,5 +344,253 @@ export const modelSettings = pgTable(
       "model_settings_resolve_ticked",
       sql`${t.resolveDefault} is null or jsonb_exists(${t.ticked}, ${t.resolveDefault})`,
     ),
+  ],
+);
+
+// Feature 007 (specs/007-ai-review-line-comments/data-model.md). The local draft review, the runs that
+// produced its findings, what became of each finding, and the log of writes. Keyed by the PR's node id
+// with no foreign key to pull_requests (each fetch replaces that table as a whole). Nothing here is sent
+// to GitHub except what the user submits.
+
+/** One row per press of Review with AI or Self-review (the audit fields of the 005 decision record). */
+export const reviewRuns = pgTable(
+  "review_runs",
+  {
+    id: serial("id").primaryKey(),
+    nodeId: text("node_id").notNull(),
+    owner: text("owner").notNull(),
+    repo: text("repo").notNull(),
+    number: integer("number").notNull(),
+    mode: text("mode").notNull(),
+    status: text("status").notNull().default("running"),
+    failureReason: text("failure_reason"),
+    stage: text("stage").notNull().default("worktree"),
+    batch: integer("batch").notNull().default(0),
+    batches: integer("batches").notNull().default(0),
+    model: text("model").notNull(),
+    ruleSetIds: jsonb("rule_set_ids").$type<number[]>().notNull().default([]),
+    noRules: boolean("no_rules").notNull().default(false),
+    instruction: text("instruction"),
+    range: text("range").notNull().default("whole"),
+    sinceOid: text("since_oid"),
+    fileScope: jsonb("file_scope").$type<string[] | null>(),
+    headOid: text("head_oid").notNull(),
+    baseOid: text("base_oid").notNull(),
+    findingsKept: integer("findings_kept").notNull().default(0),
+    findingsDropped: integer("findings_dropped").notNull().default(0),
+    dropped: jsonb("dropped")
+      .$type<{ path: string; line: number; side: string; reason: string }[]>()
+      .notNull()
+      .default([]),
+    partialFiles: integer("partial_files").notNull().default(0),
+    failedBatches: jsonb("failed_batches")
+      .$type<{ batch: number; files: string[]; reason: string }[]>()
+      .notNull()
+      .default([]),
+    retryOf: integer("retry_of"),
+    cliVersion: text("cli_version"),
+    cliPath: text("cli_path"),
+    startedAt: timestamp("started_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    durationMs: integer("duration_ms"),
+  },
+  (t) => [
+    check("review_runs_mode", sql`${t.mode} in ('review', 'self')`),
+    check(
+      "review_runs_status",
+      sql`${t.status} in ('running', 'done', 'failed', 'cancelled')`,
+    ),
+    check("review_runs_range", sql`${t.range} in ('whole', 'since_last')`),
+    index("review_runs_node").on(t.nodeId, t.id.desc()),
+  ],
+);
+
+/** One local draft review per PR; a `self` draft is never submittable. */
+export const reviewDrafts = pgTable(
+  "review_drafts",
+  {
+    nodeId: text("node_id").primaryKey(),
+    owner: text("owner").notNull(),
+    repo: text("repo").notNull(),
+    number: integer("number").notNull(),
+    mode: text("mode").notNull(),
+    state: text("state").notNull().default("open"),
+    verdict: text("verdict"),
+    summary: text("summary").notNull().default(""),
+    submitState: text("submit_state").notNull().default("idle"),
+    submitStartedAt: timestamp("submit_started_at", { withTimezone: true }),
+    submitHeadOid: text("submit_head_oid"),
+    submitCommentCount: integer("submit_comment_count"),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }),
+    submittedUrl: text("submitted_url"),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    version: integer("version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    check("review_drafts_mode", sql`${t.mode} in ('review', 'self')`),
+    check(
+      "review_drafts_state",
+      sql`${t.state} in ('open', 'submitted', 'closed_readonly')`,
+    ),
+    check(
+      "review_drafts_verdict",
+      sql`${t.verdict} is null or ${t.verdict} in ('COMMENT', 'APPROVE', 'REQUEST_CHANGES')`,
+    ),
+    check(
+      "review_drafts_submit_state",
+      sql`${t.submitState} in ('idle', 'sending', 'unknown')`,
+    ),
+    check(
+      "review_drafts_self_no_verdict",
+      sql`${t.mode} <> 'self' or ${t.verdict} is null`,
+    ),
+    check(
+      "review_drafts_closed_at",
+      sql`${t.state} <> 'closed_readonly' or ${t.closedAt} is not null`,
+    ),
+    check(
+      "review_drafts_submitted_at",
+      sql`${t.state} <> 'submitted' or ${t.submittedAt} is not null`,
+    ),
+  ],
+);
+
+/** One comment of a draft: an AI finding, one I wrote, or one imported from a GitHub pending review. */
+export const draftComments = pgTable(
+  "draft_comments",
+  {
+    id: serial("id").primaryKey(),
+    nodeId: text("node_id")
+      .notNull()
+      .references(() => reviewDrafts.nodeId, { onDelete: "cascade" }),
+    source: text("source").notNull(),
+    runId: integer("run_id").references(() => reviewRuns.id, {
+      onDelete: "set null",
+    }),
+    path: text("path").notNull(),
+    side: text("side").notNull(),
+    line: integer("line").notNull(),
+    startLine: integer("start_line"),
+    anchoredOid: text("anchored_oid").notNull(),
+    severity: text("severity"),
+    ruleTitle: text("rule_title"),
+    ruleSetName: text("rule_set_name"),
+    explanation: text("explanation").notNull().default(""),
+    body: text("body").notNull(),
+    suggestion: text("suggestion"),
+    originalBody: text("original_body"),
+    originalSuggestion: text("original_suggestion"),
+    edited: boolean("edited").notNull().default(false),
+    state: text("state").notNull().default("active"),
+    deleteReason: text("delete_reason"),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    githubCommentId: text("github_comment_id"),
+    githubFlag: text("github_flag"),
+    similarThreadId: text("similar_thread_id"),
+    version: integer("version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    check(
+      "draft_comments_source",
+      sql`${t.source} in ('ai', 'mine', 'github_pending')`,
+    ),
+    check("draft_comments_side", sql`${t.side} in ('LEFT', 'RIGHT')`),
+    check("draft_comments_line", sql`${t.line} >= 1`),
+    check(
+      "draft_comments_range",
+      sql`${t.startLine} is null or (${t.startLine} >= 1 and ${t.startLine} <= ${t.line})`,
+    ),
+    check(
+      "draft_comments_severity",
+      sql`${t.severity} is null or ${t.severity} in ('blocker', 'major', 'minor', 'nit')`,
+    ),
+    check("draft_comments_state", sql`${t.state} in ('active', 'deleted')`),
+    check(
+      "draft_comments_reason",
+      sql`${t.deleteReason} is null or (${t.state} = 'deleted' and ${t.deleteReason} in ('wrong', 'not_relevant', 'duplicate', 'too_minor'))`,
+    ),
+    check(
+      "draft_comments_suggestion_right",
+      sql`${t.suggestion} is null or ${t.side} = 'RIGHT'`,
+    ),
+    check(
+      "draft_comments_flag",
+      sql`${t.githubFlag} is null or ${t.githubFlag} in ('changed_on_github', 'missing_on_github')`,
+    ),
+    check("draft_comments_body", sql`length(${t.body}) between 1 and 60000`),
+    index("draft_comments_node").on(t.nodeId, t.id),
+    uniqueIndex("draft_comments_github_unique")
+      .on(t.nodeId, t.githubCommentId)
+      .where(sql`${t.githubCommentId} is not null`),
+  ],
+);
+
+/** What became of each AI finding; append-only, holds no comment text, outlives the draft. */
+export const findingOutcomes = pgTable(
+  "finding_outcomes",
+  {
+    id: serial("id").primaryKey(),
+    runId: integer("run_id"),
+    // The comment these rows belong to, so a restore can remove its `deleted` row; null after the draft is gone.
+    commentId: integer("comment_id"),
+    owner: text("owner").notNull(),
+    repo: text("repo").notNull(),
+    number: integer("number").notNull(),
+    ruleTitle: text("rule_title"),
+    ruleSetName: text("rule_set_name"),
+    severity: text("severity"),
+    outcome: text("outcome").notNull(),
+    reason: text("reason"),
+    edited: boolean("edited").notNull().default(false),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check(
+      "finding_outcomes_outcome",
+      sql`${t.outcome} in ('posted', 'deleted', 'dismissed', 'replaced', 'left_unposted')`,
+    ),
+    index("finding_outcomes_comment").on(t.commentId),
+  ],
+);
+
+/** The local record of every write (constitution XI); feature 009 adds the page that reads it. */
+export const activityEntries = pgTable(
+  "activity_entries",
+  {
+    id: serial("id").primaryKey(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+    kind: text("kind").notNull(),
+    owner: text("owner").notNull(),
+    repo: text("repo").notNull(),
+    number: integer("number"),
+    what: text("what").notNull(),
+    whereText: text("where_text").notNull(),
+    source: text("source").notNull(),
+    detail: jsonb("detail")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default({}),
+    result: text("result").notNull().default("ok"),
+  },
+  (t) => [
+    check(
+      "activity_entries_kind",
+      sql`${t.kind} in ('review_submitted', 'pending_review_deleted', 'worktree_prepared', 'clone')`,
+    ),
+    index("activity_entries_at").on(t.at.desc()),
   ],
 );

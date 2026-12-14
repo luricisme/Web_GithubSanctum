@@ -4,6 +4,10 @@ import { PrBodySkeleton } from "@/components/sections/pr/PrBodySkeleton";
 import { PrFrame } from "@/components/sections/pr/PrFrame";
 import { ConversationView } from "@/components/sections/pr/ConversationView";
 import { DoneProvider } from "@/components/sections/pr/DoneToggle";
+import { AiRunPanel } from "@/components/sections/review/AiRunPanel";
+import { DraftProvider } from "@/components/sections/review/DraftProvider";
+import { ShortcutHelp } from "@/components/sections/review/ShortcutHelp";
+import { SubmitDialog } from "@/components/sections/review/SubmitDialog";
 import { FilesView } from "@/components/sections/pr/FilesView";
 import { PrHeader, type PrHeaderData } from "@/components/sections/pr/PrHeader";
 import { OpenTracker } from "@/components/sections/pr/OpenTracker";
@@ -24,7 +28,7 @@ import {
   sentenceFor,
 } from "@/lib/inbox/messages";
 import { formatExactDate } from "@/lib/inbox/format";
-import { parsePrAddress } from "@/lib/pr/address";
+import { parsePrAddress, type PrRef } from "@/lib/pr/address";
 import { newItemIds } from "@/lib/pr/new-items";
 import {
   buildPanelEntries,
@@ -36,6 +40,10 @@ import { diffLayoutSchema, type DiffLayout } from "@/lib/settings/schema";
 import { now as clockNow } from "@/server/clock";
 import { logSafe } from "@/server/log";
 import { loadPrPage, readStoredPr, type StoredPr } from "@/server/pr/load";
+import { syncPendingForPage } from "@/server/review/pending-sync";
+import { liveFactsFrom } from "@/lib/review/staleness";
+import { getDraft } from "@/server/review/store";
+import type { DraftView } from "@/lib/review/schema";
 import { getSettings } from "@/server/settings/store";
 
 type Props = PageProps<"/pr/[owner]/[repo]/[number]">;
@@ -176,6 +184,36 @@ async function readLayout(): Promise<DiffLayout> {
   }
 }
 
+// The local draft review of this PR (feature 007); without a database the page still reads, with none.
+async function readDraft(
+  nodeId: string,
+  pending: { ref: PrRef; viewerLogin: string } | null,
+  detail: PrDetail,
+): Promise<DraftView | null> {
+  try {
+    // A pending review of mine on GitHub is brought into the draft first (feature 007, US4).
+    if (pending)
+      await syncPendingForPage(nodeId, pending.ref, pending.viewerLogin);
+    // Which comments were made against an older head, and which have no line in the current diff: both
+    // come from the diff this page just loaded (feature 007, research R5), never from the stored draft.
+    return await getDraft(
+      nodeId,
+      liveFactsFrom(
+        detail.headOid,
+        detail.files.map((file) => ({
+          path: file.path,
+          previousPath: file.previousPath,
+          changeType: file.changeType,
+          patch: file.diff.kind === "text" ? file.diff.patch : null,
+        })),
+      ),
+    );
+  } catch (error) {
+    logSafe("the review draft could not be read", error);
+    return null;
+  }
+}
+
 async function Body({
   result,
   back,
@@ -195,6 +233,23 @@ async function Body({
     case "ready_stored": {
       const now = clockNow();
       const layout = forcedLayout ?? (await readLayout());
+      // Only live data of a PR I did not write: a stored copy cannot ask GitHub, and my own PR has none.
+      const draft = await readDraft(
+        result.detail.nodeId,
+        result.result === "ready" &&
+          result.detail.author.toLowerCase() !==
+            result.detail.viewerLogin.toLowerCase()
+          ? {
+              ref: {
+                owner: result.detail.owner,
+                repo: result.detail.repo,
+                number: result.detail.number,
+              },
+              viewerLogin: result.detail.viewerLogin,
+            }
+          : null,
+        result.detail,
+      );
       // A pull request that is in the inbox can hold marks; one that is not cannot (research R12).
       const tracked = result.result === "ready_stored" || result.tracked;
       // Items that came after my previous visit, from somebody else, carry **New** (FR-019).
@@ -277,16 +332,47 @@ async function Body({
               loadedAt={result.detail.loadedAt}
             />
           ) : null}
-          {tracked ? (
-            <DoneProvider
-              nodeId={result.detail.nodeId}
-              initial={Object.keys(result.marks.done)}
-            >
-              {frame}
-            </DoneProvider>
-          ) : (
-            frame
-          )}
+          <DraftProvider
+            initial={draft}
+            headOid={result.detail.headOid}
+            canAdd={
+              result.detail.author.toLowerCase() !==
+                result.detail.viewerLogin.toLowerCase() &&
+              (draft === null || draft.state === "open")
+            }
+            pr={{
+              nodeId: result.detail.nodeId,
+              owner: result.detail.owner,
+              repo: result.detail.repo,
+              number: result.detail.number,
+            }}
+          >
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <ShortcutHelp />
+              <SubmitDialog />
+            </div>
+            <AiRunPanel
+              owner={result.detail.owner}
+              repo={result.detail.repo}
+              number={result.detail.number}
+              files={result.detail.files.map((file) => file.path)}
+              live={result.result === "ready"}
+              self={
+                result.detail.author.toLowerCase() ===
+                result.detail.viewerLogin.toLowerCase()
+              }
+            />
+            {tracked ? (
+              <DoneProvider
+                nodeId={result.detail.nodeId}
+                initial={Object.keys(result.marks.done)}
+              >
+                {frame}
+              </DoneProvider>
+            ) : (
+              frame
+            )}
+          </DraftProvider>
         </>
       );
     }

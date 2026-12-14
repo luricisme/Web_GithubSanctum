@@ -1357,9 +1357,121 @@ function f6(): NamedFixture[] {
 
 // ---------------------------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------------------------
+// Feature 007: the two small reads of the review flow, derived from each open PR's detail fixture so
+// they can never disagree with it: the target of a run (`ReviewTarget`) and the review threads
+// (`ReviewThreads`). The base commit is a made-up id.
+
+function deriveReviewFixtures(items: NamedFixture[]): NamedFixture[] {
+  const derived: NamedFixture[] = [];
+  for (const { fixture: item } of items) {
+    const request = item.request;
+    if (request.operation !== "PrDetail" || !request.variables || item.variant)
+      continue;
+    const { owner, name, number } = request.variables as {
+      owner: string;
+      name: string;
+      number: number;
+    };
+    const data = (
+      item.response.body as {
+        data: { repository: { pullRequest: Json | null } };
+      }
+    ).data;
+    const pr = data.repository.pullRequest;
+    if (!pr || pr.state !== "OPEN") continue;
+    const fork = pr.isCrossRepository === true;
+    const target: Json = {
+      id: pr.id,
+      state: pr.state,
+      isDraft: pr.isDraft,
+      title: pr.title,
+      body: pr.body,
+      headRefName: pr.headRefName,
+      headRefOid: pr.headRefOid,
+      baseRefName: pr.baseRefName,
+      baseRefOid: oid(number + 100_000),
+      isCrossRepository: fork,
+      headRepository: {
+        nameWithOwner: fork ? `forked-dev/${name}` : `${owner}/${name}`,
+      },
+      baseRepository: {
+        nameWithOwner: `${owner}/${name}`,
+        url: `https://github.com/${owner}/${name}`,
+      },
+      author: pr.author,
+    };
+    const tag = `${slug(owner)}-${slug(name)}-${number}`;
+    // A second round (variant `later`): the head moved, so a submit started before it must be refused.
+    derived.push({
+      file: `post-graphql-reviewtarget-${tag}-later.json`,
+      fixture: fixture(
+        {
+          method: "POST",
+          path: "/graphql",
+          operation: "ReviewTarget",
+          variables: { owner, name, number },
+        },
+        {
+          data: {
+            repository: {
+              pullRequest: { ...target, headRefOid: oid(number + 50_000) },
+            },
+            viewer: { login: ME },
+          },
+        },
+        `ReviewTarget for ${owner}/${name}#${number}, a second round with a new head (fictional).`,
+        { variant: "later" },
+      ),
+    });
+    derived.push({
+      file: `post-graphql-reviewtarget-${tag}.json`,
+      fixture: fixture(
+        {
+          method: "POST",
+          path: "/graphql",
+          operation: "ReviewTarget",
+          variables: { owner, name, number },
+        },
+        {
+          data: { repository: { pullRequest: target }, viewer: { login: ME } },
+        },
+        `ReviewTarget for ${owner}/${name}#${number} (fictional).`,
+      ),
+    });
+    const threads = (pr.reviewThreads as { nodes: unknown[] }).nodes;
+    derived.push({
+      file: `post-graphql-reviewthreads-${tag}.json`,
+      fixture: fixture(
+        {
+          method: "POST",
+          path: "/graphql",
+          operation: "ReviewThreads",
+          variables: { owner, name, number, after: null },
+        },
+        {
+          data: {
+            repository: {
+              pullRequest: {
+                reviewThreads: {
+                  pageInfo: { hasNextPage: false, endCursor: null },
+                  nodes: threads,
+                },
+              },
+            },
+          },
+        },
+        `ReviewThreads for ${owner}/${name}#${number} (fictional).`,
+      ),
+    });
+  }
+  return derived;
+}
+
 /** Every PR detail fixture with the file name its JSON is written under. */
 export function buildNamedPrFixtures(): NamedFixture[] {
-  return [...f1(), ...f2(), ...f3(), ...f4(), ...f5(), ...f6()];
+  const base = [...f1(), ...f2(), ...f3(), ...f4(), ...f5(), ...f6()];
+  return [...base, ...deriveReviewFixtures(base)];
 }
 
 /** The same fixtures for the fixture stack, which serves them from memory. */

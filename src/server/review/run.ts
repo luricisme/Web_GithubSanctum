@@ -1,0 +1,675 @@
+import { and, desc, eq, inArray } from "drizzle-orm";
+import type { PrRef } from "@/lib/pr/address";
+import type { ReviewThread } from "@/lib/pr/schema";
+import { buildReviewPrompt, type PromptRule } from "@/lib/ai/review-prompt";
+import type { DroppedFinding } from "@/lib/ai/anchor";
+import type { PartitionOptions } from "@/lib/ai/anchor";
+import { addedLinesSince } from "@/lib/review/since-range";
+import { git } from "@/server/ai/git";
+import type { AiFailure, AiFailureReason } from "@/lib/ai/failures";
+import type { ReviewAnswer } from "@/lib/ai/output-schema";
+import type { AiRunResult, PrTarget, Worktree } from "@/lib/ai/types";
+import type { RuleSetView } from "@/lib/rules/schema";
+import { splitIntoBatches, type BatchFile } from "@/lib/review/batches";
+import { isDuplicateFinding } from "@/lib/review/dedupe";
+import {
+  BATCH_DIFF_CHARS,
+  MAX_BATCHES,
+  type DraftMode,
+} from "@/lib/review/limits";
+import { mapRule, type AppliedRule } from "@/lib/review/rule-mapping";
+import { findSimilarThread } from "@/lib/review/similar";
+import { now as clockNow } from "@/server/clock";
+import { getDb } from "@/server/db/client";
+import { draftComments, reviewRuns } from "@/server/db/schema";
+import {
+  fetchPrFiles,
+  fetchReviewTarget,
+  fetchReviewContext,
+  fetchReviewThreads,
+  getConfiguredClient,
+  GithubError,
+  type ReviewContext,
+  type ReviewTargetResult,
+} from "@/server/github";
+import { mapRestFile } from "@/server/github/map";
+import type { RestFileItem } from "@/server/github/schemas";
+import { logSafe } from "@/server/log";
+import {
+  startRun,
+  type RunHandle,
+  type StartRunInput,
+} from "@/server/ai/copilot-run";
+import { ensureWorktree } from "@/server/ai/worktree";
+import { listRuleSets } from "@/server/rules/store";
+import { getRuntimeConfig } from "@/lib/env";
+import { recordActivity } from "./activity";
+import { cannedReviewDeps } from "./canned";
+import { registerRun, unregisterRun } from "./active-runs";
+import { removeUneditedAiComments } from "./edit";
+import { ensureDraft, insertComments, type Db } from "./store";
+
+// A review run (specs/007-ai-review-line-comments/contracts/review-run.md, "Orchestration"). It is a
+// background job of this server process: the action writes the `review_runs` row, starts the job and
+// returns; the browser polls the row (research R2). Each batch is one Copilot run in the PR's worktree;
+// what it finds goes into the local draft after the checks, so a cancel or a later failed batch keeps
+// what finished. Nothing here writes to GitHub or git beyond preparing the worktree (005).
+
+/** Everything the job reaches outside itself, so tests and the fixture stack can replace it. */
+export type ReviewDeps = {
+  now: () => Date;
+  fetchTarget: (ref: PrRef) => Promise<ReviewTargetResult>;
+  fetchFiles: (
+    ref: PrRef,
+  ) => Promise<{ files: RestFileItem[]; truncated: boolean }>;
+  fetchThreads: (ref: PrRef) => Promise<ReviewThread[]>;
+  ruleSets: () => Promise<RuleSetView[]>;
+  /** Where my last review stopped, for "only changes since my last review" (US5). */
+  fetchContext: (
+    ref: PrRef,
+    headOid: string,
+    viewerLogin: string,
+  ) => Promise<ReviewContext>;
+  /** The RIGHT lines added or changed between my last review's commit and the head, or null when that commit is not in the worktree. */
+  sinceLines: (
+    worktree: Worktree,
+    lastOid: string,
+    headOid: string,
+  ) => Promise<Set<string> | null>;
+  ensureWorktree: (
+    reposFolder: string,
+    target: PrTarget,
+    onProgress: (line: string) => void,
+  ) => ReturnType<typeof ensureWorktree>;
+  startRun: (input: StartRunInput) => RunHandle;
+  /** Tests only: forwarded to `startRun` (a stand-in Copilot command and its config). */
+  runOverrides?: Partial<StartRunInput>;
+};
+
+function githubClient() {
+  const client = getConfiguredClient();
+  if (!client) throw new GithubError("token_rejected");
+  return client;
+}
+
+/** `git diff <last> <head>` in the worktree, as the set of added lines; null when `<last>` is not there (a force-push). */
+async function realSinceLines(
+  worktree: Worktree,
+  lastOid: string,
+  headOid: string,
+): Promise<Set<string> | null> {
+  const present = await git(["cat-file", "-e", `${lastOid}^{commit}`], {
+    cwd: worktree.path,
+    timeoutMs: 30_000,
+  });
+  if (!present.ok) return null;
+  const diff = await git(
+    [
+      "-c",
+      "core.quotepath=false",
+      "diff",
+      "--no-color",
+      "--no-ext-diff",
+      "--find-renames",
+      "--unified=0",
+      lastOid,
+      headOid,
+      "--",
+    ],
+    {
+      cwd: worktree.path,
+      timeoutMs: 120_000,
+      raw: true,
+      keep: 32 * 1024 * 1024,
+    },
+  );
+  return diff.ok ? addedLinesSince(diff.stdout) : null;
+}
+
+export function defaultReviewDeps(): ReviewDeps {
+  const real: ReviewDeps = {
+    now: clockNow,
+    fetchTarget: (ref) => fetchReviewTarget(githubClient(), ref),
+    fetchFiles: (ref) => fetchPrFiles(githubClient(), ref),
+    fetchThreads: (ref) => fetchReviewThreads(githubClient(), ref),
+    ruleSets: listRuleSets,
+    fetchContext: (ref, headOid, viewer) =>
+      fetchReviewContext(githubClient(), ref, headOid, viewer),
+    sinceLines: realSinceLines,
+    ensureWorktree: (folder, target, onProgress) =>
+      ensureWorktree(folder, target, onProgress),
+    startRun,
+  };
+  // The fixture stack answers from canned data; a real install never sets SANCTUM_FIXTURE_TOOLS.
+  return getRuntimeConfig().fixtureToolsPath ? cannedReviewDeps(real) : real;
+}
+
+export type ReviewJobInput = {
+  nodeId: string;
+  ref: PrRef;
+  mode: DraftMode;
+  model: string;
+  reposFolder: string;
+  ruleSetIds: number[];
+  instruction?: string | null;
+  range: "whole" | "since_last";
+  /** "limit the review to these files" (paths as GitHub lists them); empty or absent: every file. */
+  files?: string[];
+  retryOf?: number | null;
+  /** since_last: the commit of my last review (US5); startReviewJob reads it from GitHub, never from the browser. */
+  sinceOid?: string | null;
+  /** "Start the AI part over": the unedited AI comments of earlier runs go first (research R19). */
+  restart?: boolean;
+};
+
+export type StartedJob = {
+  runId: number;
+  /** Resolves when the job has ended; the browser never waits on it. */
+  done: Promise<void>;
+};
+
+export type StartFailure = {
+  ok: false;
+  code: "pr_ended" | "run_in_progress" | "invalid_input";
+  github?: GithubError;
+  /** Plain words for the person, when the code alone does not say it. */
+  message?: string;
+};
+
+const FATAL = new Set<AiFailureReason>([
+  "copilot_not_installed",
+  "copilot_not_signed_in",
+  "copilot_too_old",
+  "model_unavailable",
+  "repos_folder_unset",
+  "repos_folder_unusable",
+  "run_in_progress",
+  "repo_ambiguous",
+  "clone_failed",
+  "fetch_failed",
+  "git_credentials",
+  "head_missing",
+  "worktree_dirty",
+  "worktree_locked",
+  "worktree_not_managed",
+]);
+
+const MAX_DROPPED_STORED = 200;
+
+type RunRow = typeof reviewRuns.$inferSelect;
+
+async function patchRun(
+  db: Db,
+  id: number,
+  set: Partial<typeof reviewRuns.$inferInsert>,
+): Promise<void> {
+  await db.update(reviewRuns).set(set).where(eq(reviewRuns.id, id));
+}
+
+/** A `running` row with no live handle in this process is a run the restart killed. */
+export async function sweepInterrupted(
+  db: Db,
+  nodeId: string,
+  isLive: (id: number) => boolean,
+  at: Date,
+): Promise<void> {
+  const rows = await db
+    .select({ id: reviewRuns.id })
+    .from(reviewRuns)
+    .where(
+      and(eq(reviewRuns.nodeId, nodeId), eq(reviewRuns.status, "running")),
+    );
+  const dead = rows.filter((row) => !isLive(row.id)).map((row) => row.id);
+  if (dead.length > 0)
+    await db
+      .update(reviewRuns)
+      .set({ status: "failed", failureReason: "interrupted", finishedAt: at })
+      .where(inArray(reviewRuns.id, dead));
+}
+
+const changeTypeOf = (status: string): BatchFile["changeType"] =>
+  status === "added"
+    ? "added"
+    : status === "removed"
+      ? "deleted"
+      : status === "renamed"
+        ? "renamed"
+        : "modified";
+
+function batchFilesOf(
+  files: RestFileItem[],
+  scope: string[] | undefined,
+): BatchFile[] {
+  const wanted = scope && scope.length > 0 ? new Set(scope) : null;
+  return files
+    .map((file) => {
+      const mapped = mapRestFile(file);
+      return {
+        path: mapped.path,
+        previousPath: mapped.previousPath,
+        changeType: changeTypeOf(file.status),
+        patch: mapped.diff.kind === "text" ? mapped.diff.patch : null,
+      } satisfies BatchFile;
+    })
+    .filter((file) => (wanted ? wanted.has(file.path) : true));
+}
+
+function promptRulesOf(sets: RuleSetView[]): {
+  rules: PromptRule[];
+  applied: AppliedRule[];
+} {
+  const rules: PromptRule[] = [];
+  const applied: AppliedRule[] = [];
+  for (const set of sets)
+    for (const rule of set.rules) {
+      rules.push({
+        title: rule.title,
+        setName: set.name,
+        severity: rule.severity,
+        rationale: rule.rationale,
+        fileScope: rule.fileScope,
+        goodExample: rule.goodExample,
+        badExample: rule.badExample,
+      });
+      applied.push({ title: rule.title, setName: set.name });
+    }
+  return { rules, applied };
+}
+
+/**
+ * Starts a review run: checks that the PR is open, refuses a second run on it, writes the run row and
+ * starts the job without waiting for it. The caller has already passed the preflight.
+ */
+export async function startReviewJob(
+  input: ReviewJobInput,
+  deps: ReviewDeps = defaultReviewDeps(),
+  db: Db = getDb(),
+  isLive: (id: number) => boolean = () => false,
+): Promise<StartedJob | StartFailure> {
+  let target: ReviewTargetResult;
+  try {
+    target = await deps.fetchTarget(input.ref);
+  } catch (error) {
+    if (error instanceof GithubError)
+      return { ok: false, code: "invalid_input", github: error };
+    throw error;
+  }
+  if (target.kind === "ended") return { ok: false, code: "pr_ended" };
+  // The browser names the PR it is looking at; the live PR must be that one.
+  if (target.nodeId !== input.nodeId)
+    return { ok: false, code: "invalid_input" };
+  const me = target.viewerLogin.toLowerCase();
+  const mine = target.authorLogin.toLowerCase() === me;
+  // The mode follows the author: my own PR is a self-review, anyone else's is a review (research R20).
+  if ((input.mode === "self") !== mine)
+    return { ok: false, code: "invalid_input" };
+
+  // "Only changes since my last review": the commit comes from GitHub, and must still be reachable.
+  let sinceOid: string | null = null;
+  if (input.range === "since_last") {
+    try {
+      const ctx = await deps.fetchContext(
+        input.ref,
+        target.target.headOid,
+        target.viewerLogin,
+      );
+      if (!ctx.sinceLastUsable || !ctx.lastReview)
+        return {
+          ok: false,
+          code: "invalid_input",
+          message:
+            "The commit of your last review is no longer available, so only the whole pull request can be reviewed.",
+        };
+      sinceOid = ctx.lastReview.commitId;
+    } catch (error) {
+      if (error instanceof GithubError)
+        return { ok: false, code: "invalid_input", github: error };
+      throw error;
+    }
+  }
+
+  await sweepInterrupted(db, input.nodeId, isLive, deps.now());
+  const running = await db
+    .select({ id: reviewRuns.id })
+    .from(reviewRuns)
+    .where(
+      and(
+        eq(reviewRuns.nodeId, input.nodeId),
+        eq(reviewRuns.status, "running"),
+      ),
+    )
+    .limit(1);
+  if (running.length > 0) return { ok: false, code: "run_in_progress" };
+
+  const [row] = await db
+    .insert(reviewRuns)
+    .values({
+      nodeId: input.nodeId,
+      owner: input.ref.owner,
+      repo: input.ref.repo,
+      number: input.ref.number,
+      mode: input.mode,
+      model: input.model,
+      ruleSetIds: input.ruleSetIds,
+      instruction: input.instruction?.trim() ? input.instruction.trim() : null,
+      range: input.range,
+      sinceOid,
+      fileScope: input.files && input.files.length > 0 ? input.files : null,
+      headOid: target.target.headOid,
+      baseOid: target.target.baseOid,
+      retryOf: input.retryOf ?? null,
+      startedAt: deps.now(),
+    })
+    .returning();
+
+  const cancel = { requested: false, handle: null as RunHandle | null };
+  registerRun(row.id, {
+    async cancel() {
+      cancel.requested = true;
+      await cancel.handle?.cancel();
+    },
+  });
+  const done = executeRun(row, { ...input, sinceOid }, target, deps, db, cancel)
+    .catch(async (error) => {
+      logSafe("a review run failed inside the app", error);
+      await patchRun(db, row.id, {
+        status: "failed",
+        failureReason: "internal",
+        finishedAt: deps.now(),
+      }).catch(() => undefined);
+    })
+    .finally(() => unregisterRun(row.id));
+  return { runId: row.id, done };
+}
+
+type OpenTarget = Extract<ReviewTargetResult, { kind: "open" }>;
+
+async function executeRun(
+  row: RunRow,
+  input: ReviewJobInput,
+  open: OpenTarget,
+  deps: ReviewDeps,
+  db: Db,
+  cancel: { requested: boolean; handle: RunHandle | null },
+): Promise<void> {
+  const { target } = open;
+  const started = Date.now();
+  const finish = async (
+    status: "done" | "failed" | "cancelled",
+    reason: string | null,
+    extra: Partial<typeof reviewRuns.$inferInsert> = {},
+  ) =>
+    patchRun(db, row.id, {
+      status,
+      failureReason: reason,
+      finishedAt: deps.now(),
+      durationMs: Date.now() - started,
+      stage: "finishing",
+      ...extra,
+    });
+
+  // 0. "Start the AI part over": my own, edited and pending comments stay; the rest of the AI's go
+  if (input.restart)
+    await removeUneditedAiComments(input.nodeId, db).catch((error) =>
+      logSafe("the earlier findings could not be removed", error),
+    );
+
+  // 1. what to review, the rules, the threads of others
+  await patchRun(db, row.id, { stage: "worktree" });
+  let batchFiles: BatchFile[];
+  try {
+    const { files } = await deps.fetchFiles(input.ref);
+    batchFiles = batchFilesOf(files, input.files);
+  } catch {
+    return finish("failed", "preflight");
+  }
+  const threads = await deps
+    .fetchThreads(input.ref)
+    .catch(() => [] as ReviewThread[]);
+  const sets = (await deps.ruleSets()).filter(
+    (set) => set.enabled && input.ruleSetIds.includes(set.id),
+  );
+  const { rules, applied } = promptRulesOf(sets);
+  await patchRun(db, row.id, { noRules: rules.length === 0 });
+
+  // 2. the worktree (005): the repository is found or cloned, then a detached worktree at the head
+  let cloned = false;
+  const prepared = await deps.ensureWorktree(
+    input.reposFolder,
+    target,
+    (line) => {
+      if (/^Cloning into/i.test(line)) {
+        cloned = true;
+        void patchRun(db, row.id, { stage: "clone" }).catch(() => undefined);
+      }
+    },
+  );
+  if (!prepared.ok) return finish("failed", prepared.failure.reason);
+  const worktree: Worktree = prepared.value;
+  const where = `${target.owner}/${target.repo}#${target.number}`;
+  const audit = {
+    owner: target.owner,
+    repo: target.repo,
+    number: target.number,
+    source: `run ${row.id}, ${input.model}`,
+  };
+  try {
+    if (cloned)
+      await recordActivity(db, {
+        ...audit,
+        kind: "clone",
+        what: "Cloned the repository into the repos folder",
+        where: target.baseRepo,
+        detail: { clonePath: worktree.clonePath },
+      });
+    if (worktree.outcome !== "reused")
+      await recordActivity(db, {
+        ...audit,
+        kind: "worktree_prepared",
+        what: `Prepared a worktree (${worktree.outcome})`,
+        where,
+        detail: {
+          headOid: worktree.headOid,
+          path: worktree.path,
+          outcome: worktree.outcome,
+        },
+      });
+  } catch (error) {
+    logSafe("the activity of the worktree was not recorded", error);
+  }
+
+  // 2b. since my last review: the lines changed since then, or a clear failure when that commit is gone
+  let partition: PartitionOptions | undefined;
+  if (input.range === "since_last" && input.sinceOid) {
+    const lines = await deps.sinceLines(
+      worktree,
+      input.sinceOid,
+      target.headOid,
+    );
+    if (!lines) return finish("failed", "since_missing");
+    partition = { sinceRight: lines };
+  }
+
+  // 3. batches
+  const { batches, overflow, partialFiles } = splitIntoBatches(
+    batchFiles,
+    BATCH_DIFF_CHARS,
+    MAX_BATCHES,
+  );
+  const failedBatches: { batch: number; files: string[]; reason: string }[] =
+    [];
+  if (overflow.length > 0)
+    failedBatches.push({
+      batch: MAX_BATCHES + 1,
+      files: overflow,
+      reason: "too_many_files",
+    });
+  await patchRun(db, row.id, { batches: batches.length, partialFiles });
+
+  // 4. each batch is one Copilot run; what it finds goes into the draft, checked
+  let kept = 0;
+  let droppedTotal = 0;
+  const dropped: DroppedFinding[] = [];
+  let cliVersion: string | null = null;
+  let cliPath: string | null = null;
+  let aborted: AiFailure | null = null;
+
+  for (const [index, entries] of batches.entries()) {
+    if (cancel.requested) break;
+    await patchRun(db, row.id, { stage: "reviewing", batch: index + 1 });
+    const prompt = buildReviewPrompt({
+      pr: {
+        owner: target.owner,
+        repo: target.repo,
+        number: target.number,
+        title: open.title,
+        body: open.body,
+        baseRefName: target.baseRefName,
+        headRefName: target.headRefName,
+      },
+      rules,
+      instruction: input.instruction,
+      entries,
+      sinceRight: partition?.sinceRight,
+    });
+    const handle = deps.startRun({
+      kind: "review",
+      worktree,
+      prompt: prompt.text,
+      model: input.model,
+      partition,
+      ...deps.runOverrides,
+    });
+    cancel.handle = handle;
+    const result: AiRunResult = await handle.done;
+    cancel.handle = null;
+    cliVersion ??= result.meta.cliVersion;
+    cliPath ??= result.meta.cliPath;
+
+    if (!result.ok) {
+      if (result.failure.reason === "cancelled" || cancel.requested) break;
+      if (FATAL.has(result.failure.reason)) {
+        aborted = result.failure;
+        break;
+      }
+      failedBatches.push({
+        batch: index + 1,
+        files: entries.map((e) => e.file.path),
+        reason: result.failure.reason,
+      });
+      continue;
+    }
+
+    const answer = result.output as ReviewAnswer;
+    droppedTotal += answer.dropped.length;
+    for (const d of answer.dropped)
+      if (dropped.length < MAX_DROPPED_STORED) dropped.push(d);
+    const added = await addFindings(
+      db,
+      row,
+      input,
+      open,
+      answer,
+      applied,
+      threads,
+    );
+    kept += added;
+    await patchRun(db, row.id, {
+      findingsKept: kept,
+      findingsDropped: droppedTotal,
+      dropped,
+    });
+  }
+
+  // 5. the end
+  const extra = {
+    findingsKept: kept,
+    findingsDropped: droppedTotal,
+    dropped,
+    failedBatches,
+    cliVersion,
+    cliPath,
+  };
+  if (cancel.requested) return finish("cancelled", "cancelled", extra);
+  if (aborted) return finish("failed", aborted.reason, extra);
+  if (
+    batches.length > 0 &&
+    failedBatches.filter((f) => f.reason !== "too_many_files").length ===
+      batches.length
+  ) {
+    return finish("failed", failedBatches[0].reason, extra);
+  }
+  if (kept === 0 && droppedTotal > 0)
+    return finish("failed", "nothing_usable", extra);
+  return finish("done", null, extra);
+}
+
+/** The findings of one batch into the draft; returns how many were added (not skipped as duplicates). */
+async function addFindings(
+  db: Db,
+  run: RunRow,
+  input: ReviewJobInput,
+  open: OpenTarget,
+  answer: ReviewAnswer,
+  applied: AppliedRule[],
+  threads: ReviewThread[],
+): Promise<number> {
+  if (answer.findings.length === 0) return 0;
+  await ensureDraft(input.nodeId, input.ref, input.mode, db);
+  const existing = await db
+    .select({
+      path: draftComments.path,
+      side: draftComments.side,
+      line: draftComments.line,
+      ruleTitle: draftComments.ruleTitle,
+    })
+    .from(draftComments)
+    .where(eq(draftComments.nodeId, input.nodeId));
+  const known = existing.map((e) => ({
+    ...e,
+    side: e.side as "LEFT" | "RIGHT",
+  }));
+  const rows = [];
+  for (const finding of answer.findings) {
+    const rule = mapRule(finding.rule, applied);
+    const placed = {
+      path: finding.path,
+      side: finding.side,
+      line: finding.line,
+      ruleTitle: rule?.title ?? null,
+    };
+    if (isDuplicateFinding(placed, known)) continue;
+    known.push(placed);
+    rows.push({
+      source: "ai" as const,
+      runId: run.id,
+      path: finding.path,
+      side: finding.side,
+      line: finding.line,
+      startLine: finding.startLine ?? null,
+      anchoredOid: open.target.headOid,
+      severity: finding.severity,
+      ruleTitle: rule?.title ?? null,
+      ruleSetName: rule?.setName ?? null,
+      explanation: finding.explanation,
+      body: finding.comment,
+      suggestion: finding.suggestion ?? null,
+      similarThreadId: findSimilarThread(finding, threads),
+    });
+  }
+  await insertComments(input.nodeId, rows, db);
+  return rows.length;
+}
+
+/** The newest runs of a PR, newest first. */
+export async function listRunsOf(db: Db, nodeId: string, limit = 5) {
+  return db
+    .select()
+    .from(reviewRuns)
+    .where(eq(reviewRuns.nodeId, nodeId))
+    .orderBy(desc(reviewRuns.id))
+    .limit(limit);
+}
+
+/** The real range read, exported so the integration test can exercise it against a local repository. */
+export const realSinceLinesForTests = realSinceLines;

@@ -6,7 +6,13 @@ import {
   showRateLimitedError,
   showStoredCopy,
 } from "./helpers/pr-states";
-import { fixtureAction, resetStack } from "./helpers/stack";
+import {
+  fixtureAction,
+  resetStack,
+  setFixturePendingReview,
+  setFixturePriorReview,
+} from "./helpers/stack";
+import { oid } from "../support/search-nodes";
 import { PR_VIEWS, SCHEMES, VIEWS } from "./helpers/views";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -160,3 +166,230 @@ test.describe("forced colors", () => {
     expect(selected).toContain("underline");
   });
 });
+
+// Feature 007: the AI run panel and the draft review boxes (spec SC-011). They need the stack's
+// database changed, so they run with the stateful tests.
+const REVIEW_PAGE = "/pr/lumen-works/web-app/1207?tab=files";
+for (const colorScheme of SCHEMES) {
+  test.describe(`@stateful ${colorScheme} theme, AI review`, () => {
+    test.use({ colorScheme });
+    test.beforeEach(async () => {
+      await resetStack();
+      await fixtureAction({ name: "seedReviewSetup" });
+      await fixtureAction({ name: "seedReviewDraft" });
+    });
+    test.afterEach(async () => {
+      await resetStack();
+    });
+
+    test("the panel, the draft boxes and a running review have no WCAG 2.2 AA violations", async ({
+      page,
+    }) => {
+      await page.goto(REVIEW_PAGE);
+      const panel = page.getByTestId("ai-run-panel");
+      await expect(panel).toHaveAttribute("data-state", "ready");
+      await expect(
+        page.locator("main article[data-source]").first(),
+      ).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+
+      await panel.getByRole("button", { name: "Review with AI" }).click();
+      await expect(panel.getByTestId("run-progress")).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+      await expect(panel.getByTestId("run-result")).toBeVisible({
+        timeout: 20_000,
+      });
+      expect(await violations(page)).toEqual([]);
+    });
+  });
+}
+
+// Feature 007: composing, editing, deleting and the closed drafts page, in both themes.
+for (const colorScheme of SCHEMES) {
+  test.describe(`@stateful ${colorScheme} theme, editing a draft`, () => {
+    test.use({ colorScheme });
+    test.beforeEach(async () => {
+      await resetStack();
+      await fixtureAction({ name: "seedReviewSetup" });
+      await fixtureAction({ name: "seedReviewDraft" });
+      await fixtureAction({ name: "seedClosedDraft" });
+    });
+    test.afterEach(async () => {
+      await resetStack();
+    });
+
+    test("the composer, an edit in place, the delete reasons and the deleted list have no WCAG 2.2 AA violations", async ({
+      page,
+    }) => {
+      await page.goto(REVIEW_PAGE);
+      const ai = page.locator('main article[data-source="ai"]:visible').first();
+      await expect(ai).toBeVisible();
+
+      await ai.getByRole("button", { name: "Edit" }).click();
+      expect(await violations(page)).toEqual([]);
+      await ai.getByRole("button", { name: "Cancel" }).click();
+
+      await ai.getByRole("button", { name: "Delete" }).click();
+      expect(await violations(page)).toEqual([]);
+      await ai.getByRole("button", { name: "Duplicate" }).click();
+      await page
+        .locator('[data-testid="deleted-list"]:visible summary')
+        .click();
+      expect(await violations(page)).toEqual([]);
+
+      await page
+        .getByRole("region", { name: "Changes in src/checkout/schema.ts" })
+        .getByRole("button", { name: "Add a comment on line 3" })
+        .click();
+      await expect(page.getByTestId("composer")).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+    });
+
+    test("the closed drafts page has no WCAG 2.2 AA violations", async ({
+      page,
+    }) => {
+      await page.goto("/drafts");
+      await expect(page.getByTestId("closed-draft")).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+    });
+  });
+}
+
+// Feature 007: the Submit dialog, with comments, a blocked comment and after the review was posted.
+for (const colorScheme of SCHEMES) {
+  test.describe(`@stateful ${colorScheme} theme, Submit review`, () => {
+    test.use({ colorScheme });
+    test.beforeEach(async () => {
+      await resetStack();
+      await fixtureAction({ name: "seedReviewSetup" });
+      await fixtureAction({ name: "seedReviewDraft" });
+      await fixtureAction({ name: "seedBlockedComment" });
+    });
+    test.afterEach(async () => {
+      await resetStack();
+    });
+
+    test("the dialog has no WCAG 2.2 AA violations, blocked, ready and done", async ({
+      page,
+    }) => {
+      await page.goto(REVIEW_PAGE);
+      await expect(
+        page.locator("main article[data-source]").first(),
+      ).toBeVisible();
+      await page.getByTestId("submit-review").click();
+      const dialog = page.getByTestId("submit-dialog");
+      await expect(dialog.getByTestId("blocked-list")).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+
+      await dialog.getByRole("button", { name: "Drop" }).click();
+      await expect(dialog.getByTestId("blocked-list")).toHaveCount(0);
+      await dialog.getByRole("radio", { name: "Request changes" }).check();
+      expect(await violations(page)).toEqual([]);
+
+      await dialog.getByTestId("confirm-submit").click();
+      await expect(dialog.getByText("The review was posted.")).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+    });
+  });
+}
+
+// Feature 007: the remaining review states (a pending review, a re-review with stale and not-anchored
+// comments, a self-review, Save as rule and the shortcut list), in both themes.
+for (const colorScheme of SCHEMES) {
+  test.describe(`@stateful ${colorScheme} theme, more review states`, () => {
+    test.use({ colorScheme });
+    test.beforeEach(async () => {
+      await resetStack();
+      await fixtureAction({ name: "seedReviewSetup" });
+    });
+    test.afterEach(async () => {
+      await resetStack();
+    });
+
+    test("a pending review's comments and the replace notice have no violations", async ({
+      page,
+    }) => {
+      await setFixturePendingReview("lumen-works/web-app#1207", {
+        id: 31,
+        body: "Notes",
+        comments: [1, 2].map((n) => ({
+          node_id: `PRRC_${n}`,
+          path: "src/checkout/schema.ts",
+          line: n,
+          original_line: n,
+          start_line: null,
+          side: "RIGHT",
+          body: `Started on github.com: ${n}.`,
+          commit_id: oid(1207),
+        })),
+      });
+      await page.goto(REVIEW_PAGE);
+      await expect(
+        page.locator('main article[data-source="github_pending"]').first(),
+      ).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+      await page.getByTestId("submit-review").click();
+      await expect(page.getByTestId("submit-dialog")).toContainText(
+        "pending review on GitHub",
+      );
+      expect(await violations(page)).toEqual([]);
+    });
+
+    test("a re-review with stale and not-anchored comments has no violations", async ({
+      page,
+    }) => {
+      await setFixturePriorReview("lumen-works/web-app#1207", oid(1));
+      await fixtureAction({ name: "seedReviewDraft", stale: true });
+      await fixtureAction({ name: "seedBlockedComment" });
+      await page.goto(REVIEW_PAGE);
+      await expect(
+        page.getByRole("radio", { name: /Only changes since my last review/ }),
+      ).toBeChecked();
+      await expect(
+        page.locator('[data-testid="not-anchored"]:visible'),
+      ).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+      await page
+        .locator('[data-testid="not-anchored"]:visible ~ div')
+        .getByRole("button", { name: "Re-anchor" })
+        .click();
+      expect(await violations(page)).toEqual([]);
+    });
+
+    test("a self-review has no violations", async ({ page }) => {
+      await page.goto("/pr/lumen-works/billing-api/482?tab=files");
+      await page
+        .getByTestId("ai-run-panel")
+        .getByRole("button", { name: "Self-review" })
+        .click();
+      await expect(page.getByTestId("run-result")).toBeVisible({
+        timeout: 20_000,
+      });
+      expect(await violations(page)).toEqual([]);
+    });
+
+    test("Save as rule and the shortcut list have no violations", async ({
+      page,
+    }) => {
+      await fixtureAction({ name: "seedReviewDraft" });
+      await page.goto(REVIEW_PAGE);
+      const ai = page.locator('main article[data-source="ai"]:visible').first();
+      await ai.getByRole("button", { name: "Save as rule" }).click();
+      await expect(page.getByTestId("save-as-rule")).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+      await page
+        .getByTestId("save-as-rule")
+        .getByRole("button", { name: "Continue" })
+        .click();
+      await expect(
+        page.getByTestId("save-as-rule").getByLabel("Title"),
+      ).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+      await page.keyboard.press("Escape");
+
+      await page.getByTestId("shortcut-help").click();
+      await expect(page.getByTestId("shortcut-list")).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+    });
+  });
+}

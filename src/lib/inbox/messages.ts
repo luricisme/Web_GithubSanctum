@@ -17,6 +17,10 @@ export const ERROR_CODES = [
   "result_cap",
   "database_unavailable",
   "pr_not_found",
+  // Feature 007: the failures of writing a review (a read never raises them).
+  "review_rejected",
+  "access_denied",
+  "outcome_unknown",
   "unknown",
 ] as const;
 
@@ -74,6 +78,19 @@ const COPY: Record<ErrorCode, Copy> = {
     sentence:
       "This pull request cannot be found, or your token cannot read it.",
     next: "Check the address, or open the pull request on GitHub.",
+  },
+  review_rejected: {
+    sentence: "GitHub refused the review, so nothing was posted.",
+    next: "Your draft is unchanged. Reload the diff, fix the comments it names, and send again.",
+  },
+  access_denied: {
+    sentence: "GitHub did not allow this with your account.",
+    next: "Check that you can review this pull request, and that the token has the repo permission.",
+  },
+  outcome_unknown: {
+    sentence:
+      "The connection dropped, so it is not known whether GitHub took the review.",
+    next: "Nothing is sent again until the app has checked GitHub for it.",
   },
   unknown: {
     sentence: "Something went wrong while fetching.",

@@ -1,5 +1,4 @@
 import { parsePatch } from "@/lib/pr/patch";
-import { fail, type AiFailure } from "@/lib/ai/failures";
 import { safeRelativePath } from "@/lib/ai/anchor-paths";
 import type { ReviewOutput } from "@/lib/ai/output-schema";
 
@@ -84,6 +83,57 @@ export function parseDiffAnchors(diff: string): Anchors {
   return anchors;
 }
 
+/** One file as GitHub lists it (`pulls/{n}/files`): `patch` is null for a binary or too-large file. */
+export type AnchorFile = {
+  path: string;
+  previousPath: string | null;
+  changeType: "added" | "modified" | "deleted" | "renamed";
+  patch: string | null;
+};
+
+/**
+ * The anchors of the files GitHub returned for a pull request, so the same `isAnchored` check that
+ * the review run uses can validate a comment against the diff GitHub itself shows (research R5).
+ * A file with no patch has no anchors; its path is still known, so the reason is "not anchorable",
+ * never "not in the PR".
+ */
+export function anchorsFromFiles(files: readonly AnchorFile[]): Anchors {
+  const anchors: Anchors = {
+    newPaths: new Set(),
+    oldPaths: new Set(),
+    right: new Map(),
+    left: new Map(),
+  };
+  let hunkId = 0;
+  for (const file of files) {
+    const newPath =
+      file.changeType === "deleted" ? null : safeRelativePath(file.path);
+    const oldPath =
+      file.changeType === "added"
+        ? null
+        : safeRelativePath(file.previousPath ?? file.path);
+    if (newPath) anchors.newPaths.add(newPath);
+    if (oldPath) anchors.oldPaths.add(oldPath);
+    if (file.patch === null) continue;
+    for (const hunk of parsePatch(file.patch)) {
+      hunkId += 1;
+      for (const line of hunk.lines) {
+        if (line.kind === "add" && newPath && line.newLine !== null)
+          anchors.right.set(key(newPath, line.newLine), hunkId);
+        else if (line.kind === "remove" && oldPath && line.oldLine !== null)
+          anchors.left.set(key(oldPath, line.oldLine), hunkId);
+        else if (line.kind === "context") {
+          if (newPath && line.newLine !== null)
+            anchors.right.set(key(newPath, line.newLine), hunkId);
+          if (oldPath && line.oldLine !== null)
+            anchors.left.set(key(oldPath, line.oldLine), hunkId);
+        }
+      }
+    }
+  }
+  return anchors;
+}
+
 export type Placement = {
   path: string;
   line: number;
@@ -105,33 +155,79 @@ export function isAnchored(anchors: Anchors, placement: Placement): boolean {
   return true;
 }
 
-const invalid = (detail: string): AiFailure => fail("invalid_output", detail);
+export type DropReason =
+  | "path_unsafe"
+  | "path_not_in_pr"
+  | "line_not_in_diff"
+  | "since_range"
+  | "outside_worktree";
+
+/** A finding that was left out, described without any of the model's text. */
+export type DroppedFinding = {
+  path: string;
+  line: number;
+  side: "LEFT" | "RIGHT";
+  reason: DropReason;
+};
+
+export type PartitionOptions = {
+  /**
+   * For "only changes since my last review" (research R6): the `path\0line` keys of the RIGHT lines that
+   * were added or changed since that review. A finding must end on one of them, on the RIGHT side.
+   */
+  sinceRight?: ReadonlySet<string>;
+};
+
+export const sinceKey = (path: string, line: number) => key(path, line);
 
 /**
- * The first reason a review answer cannot be posted: a path that is unsafe or not touched by the PR,
- * or a line that is not in the diff. Returns null when every finding is anchored. Details name the
- * finding and the rule, never the model's text.
+ * Splits the findings of a review answer into the ones that can be placed on the PR's diff and the ones
+ * that cannot (specs/007-ai-review-line-comments/research.md R4): an unsafe path, a path the PR did not
+ * touch, a line not in the diff, or, in a since-last-review run, a line not changed since. The first
+ * failing check names the reason. A kept finding has its path normalised. Nothing the model wrote
+ * appears in a dropped entry except its line, its side and a path that passed `safeRelativePath`.
  */
-export function checkReviewAnchors(
+export function partitionReviewAnchors(
   output: ReviewOutput,
   anchors: Anchors,
-): AiFailure | null {
-  for (const [index, finding] of output.findings.entries()) {
+  options: PartitionOptions = {},
+): { kept: ReviewOutput["findings"]; dropped: DroppedFinding[] } {
+  const kept: ReviewOutput["findings"] = [];
+  const dropped: DroppedFinding[] = [];
+  for (const finding of output.findings) {
     const path = safeRelativePath(finding.path);
-    if (path === null)
-      return invalid(`findings.${index}.path: not a safe relative path`);
+    const drop = (reason: DropReason) =>
+      dropped.push({
+        path: path ?? "(unsafe path)",
+        line: finding.line,
+        side: finding.side,
+        reason,
+      });
+    if (path === null) {
+      drop("path_unsafe");
+      continue;
+    }
     const touched =
       finding.side === "RIGHT" ? anchors.newPaths : anchors.oldPaths;
-    if (!touched.has(path))
-      return invalid(
-        `findings.${index}.path: not a file the pull request changed`,
-      );
-    if (!isAnchored(anchors, { ...finding, path }))
-      return invalid(
-        `anchor: findings.${index} (${finding.side} line ${finding.line}) is not in the diff`,
-      );
+    if (!touched.has(path)) {
+      drop("path_not_in_pr");
+      continue;
+    }
+    if (!isAnchored(anchors, { ...finding, path })) {
+      drop("line_not_in_diff");
+      continue;
+    }
+    if (
+      options.sinceRight &&
+      (finding.side !== "RIGHT" ||
+        !options.sinceRight.has(sinceKey(path, finding.line)))
+    ) {
+      drop("since_range");
+      continue;
+    }
+    kept.push({ ...finding, path });
   }
-  return null;
+  return { kept, dropped };
 }
 
 /** The files named by a unified diff (`+++ b/x` and `--- a/x`), normalised, `/dev/null` left out. */

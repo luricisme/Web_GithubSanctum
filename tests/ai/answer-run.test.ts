@@ -128,21 +128,36 @@ describe("a review run's answer", () => {
     }
   });
 
-  it("O4 rejects a path outside the worktree, a file the PR did not change and a line that is not in the diff", async () => {
-    for (const [f, rule] of [
-      [finding({ path: "../outside.txt" }), /not a safe relative path/],
-      [finding({ path: "C:\\Windows\\win.ini" }), /not a safe relative path/],
-      [
-        finding({ path: "README.md", line: 1 }),
-        /not a file the pull request changed/,
-      ],
-      [finding({ line: 40 }), /anchor: findings\.0/],
+  it("O4 drops a path outside the worktree, a file the PR did not change and a line that is not in the diff, and keeps the rest (feature 007, research R4)", async () => {
+    for (const [f, reason] of [
+      [finding({ path: "../outside.txt" }), "path_unsafe"],
+      [finding({ path: "C:\\Windows\\win.ini" }), "path_unsafe"],
+      [finding({ path: "README.md", line: 1 }), "path_not_in_pr"],
+      [finding({ line: 40 }), "line_not_in_diff"],
     ] as const) {
-      answer(JSON.stringify({ findings: [f] }));
+      // one good finding beside the bad one: the good one stays
+      answer(
+        JSON.stringify({ findings: [f, finding({ path: "b.txt", line: 1 })] }),
+      );
       const result = await run();
-      expect(why(result)).toBe("invalid_output");
-      expect(result.ok === false && result.failure.detail).toMatch(rule);
+      expect(why(result)).toBe("ok");
+      const output = result.ok
+        ? (result.output as {
+            findings: { path: string }[];
+            dropped: { reason: string }[];
+          })
+        : null;
+      expect(output?.findings.map((x) => x.path)).toEqual(["b.txt"]);
+      expect(output?.dropped.map((d) => d.reason)).toEqual([reason]);
     }
+  });
+
+  it("O4b a structurally bad finding still rejects the whole answer", async () => {
+    answer(
+      JSON.stringify({ findings: [finding(), finding({ severity: "huge" })] }),
+    );
+    const result = await run();
+    expect(why(result)).toBe("invalid_output");
   });
 
   it("O5 a run with no answer is no_usable_output, not a timeout or a sign-in problem", async () => {

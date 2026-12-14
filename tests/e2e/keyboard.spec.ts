@@ -179,7 +179,8 @@ test.describe("PR page, thread panel", () => {
     await expect(page.getByRole("tablist")).toHaveAttribute("tabindex", "0");
     const wide = page.viewportSize()!.width >= 1024;
     const seen: string[] = [];
-    for (let step = 0; step < 12; step++) {
+    // The AI run panel (feature 007) sits between the header and the tabs, so there are more stops.
+    for (let step = 0; step < 30; step++) {
       await page.keyboard.press("Tab");
       const name = await page.evaluate(() => {
         const el = document.activeElement as HTMLElement | null;
@@ -194,15 +195,21 @@ test.describe("PR page, thread panel", () => {
                 el.textContent?.trim().slice(0, 40) ??
                 "");
       });
-      if (!name) break;
-      seen.push(name);
+      if (name === null) break;
+      // A checkbox or a field has no text of its own (the AI run panel has several): keep its place in the order.
+      seen.push(name || "control");
     }
     const at = (needle: string) =>
       seen.findIndex((entry) => entry.includes(needle));
     expect(at("Back to inbox")).toBe(0);
     expect(at("tab:Conversation")).toBeGreaterThan(at("Open on GitHub"));
     // The panel comes after the tabs: its button (wide) or its summary (narrow, closed).
-    const panel = wide ? at("Unresolved") : at("summary");
+    const afterTabs = at("tab:Conversation");
+    const panel = wide
+      ? at("Unresolved")
+      : seen.findIndex(
+          (entry, index) => entry === "summary" && index > afterTabs,
+        );
     expect(panel).toBeGreaterThan(at("tab:Conversation"));
     // And before anything in the view (the first control there is a link in the timeline).
     const view = seen.findIndex(
