@@ -41,7 +41,7 @@ export function PrHeader({
           </Link>
         </Button>
       </div>
-      <h1 className="m-0 text-xl leading-tight font-bold break-words text-ink">
+      <h1 className="m-0 text-2xl leading-tight font-medium break-words text-ink">
         {data.title}
       </h1>
       <p className="m-0 flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-muted">
@@ -49,7 +49,7 @@ export function PrHeader({
           {data.owner}/{data.repo}
         </span>
         <span>#{data.number}</span>
-        <span className="break-all">
+        <span className="font-mono break-all">
           {data.head} into {data.base}
         </span>
       </p>

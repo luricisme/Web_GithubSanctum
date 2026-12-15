@@ -133,8 +133,8 @@
         "additions": 2,
         "deletions": 1,
         "changes": 3,
-        "sha": "1e5d8a1d5b64815d8feff9d25b75367c651e7c4f",
-        "patch": "@@ -3,3 +3,4 @@\n   \"checkout\": {\n-    \"email\": \"E-mail\",\n+    \"email\": \"Email address\",\n+    \"postalCode\": \"Postal code\",\n   }"
+        "sha": "b2da2ad38d433e944f5dcdc79584740f0a5fec4d",
+        "patch": "@@ -3,3 +3,4 @@\n   \"checkout\": {\n-    \"email\": \"E-mail\",\n+    \"email\": \"Email address\",\n+    \"postalCode\": \"Enter the postal code exactly as it appears on the parcel label, including every space and letter, so the carrier can match the address on the first attempt and nobody has to contact the customer again to correct it\",\n   }"
       }
     ]
   },

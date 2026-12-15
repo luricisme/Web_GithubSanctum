@@ -80,7 +80,11 @@ export function DoneStatus() {
   return (
     <p
       role="status"
-      className={message ? "m-0 text-xs text-destructive" : "sr-only"}
+      className={
+        message
+          ? "m-0 inline-block rounded-control bg-destructive-bg px-2 py-1 text-xs text-destructive"
+          : "sr-only"
+      }
     >
       {message}
     </p>

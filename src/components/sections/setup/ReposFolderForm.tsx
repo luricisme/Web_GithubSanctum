@@ -41,7 +41,7 @@ export function ReposFolderForm({ saved }: { saved: string | null }) {
             onChange={(event) => setValue(event.target.value)}
             placeholder="C:\Code\repos"
             aria-describedby={`${id}-help`}
-            className="w-full sm:w-96"
+            className="w-full font-mono sm:w-96"
           />
         </div>
         <Button

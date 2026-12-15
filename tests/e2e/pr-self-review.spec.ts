@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openThreadStrip } from "./helpers/files";
 import { fixtureAction, fixtureLog, resetStack } from "./helpers/stack";
 
 // Feature 007, User Story 6: Self-review on my own PR (billing-api#482): the same run, but its findings
@@ -42,6 +43,7 @@ test.describe("@stateful", () => {
     await expect(
       boxes(page).first().getByText("Only for me, never posted"),
     ).toBeVisible();
+    await openThreadStrip(page);
     await expect(
       page.getByRole("heading", { name: /^Self-review \(\d+\)$/ }).first(),
     ).toBeVisible();
@@ -91,6 +93,7 @@ test.describe("@stateful", () => {
     await page.reload();
     await expect(boxes(page)).toHaveCount(before - 1);
 
+    await openThreadStrip(page);
     const dismissed = page.locator('[data-testid="deleted-list"]:visible');
     await dismissed.locator("summary").click();
     await expect(dismissed).toContainText("Reason: Not relevant");

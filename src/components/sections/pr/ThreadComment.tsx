@@ -1,3 +1,4 @@
+import { Avatar } from "@/components/ui/avatar";
 import type { ThreadComment as ThreadCommentData } from "@/lib/pr/schema";
 import { visibleEscapes } from "@/lib/pr/text";
 import { Markdown } from "./Markdown";
@@ -23,8 +24,11 @@ export function ThreadComment({
   return (
     <li className="m-0 list-none py-2">
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="font-bold break-all text-ink">
-          {visibleEscapes(comment.author)}
+        <span className="inline-flex min-w-0 items-center gap-2">
+          <Avatar login={comment.author} />
+          <span className="font-medium break-all text-ink">
+            {visibleEscapes(comment.author)}
+          </span>
         </span>
         {isNew ? <NewMarker /> : null}
         <TimeStamp iso={comment.createdAt} now={now} />

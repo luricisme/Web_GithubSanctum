@@ -18,6 +18,42 @@ for (const scheme of ["light", "dark"] as const) {
       await resetStack();
     });
 
+    // Feature 008: the pieces that exist only in the new layout. The file list opens from its "Files (n)"
+    // button below 1360px, and the top bar is one row at every width.
+    test(
+      "the Files button opens the file list",
+      { tag: "@visual" },
+      async ({ page }) => {
+        await page.goto(PAGE);
+        const disclosure = page.locator("[data-files-disclosure]");
+        test.skip(!(await disclosure.isVisible()), "the rail shows at 1360px");
+        await disclosure.locator("summary").click();
+        await page.evaluate(() => document.fonts.ready);
+        await expect(disclosure).toHaveScreenshot(
+          `pr-files-disclosure-${scheme}.png`,
+        );
+      },
+    );
+
+    test(
+      "the top bar and the AI toolbar",
+      { tag: "@visual" },
+      async ({ page }) => {
+        await page.goto(PAGE);
+        await expect(page.getByTestId("ai-run-panel")).toHaveAttribute(
+          "data-state",
+          "ready",
+        );
+        await page.evaluate(() => document.fonts.ready);
+        await expect(page.getByRole("banner")).toHaveScreenshot(
+          `nav-bar-${scheme}.png`,
+        );
+        await expect(page.getByTestId("ai-run-panel")).toHaveScreenshot(
+          `ai-toolbar-${scheme}.png`,
+        );
+      },
+    );
+
     test(
       `${PAGE} with a draft matches the approved baseline`,
       { tag: "@visual" },

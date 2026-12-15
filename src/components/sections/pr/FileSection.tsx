@@ -5,6 +5,9 @@ import type { FilePlacement } from "@/lib/pr/threads";
 import { visibleEscapes } from "@/lib/pr/text";
 import type { DiffLayout } from "@/lib/settings/schema";
 import { DiffTable } from "./DiffTable";
+import { LineCounts } from "./LineCounts";
+import { MarginLayout } from "./MarginLayout";
+import { OutdatedShell } from "./NoteShell";
 import { ThreadBox } from "./ThreadBox";
 import { cn } from "@/lib/utils";
 import { ViewedToggle } from "./ViewedToggle";
@@ -91,9 +94,9 @@ export function FileSection({
   const threads = threadCountOf(placement);
   const diff = file.diff;
   return (
-    <div className="relative">
+    <MarginLayout margin={layout === "unified"} hasThreads={threads > 0}>
       {marks ? (
-        <div className="absolute top-2 right-3 z-10">
+        <div data-viewed-slot="" className="absolute top-2 right-3 z-10">
           <ViewedToggle path={file.path} />
         </div>
       ) : null}
@@ -101,11 +104,11 @@ export function FileSection({
         id={fileDomId(index)}
         data-file-path={file.path}
         open={open}
-        className="group scroll-mt-16 bw-hair border-rule"
+        className="group scroll-mt-16 rounded-card bw-hair border-rule bg-paper shadow-soft"
       >
         <summary
           className={cn(
-            "flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 bg-paper-2 px-3 py-2 text-sm",
+            "flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 rounded-t-card bg-paper-2 px-3 py-2 text-base",
             // Room for the Viewed checkbox drawn over the right end of this row.
             marks && "pr-44",
           )}
@@ -114,16 +117,13 @@ export function FileSection({
             aria-hidden="true"
             className="size-4 shrink-0 group-open:rotate-90"
           />
-          <span className="min-w-0 grow basis-40 font-bold break-all text-ink">
+          <span className="min-w-0 grow basis-64 font-mono font-medium break-all text-ink">
             {filePathLabel(file)}
           </span>
           <span className="text-xs text-muted">
             {CHANGE_WORD[file.changeType]}
           </span>
-          <span className="text-xs whitespace-nowrap">
-            <span className="text-diff-add">+{file.additions}</span>{" "}
-            <span className="text-diff-remove">&minus;{file.deletions}</span>
-          </span>
+          <LineCounts additions={file.additions} deletions={file.deletions} />
           {threads > 0 ? (
             <span className="text-xs text-muted">
               {threads} {threads === 1 ? "thread" : "threads"}
@@ -177,7 +177,7 @@ export function FileSection({
           />
         ) : null}
       </details>
-    </div>
+    </MarginLayout>
   );
 }
 
@@ -196,7 +196,13 @@ function OutdatedThreads({
         Threads that are not on a line of this diff
       </p>
       {threads.map((thread) => (
-        <ThreadBox key={thread.id} thread={thread} now={now} newIds={newIds} />
+        <OutdatedShell
+          key={thread.id}
+          id={thread.id}
+          wasLine={thread.originalLine}
+        >
+          <ThreadBox thread={thread} now={now} newIds={newIds} bare />
+        </OutdatedShell>
       ))}
     </div>
   );

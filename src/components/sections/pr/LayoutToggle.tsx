@@ -34,7 +34,7 @@ export function LayoutToggle({ layout }: { layout: DiffLayout }) {
 
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <div role="group" aria-label="Diff layout" className="flex">
+      <div role="group" aria-label="Diff layout" className="flex gap-1">
         {(["unified", "split"] as const).map((value) => (
           <Button
             key={value}
@@ -56,7 +56,11 @@ export function LayoutToggle({ layout }: { layout: DiffLayout }) {
       ) : null}
       <p
         role="status"
-        className={message ? "m-0 text-xs text-destructive" : "sr-only"}
+        className={
+          message
+            ? "m-0 inline-block rounded-control bg-destructive-bg px-2 py-1 text-xs text-destructive"
+            : "sr-only"
+        }
       >
         {pending ? "Saving the layout" : message}
       </p>

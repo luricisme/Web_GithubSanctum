@@ -147,14 +147,17 @@ export function RuleForm({
   });
   const error = (key: keyof Fields) =>
     errors[key] ? (
-      <p id={`${id}-${key}-error`} className="m-0 text-sm text-destructive">
+      <p
+        id={`${id}-${key}-error`}
+        className="m-0 w-fit rounded-control bg-destructive-bg px-2 py-1 text-sm text-destructive"
+      >
         {errors[key]}
       </p>
     ) : null;
 
   return (
     <form
-      className="flex flex-col gap-4 bw-hair border-ink-rule p-4"
+      className="flex flex-col gap-4 rounded-card bw-hair border-rule bg-paper-3 p-4 shadow-soft"
       aria-label={rule ? `Edit rule ${rule.title}` : "New rule"}
       onSubmit={(event) => {
         event.preventDefault();

@@ -18,7 +18,7 @@ export function ConnectionsPanel({ children }: { children: ReactNode }) {
           review them. Checks only read; nothing is changed.
         </p>
       </header>
-      <div className="bw-t-bar border-ink">{children}</div>
+      <div className="bw-t-hair border-rule">{children}</div>
       <div>
         <CheckAgainButton />
       </div>
@@ -36,7 +36,8 @@ export function TokenSteps({ envPath }: { envPath: string }) {
         only the <code>repo</code> and <code>read:org</code> permissions.
       </li>
       <li>
-        Put it in the file <code className="break-all">{envPath}</code> as{" "}
+        Put it in the file{" "}
+        <code className="font-mono break-all">{envPath}</code> as{" "}
         <code>GITHUB_TOKEN=</code> followed by the token.
       </li>
       <li>Restart the app, then press Check again.</li>

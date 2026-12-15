@@ -23,12 +23,15 @@ export function StatusNote({
     <p
       role={kind === "error" ? "alert" : "status"}
       className={cn(
-        "flex items-start gap-2 bw-hair px-3 py-2 text-sm",
+        // A link inside a note takes the note's own text colour: near-black on its pastel, in both themes.
+        "flex items-start gap-2 rounded-control bw-hair px-3 py-2 text-sm [&_a]:text-inherit",
+        // The ring is drawn on the note's pastel, so it is near-black there in both themes.
+        kind !== "info" && "[--color-focus:var(--color-on-pastel)]",
         kind === "error" &&
-          "border-destructive bg-destructive-bg text-destructive",
+          "border-transparent bg-destructive-bg text-destructive",
         kind === "success" &&
-          "border-ci-passing bg-ci-passing-bg text-ci-passing",
-        kind === "info" && "border-ink-rule bg-paper-2 text-ink",
+          "border-transparent bg-ci-passing-bg text-ci-passing",
+        kind === "info" && "border-rule bg-paper-2 text-ink",
       )}
     >
       <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />

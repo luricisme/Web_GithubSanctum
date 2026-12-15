@@ -73,7 +73,7 @@ export function Composer({
       data-testid="composer"
       aria-label={`New comment on ${where}`}
       className={cn(
-        "my-1 flex w-full max-w-prose flex-col gap-2 bw-l-bar border-l-source-mine bg-paper px-3 py-2 text-sm",
+        "my-1 flex w-full max-w-prose flex-col gap-2 rounded-card bw-hair border-rule bg-paper-3 p-3 text-base shadow-soft",
       )}
       onSubmit={(event) => {
         event.preventDefault();
@@ -121,7 +121,7 @@ export function Composer({
                 id={`${id}-sugtext`}
                 value={suggestion}
                 rows={3}
-                className="font-mono text-xs"
+                className="font-mono text-sm"
                 onChange={(event) => setSuggestion(event.target.value)}
               />
             </>

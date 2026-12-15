@@ -29,7 +29,7 @@ export function InboxToolbar({ query, repositories, onChange }: Props) {
           placeholder="Title or #"
           value={query.search}
           onChange={(event) => onChange({ search: event.target.value })}
-          className="w-36"
+          className="w-40"
         />
       </div>
       <div className="flex items-center gap-2">
@@ -40,7 +40,7 @@ export function InboxToolbar({ query, repositories, onChange }: Props) {
           id={`${id}-repository`}
           value={query.repository}
           onChange={(event) => onChange({ repository: event.target.value })}
-          className="w-44 max-w-full"
+          className="w-52 max-w-full"
         >
           <option value="all">All repositories</option>
           {repositories.map((repository) => (
@@ -62,7 +62,7 @@ export function InboxToolbar({ query, repositories, onChange }: Props) {
               sortDirection: event.target.value as InboxQuery["sortDirection"],
             })
           }
-          className="w-40"
+          className="w-52"
         >
           <option value="newest">Newest updated</option>
           <option value="oldest">Oldest updated</option>

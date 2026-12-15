@@ -139,7 +139,7 @@ export function RuleSetEditor({
             This rule set has no rules yet.
           </p>
         ) : (
-          <ul className="m-0 list-none bw-t-bar border-ink p-0">
+          <ul className="m-0 list-none bw-t-hair border-rule p-0">
             {set.rules.map((rule) => (
               <li
                 key={rule.id}

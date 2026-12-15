@@ -1,10 +1,18 @@
 "use client";
 
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
+import {
+  computeNotes,
+  rowNotes,
+  type Note,
+  type NoteInput,
+  type RowNotes,
+} from "@/lib/pr/notes";
 import { pairForSplit, type DiffLine, type Hunk } from "@/lib/pr/patch";
 import { anchorKey } from "@/lib/pr/threads";
 import { cn } from "@/lib/utils";
 import { DraftBox } from "../review/DraftBox";
+import { NotePin, NoteShell } from "./NoteShell";
 import { Composer } from "../review/Composer";
 import {
   commentsAt,
@@ -18,7 +26,19 @@ import type { DraftCommentView } from "@/lib/review/schema";
 // must change without a server round trip. The existing review threads still come from the server,
 // already rendered (Markdown never reaches the browser), and are placed here by their anchor key.
 
-export type ThreadNodes = Record<string, ReactNode[]>;
+export type ThreadNodes = Record<string, { id: string; node: ReactNode }[]>;
+
+/** Where one placed review thread sits, so the notes of a file can be numbered together with drafts. */
+export type ThreadMeta = {
+  id: string;
+  side: "left" | "right";
+  startLine: number;
+  endLine: number;
+  order: number;
+};
+
+/** The numbering of a file's notes: each note by id, and for each diff row the notes that hold it. */
+type NoteCtx = { byId: Map<string, Note>; marks: RowNotes[] };
 
 type Sides = { left: boolean; right: boolean };
 
@@ -96,10 +116,30 @@ function AddButton({
   );
 }
 
+const draftNoteId = (comment: DraftCommentView) => `draft-${comment.id}`;
+
+/** A note's own box inside its shell; a note with no row in the diff is shown bare, as before. */
+function shelled(
+  ctx: NoteCtx,
+  id: string,
+  showSource: boolean,
+  node: ReactNode,
+): ReactNode {
+  const note = ctx.byId.get(id);
+  return note ? (
+    <NoteShell key={id} note={note} showSource={showSource}>
+      {node}
+    </NoteShell>
+  ) : (
+    <Fragment key={id}>{node}</Fragment>
+  );
+}
+
 function draftBoxesUnder(
   draft: DraftFile,
   line: DiffLine | null,
   sides: Sides,
+  ctx: NoteCtx,
 ): ReactNode[] {
   if (!line || draft.comments.length === 0) return [];
   const found: DraftCommentView[] = [
@@ -116,13 +156,15 @@ function draftBoxesUnder(
     if (comment.suggestion !== null && comment.side === "RIGHT")
       for (let n = from; n <= comment.line; n += 1)
         replaced.push(draft.textOfNew.get(n) ?? "");
-    return (
+    return shelled(
+      ctx,
+      draftNoteId(comment),
+      false,
       <DraftBox
-        key={`draft-${comment.id}`}
         comment={comment}
         replaced={replaced}
         idPrefix={draft.idPrefix}
-      />
+      />,
     );
   });
 }
@@ -142,15 +184,19 @@ const WORD = {
   note: "",
 } as const;
 
+// Line numbers are meta text (14px); the code cell keeps its indentation and wraps instead of being cut
+// or scrolling (feature 008, spec FR-003). `wrap-anywhere` lets a very long token break too, so the
+// table never grows wider than its room.
 const numberCell =
-  "w-12 min-w-12 px-2 text-right align-top text-muted select-none";
-const codeCell = "px-2 align-top whitespace-pre";
+  "w-12 min-w-12 px-2 text-right align-top text-xs text-muted select-none tabular";
+const codeCell = "px-2 align-top whitespace-pre-wrap wrap-anywhere";
 
 // The threads that belong under a line: RIGHT threads use its new number, LEFT threads its old one.
 function threadsUnder(
   nodes: ThreadNodes,
   line: DiffLine | null,
   sides: Sides,
+  ctx: NoteCtx,
 ): ReactNode[] {
   if (!line) return [];
   return [
@@ -160,7 +206,7 @@ function threadsUnder(
     ...(sides.right && line.newLine !== null
       ? (nodes[anchorKey("right", line.newLine)] ?? [])
       : []),
-  ];
+  ].map(({ id, node }) => shelled(ctx, id, true, node));
 }
 
 function UnderRows({
@@ -172,10 +218,11 @@ function UnderRows({
 }) {
   if (nodes.length === 0) return null;
   return (
-    <tr>
+    <tr className="note-row">
       <td colSpan={columns} className="bg-paper p-0">
-        {/* Sticky, so a box stays in view while a long line scrolls under it. */}
-        <div className="sticky left-0 px-2 py-1">{nodes}</div>
+        {/* Sticky below 1024px, so a box stays in view while a long line scrolls under it; from 1024px
+            in the unified layout it is not positioned and the notes inside are lifted into the margin. */}
+        <div className="note-stack sticky left-0 px-2 py-1">{nodes}</div>
       </td>
     </tr>
   );
@@ -185,49 +232,91 @@ function UnifiedHunk({
   hunk,
   threads,
   draft,
+  ctx,
+  base,
 }: {
   hunk: Hunk;
   threads: ThreadNodes;
   draft: DraftFile;
+  ctx: NoteCtx;
+  /** Index of this hunk's first line among all the lines of the file. */
+  base: number;
 }) {
   return (
     <>
       <tr className="bg-paper-2 text-muted">
-        <td colSpan={4} className="px-2 py-0.5">
+        <td colSpan={4} className="px-2 py-0.5 text-xs">
           {hunk.header}
         </td>
       </tr>
-      {hunk.lines.map((line, index) => (
-        <Fragment key={index}>
-          <tr className={cn(ROW[line.kind], "group/row")}>
-            <td className={numberCell}>
-              {line.kind === "remove" ? (
-                <AddButton draft={draft} side="LEFT" line={line.oldLine} />
-              ) : null}
-              {line.oldLine}
-            </td>
-            <td className={numberCell}>
-              {line.kind !== "remove" ? (
-                <AddButton draft={draft} side="RIGHT" line={line.newLine} />
-              ) : null}
-              {line.newLine}
-            </td>
-            <td className="w-4 px-1 align-top select-none">
-              <span aria-hidden="true">{SIGN[line.kind]}</span>
-              <span className="sr-only">{WORD[line.kind]}</span>
-            </td>
-            <td className={codeCell}>{line.text}</td>
-          </tr>
-          <UnderRows
-            nodes={[
-              ...threadsUnder(threads, line, { left: true, right: true }),
-              ...draftBoxesUnder(draft, line, { left: true, right: true }),
-              ...composerUnder(draft, line, { left: true, right: true }),
-            ]}
-            columns={4}
-          />
-        </Fragment>
-      ))}
+      {hunk.lines.map((line, index) => {
+        const mark = ctx.marks[base + index];
+        const ids = mark?.ids.join(" ");
+        return (
+          <Fragment key={index}>
+            <tr
+              className={cn(ROW[line.kind], "group/row")}
+              data-range={ids || undefined}
+              data-range-ai={
+                mark?.ids.some((id) => ctx.byId.get(id)?.source === "ai")
+                  ? ""
+                  : undefined
+              }
+              data-range-first={mark?.first.join(" ") || undefined}
+              data-range-last={mark?.last.join(" ") || undefined}
+            >
+              <td className={numberCell}>
+                {line.kind === "remove" ? (
+                  <AddButton draft={draft} side="LEFT" line={line.oldLine} />
+                ) : null}
+                {line.oldLine}
+              </td>
+              <td className={numberCell}>
+                {line.kind !== "remove" ? (
+                  <AddButton draft={draft} side="RIGHT" line={line.newLine} />
+                ) : null}
+                {line.newLine}
+              </td>
+              <td className="w-4 px-1 align-top select-none">
+                <span aria-hidden="true">{SIGN[line.kind]}</span>
+                <span className="sr-only">{WORD[line.kind]}</span>
+              </td>
+              <td className={cn(codeCell, ids && "range-cell relative")}>
+                {line.text}
+                {mark?.first.map((id) => {
+                  const note = ctx.byId.get(id)!;
+                  return (
+                    <NotePin
+                      key={id}
+                      n={note.n}
+                      source={note.source}
+                      data-pin={id}
+                    />
+                  );
+                })}
+              </td>
+            </tr>
+            <UnderRows
+              nodes={[
+                ...threadsUnder(
+                  threads,
+                  line,
+                  { left: true, right: true },
+                  ctx,
+                ),
+                ...draftBoxesUnder(
+                  draft,
+                  line,
+                  { left: true, right: true },
+                  ctx,
+                ),
+                ...composerUnder(draft, line, { left: true, right: true }),
+              ]}
+              columns={4}
+            />
+          </Fragment>
+        );
+      })}
     </>
   );
 }
@@ -274,15 +363,17 @@ function SplitHunk({
   hunk,
   threads,
   draft,
+  ctx,
 }: {
   hunk: Hunk;
   threads: ThreadNodes;
   draft: DraftFile;
+  ctx: NoteCtx;
 }) {
   return (
     <>
       <tr className="bg-paper-2 text-muted">
-        <td colSpan={4} className="px-2 py-0.5">
+        <td colSpan={4} className="px-2 py-0.5 text-xs">
           {hunk.header}
         </td>
       </tr>
@@ -294,13 +385,30 @@ function SplitHunk({
           </tr>
           <UnderRows
             nodes={[
-              ...threadsUnder(threads, row.left, { left: true, right: false }),
-              ...threadsUnder(threads, row.right, { left: false, right: true }),
-              ...draftBoxesUnder(draft, row.left, { left: true, right: false }),
-              ...draftBoxesUnder(draft, row.right, {
-                left: false,
-                right: true,
-              }),
+              ...threadsUnder(
+                threads,
+                row.left,
+                { left: true, right: false },
+                ctx,
+              ),
+              ...threadsUnder(
+                threads,
+                row.right,
+                { left: false, right: true },
+                ctx,
+              ),
+              ...draftBoxesUnder(
+                draft,
+                row.left,
+                { left: true, right: false },
+                ctx,
+              ),
+              ...draftBoxesUnder(
+                draft,
+                row.right,
+                { left: false, right: true },
+                ctx,
+              ),
             ]}
             columns={4}
           />
@@ -315,12 +423,14 @@ export function DiffRows({
   hunks,
   layout,
   threads,
+  threadMeta = [],
   idPrefix = "",
 }: {
   path: string;
   hunks: Hunk[];
   layout: "unified" | "split";
   threads: ThreadNodes;
+  threadMeta?: ThreadMeta[];
   idPrefix?: string;
 }) {
   const comments = useFileComments(path);
@@ -354,20 +464,72 @@ export function DiffRows({
           ),
     ),
   };
+  // The notes of this file, GitHub threads and draft comments in one sequence, numbered by their
+  // position in the diff (lib/pr/notes.ts).
+  const ctx = useMemo<NoteCtx>(() => {
+    const flat = hunks.flatMap((hunk) => hunk.lines);
+    const inputs: NoteInput[] = [
+      ...threadMeta.map((t) => ({
+        id: t.id,
+        source: "github" as const,
+        side: t.side,
+        startLine: t.startLine,
+        endLine: t.endLine,
+        order: t.order,
+      })),
+      ...comments
+        .filter((c) => c.state === "active")
+        .map((c) => ({
+          id: draftNoteId(c),
+          source: (c.source === "ai"
+            ? "ai"
+            : c.source === "mine"
+              ? "mine"
+              : "github") as NoteInput["source"],
+          side: (c.side === "LEFT" ? "left" : "right") as NoteInput["side"],
+          startLine: c.startLine ?? c.line,
+          endLine: c.line,
+          // Draft comments come after the threads that were there before, oldest id first.
+          order: 1e15 + c.id,
+        })),
+    ];
+    const { notes } = computeNotes(
+      inputs,
+      flat.map((l) => ({ oldLine: l.oldLine, newLine: l.newLine })),
+    );
+    return {
+      byId: new Map(notes.map((n) => [n.id, n])),
+      marks: rowNotes(notes, flat.length),
+    };
+  }, [hunks, threadMeta, comments]);
+  // Index of each hunk's first line among all the lines of the file.
+  const starts = hunks.reduce<number[]>((all, hunk, index) => {
+    all.push(index === 0 ? 0 : all[index - 1] + hunks[index - 1].lines.length);
+    return all;
+  }, []);
   return (
     <tbody>
-      {hunks.map((hunk, index) =>
-        layout === "split" ? (
-          <SplitHunk key={index} hunk={hunk} threads={threads} draft={draft} />
+      {hunks.map((hunk, index) => {
+        const at = starts[index];
+        return layout === "split" ? (
+          <SplitHunk
+            key={index}
+            hunk={hunk}
+            threads={threads}
+            draft={draft}
+            ctx={ctx}
+          />
         ) : (
           <UnifiedHunk
             key={index}
             hunk={hunk}
             threads={threads}
             draft={draft}
+            ctx={ctx}
+            base={at}
           />
-        ),
-      )}
+        );
+      })}
     </tbody>
   );
 }

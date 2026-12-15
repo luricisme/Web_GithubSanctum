@@ -105,7 +105,7 @@ export function RepoPicker({ groups, rules, mode, listedAt }: Props) {
       ) : visible.length === 0 ? (
         <StatusNote>No repository matches that search.</StatusNote>
       ) : (
-        <ul className="m-0 list-none bw-t-bar border-ink p-0">
+        <ul className="m-0 list-none bw-t-hair border-rule p-0">
           {visible.map(({ group, repos, forceOpen }) => {
             const isOpen = forceOpen || open.has(group.owner);
             return (

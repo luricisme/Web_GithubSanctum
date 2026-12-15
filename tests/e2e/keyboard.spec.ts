@@ -3,8 +3,12 @@ import { expect, test, type Page } from "./helpers/hydrated";
 import { fixtureAction, resetStack, setFixtureMode } from "./helpers/stack";
 import { showRateLimitedError, showStoredCopy } from "./helpers/pr-states";
 
-// Tab order in reading order: header, tabs, toolbar, then the first row.
+// Tab order in reading order: the top bar (feature 008: Inbox, Setup, the theme switch), the header,
+// tabs, toolbar, then the first row.
 const STOPS: ((page: Page) => Locator)[] = [
+  (page) => page.getByRole("banner").getByRole("link", { name: "Inbox" }),
+  (page) => page.getByRole("banner").getByRole("link", { name: "Setup" }),
+  (page) => page.getByRole("button", { name: "Dark theme" }),
   (page) => page.getByRole("button", { name: "Refresh" }),
   (page) => page.getByRole("tab", { name: "My PRs" }),
   (page) => page.getByRole("searchbox", { name: /Search/ }),
@@ -117,8 +121,10 @@ test.describe("PR page", () => {
       expect(info.outlineWidth, info.name).toBeGreaterThan(0);
       seen.push(info.name);
     }
-    expect(seen[0]).toBe("Back to inbox");
-    expect(seen[1]).toBe("Open on GitHub");
+    // The top bar comes first (feature 008), then the page's own header, in reading order.
+    expect(seen.slice(0, 3)).toEqual(["Inbox", "Setup", "Dark theme"]);
+    expect(seen[3]).toBe("Back to inbox");
+    expect(seen[4]).toBe("Open on GitHub");
     expect(seen.length).toBeGreaterThan(4);
   });
 });
@@ -128,8 +134,9 @@ test.describe("PR page, Files changed", () => {
     page,
   }) => {
     await page.goto("/pr/lumen-works/billing-api/482?tab=files");
+    // The file list is a "Files (n)" button below 1360px (feature 008), so wait for the first file.
     await expect(
-      page.getByRole("navigation", { name: "Changed files" }),
+      page.locator("details[data-file-path] summary").first(),
     ).toBeVisible();
     await expect(page.locator("[data-pr-frame][data-hydrated]")).toBeAttached();
     // Radix makes the tab list tabbable once its tabs have registered, a moment after hydration.
@@ -201,7 +208,8 @@ test.describe("PR page, thread panel", () => {
     }
     const at = (needle: string) =>
       seen.findIndex((entry) => entry.includes(needle));
-    expect(at("Back to inbox")).toBe(0);
+    // The top bar (Inbox, Setup, the theme switch) comes first: feature 008 adds those three stops.
+    expect(at("Back to inbox")).toBe(3);
     expect(at("tab:Conversation")).toBeGreaterThan(at("Open on GitHub"));
     // The panel comes after the tabs: its button (wide) or its summary (narrow, closed).
     const afterTabs = at("tab:Conversation");

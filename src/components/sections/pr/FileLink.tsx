@@ -19,7 +19,7 @@ export function FileLink({
     <a
       href={href}
       title={title}
-      className="block truncate text-accent underline hover:text-ink"
+      className="block truncate font-mono text-ink underline hover:text-ink-2"
       onClick={() => {
         const target = document.getElementById(href.slice(1));
         if (target instanceof HTMLDetailsElement) target.open = true;

@@ -16,10 +16,13 @@ export function ThreadBox({
   now,
   idPrefix = "",
   newIds = NO_NEW_IDS,
+  bare = false,
 }: {
   thread: ReviewThread;
   now: Date;
   idPrefix?: string;
+  // Inside a margin note, whose card is already drawn around it (NoteShell): no frame of its own.
+  bare?: boolean;
   // Comments that came after my previous visit, from somebody else.
   newIds?: ReadonlySet<string>;
 }) {
@@ -79,7 +82,9 @@ export function ThreadBox({
     tabIndex: -1,
     className: cn(
       `scroll-mt-16 ${CURRENT_RING}`,
-      "my-1 w-full max-w-prose bw-l-bar border-l-source-github bg-paper px-3 py-2 text-sm",
+      "w-full text-sm",
+      !bare &&
+        "my-1 max-w-prose rounded-card bw-hair border-rule bg-paper-3 p-3 shadow-soft",
     ),
   };
   if (thread.isResolved) {

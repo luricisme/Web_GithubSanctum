@@ -356,7 +356,11 @@ export function SubmitDialog() {
                     No line comments will be posted.
                   </p>
                 ) : (
-                  <ol className="m-0 flex max-h-72 list-none flex-col gap-2 overflow-auto p-0">
+                  <ol
+                    tabIndex={0}
+                    aria-label="Comments to post"
+                    className="m-0 flex max-h-72 list-none flex-col gap-2 overflow-auto p-0"
+                  >
                     {preview.comments.map((c) => (
                       <li
                         key={c.id}
@@ -448,7 +452,9 @@ export function SubmitDialog() {
                 </div>
               </div>
               {problem ? (
-                <p className="m-0 text-sm text-destructive">{problem}</p>
+                <p className="m-0 rounded-control bg-destructive-bg px-2 py-1 text-sm text-destructive">
+                  {problem}
+                </p>
               ) : null}
             </>
           ) : null}

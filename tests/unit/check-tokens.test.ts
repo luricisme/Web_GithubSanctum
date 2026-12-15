@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { scanSource } from "../../scripts/check-tokens.mjs";
+import { scanRepo, scanSource } from "../../scripts/check-tokens.mjs";
 
 const dir = join(__dirname, "fixtures", "tokens");
 const scan = (name: string) =>
@@ -42,5 +42,23 @@ describe("check-tokens scanner", () => {
   it("ignores values that only appear in comments", () => {
     const src = `/* old: #fff */\n// color: #000\nexport const a = 1;\n`;
     expect(scanSource(src, "a.ts")).toEqual([]);
+  });
+});
+
+describe("light-dark() colours (feature 008)", () => {
+  it("flags a light-dark(oklch(...)) written in a component", () => {
+    const failures = scanSource(
+      "export const a = `light-dark(oklch(0.9 0 0), oklch(0.2 0 0))`;",
+      "a.tsx",
+    );
+    expect(failures.length).toBeGreaterThan(0);
+    expect(failures[0].rule).toBe("color literal");
+  });
+
+  it("does not flag the same colours in the token file, which the repo scan excludes", () => {
+    // scanRepo skips src/styles/tokens.css, the one place light-dark(oklch(...)) is written.
+    expect(
+      scanRepo().filter((f) => f.file === "src/styles/tokens.css"),
+    ).toEqual([]);
   });
 });

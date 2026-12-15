@@ -39,7 +39,7 @@ export function InboxHeader({
         {closedDrafts > 0 ? (
           <Link
             href="/drafts"
-            className="text-xs text-accent underline underline-offset-4 hover:text-ink"
+            className="text-sm text-ink underline underline-offset-4 hover:text-ink-2"
           >
             Drafts of closed PRs ({closedDrafts})
           </Link>

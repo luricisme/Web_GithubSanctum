@@ -6,7 +6,7 @@ import { Dialog as DialogPrimitive } from "radix-ui";
 import { cn } from "@/lib/utils";
 
 // A modal dialog on the Radix primitive (the shadcn `dialog`, written by hand on the project's
-// tokens: square, bordered, paper surface). Focus is trapped and returned by Radix; the close
+// tokens: rounded, hairline, brightest paper). Focus is trapped and returned by Radix; the close
 // button has an accessible name; the overlay does no animation, so there is nothing to reduce.
 
 function Dialog(props: React.ComponentProps<typeof DialogPrimitive.Root>) {
@@ -32,7 +32,7 @@ function DialogOverlay({
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
-      className={cn("fixed inset-0 z-50 bg-ink/60", className)}
+      className={cn("fixed inset-0 z-50 bg-scrim", className)}
       {...props}
     />
   );
@@ -52,7 +52,7 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "fixed inset-x-4 top-1/2 z-50 mx-auto flex max-h-[90dvh] max-w-3xl -translate-y-1/2 flex-col gap-4 overflow-y-auto bw-bar border-ink bg-paper p-4 text-ink shadow-pop md:p-6",
+          "fixed inset-x-4 top-1/2 z-50 mx-auto flex max-h-[90dvh] max-w-3xl -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-card bw-hair border-rule bg-paper-3 p-4 text-ink shadow-pop md:p-6",
           className,
         )}
         {...props}
@@ -60,7 +60,7 @@ function DialogContent({
         {children}
         <DialogPrimitive.Close
           data-slot="dialog-close-x"
-          className="absolute top-2 right-2 inline-flex size-8 items-center justify-center bw-hair border-rule bg-paper text-ink hover:bg-paper-2"
+          className="absolute top-2 right-2 inline-flex size-8 items-center justify-center rounded-control bw-hair border-input bg-paper-3 text-ink hover:bg-paper-2"
         >
           <XIcon aria-hidden="true" className="size-4" />
           <span className="sr-only">{closeLabel}</span>
@@ -97,7 +97,7 @@ function DialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("m-0 text-lg font-bold text-ink", className)}
+      className={cn("m-0 text-lg font-medium text-ink", className)}
       {...props}
     />
   );

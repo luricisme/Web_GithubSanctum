@@ -56,7 +56,7 @@ export function SchedulePanel({ page }: { page: SchedulePage }) {
 
       <div className="flex flex-col gap-2">
         <h2 className="m-0 text-lg font-bold">Status</h2>
-        <dl className="m-0 bw-t-bar border-ink">
+        <dl className="m-0 bw-t-hair border-rule">
           <Row term="Last fetch">
             {lastFetch ? (
               <>

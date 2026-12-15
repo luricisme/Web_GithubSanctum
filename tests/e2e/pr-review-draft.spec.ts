@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openThreadStrip } from "./helpers/files";
 import { fixtureAction, resetStack, setFixtureMode } from "./helpers/stack";
 
 // Feature 007, User Story 2: edit in place, delete with a one-click reason and restore, add my own
@@ -86,6 +87,7 @@ test.describe("@stateful", () => {
     await reasons.getByRole("button", { name: "Duplicate" }).click();
     await expect(box(page, "ai")).toHaveCount(0);
 
+    await openThreadStrip(page);
     const deleted = page.locator('[data-testid="deleted-list"]:visible');
     await deleted.locator("summary").click();
     await expect(deleted).toContainText("Reason: Duplicate");
@@ -105,6 +107,7 @@ test.describe("@stateful", () => {
     await mine.getByRole("button", { name: "Delete" }).click();
     await mine.getByRole("button", { name: "Skip" }).click();
     await expect(box(page, "mine")).toHaveCount(0);
+    await openThreadStrip(page);
     const deleted = page.locator('[data-testid="deleted-list"]:visible');
     await deleted.locator("summary").click();
     await expect(deleted).not.toContainText("Reason:");

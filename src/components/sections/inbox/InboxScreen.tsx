@@ -110,7 +110,7 @@ export function InboxScreen({
     state === "ready" ? (
       <ul
         aria-label="Pull requests"
-        className="m-0 list-none bw-t-bar border-ink p-0"
+        className="m-0 list-none bw-t-hair border-rule p-0"
       >
         {rows.map((pr) => (
           <PrRow key={pr.id} pr={pr} backQuery={backQuery} />

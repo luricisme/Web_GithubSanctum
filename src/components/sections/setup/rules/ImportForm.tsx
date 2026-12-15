@@ -165,7 +165,7 @@ export function ImportForm() {
 
       {preview?.ok ? (
         <div
-          className="flex flex-col gap-3 bw-hair border-ink-rule p-4"
+          className="flex flex-col gap-3 rounded-card bw-hair border-rule bg-paper-3 p-4 shadow-soft"
           data-import-preview
         >
           <p className="m-0 text-sm">

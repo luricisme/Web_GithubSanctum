@@ -5,6 +5,8 @@ import type { DiffLayout } from "@/lib/settings/schema";
 import { FileList } from "./FileList";
 import { FileSection } from "./FileSection";
 import { LayoutToggle } from "./LayoutToggle";
+import { LineCounts } from "./LineCounts";
+import { SourceLegend } from "./NoteShell";
 import { ThreadBox } from "./ThreadBox";
 import { ViewedCount, ViewedProvider, ViewedStatus } from "./ViewedToggle";
 
@@ -64,8 +66,10 @@ export function FilesView({
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <p className="m-0 text-sm text-ink">
           {totals.files} {totals.files === 1 ? "file" : "files"} &middot;{" "}
-          <span className="text-diff-add">+{totals.additions}</span>{" "}
-          <span className="text-diff-remove">&minus;{totals.deletions}</span>
+          <LineCounts
+            additions={totals.additions}
+            deletions={totals.deletions}
+          />
           {tracked ? (
             <>
               {" "}
@@ -73,7 +77,10 @@ export function FilesView({
             </>
           ) : null}
         </p>
-        <LayoutToggle layout={layout} />
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <SourceLegend />
+          <LayoutToggle layout={layout} />
+        </div>
       </div>
       {tracked ? (
         <ViewedStatus />
@@ -91,22 +98,48 @@ export function FilesView({
         <p className="m-0 text-sm text-muted">No files changed.</p>
       ) : (
         <>
-          <FileList files={detail.files} placement={placement} />
-          <div className="flex flex-col gap-3">
-            {detail.files.map((file, index) => (
-              <FileSection
-                key={file.path}
-                file={file}
-                index={index}
-                open={opens[index]}
-                placement={placement.files[file.path]}
-                layout={layout}
-                now={now}
-                newIds={newIds}
-                marks={tracked}
-                githubUrl={githubUrl}
+          <div className="grid gap-4 rail:grid-cols-[var(--rail-w)_minmax(0,1fr)] rail:gap-6">
+            {/* From 1360px the list is a rail that stays beside the files; below that it is one
+                button above them, so the code keeps its width. */}
+            <aside
+              data-files-rail=""
+              className="hidden rail:sticky rail:top-4 rail:block rail:self-start"
+            >
+              <FileList
+                files={detail.files}
+                placement={placement}
+                className="max-h-[calc(100vh-var(--space-12))]"
               />
-            ))}
+            </aside>
+            <details
+              data-files-disclosure=""
+              className="rounded-card bw-hair border-rule bg-paper-2 rail:hidden"
+            >
+              <summary className="cursor-pointer px-3 py-2 text-base font-medium text-ink">
+                Files ({detail.files.length})
+              </summary>
+              <FileList
+                files={detail.files}
+                placement={placement}
+                className="max-h-96 rounded-none border-0"
+              />
+            </details>
+            <div className="flex min-w-0 flex-col gap-3">
+              {detail.files.map((file, index) => (
+                <FileSection
+                  key={file.path}
+                  file={file}
+                  index={index}
+                  open={opens[index]}
+                  placement={placement.files[file.path]}
+                  layout={layout}
+                  now={now}
+                  newIds={newIds}
+                  marks={tracked}
+                  githubUrl={githubUrl}
+                />
+              ))}
+            </div>
           </div>
         </>
       )}
@@ -126,7 +159,7 @@ export function FilesView({
           </h2>
           {placement.orphans.map((thread) => (
             <div key={thread.id}>
-              <p className="m-0 text-xs break-all text-muted">
+              <p className="m-0 font-mono text-xs break-all text-muted">
                 {visibleEscapes(thread.path)}
               </p>
               <ThreadBox thread={thread} now={now} newIds={newIds} />

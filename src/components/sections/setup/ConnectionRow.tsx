@@ -7,11 +7,22 @@ import type { ReactNode } from "react";
 import type { RowText, Tone } from "@/lib/connections/github-status";
 import { cn } from "@/lib/utils";
 
+// A status is words and an icon on the pastel of its own role: near-black text is only ever set on
+// the fill that belongs to it.
 const TONE: Record<Tone, { icon: typeof CheckCircle2Icon; className: string }> =
   {
-    ok: { icon: CheckCircle2Icon, className: "text-ci-passing" },
-    attention: { icon: AlertTriangleIcon, className: "text-ci-pending" },
-    error: { icon: AlertCircleIcon, className: "text-destructive" },
+    ok: {
+      icon: CheckCircle2Icon,
+      className: "bg-ci-passing-bg text-ci-passing",
+    },
+    attention: {
+      icon: AlertTriangleIcon,
+      className: "bg-ci-pending-bg text-ci-pending",
+    },
+    error: {
+      icon: AlertCircleIcon,
+      className: "bg-destructive-bg text-destructive",
+    },
   };
 
 // One row of the Connections section: the name, the status in words with an icon (never colour
@@ -39,7 +50,7 @@ export function ConnectionRow({
       <div className="flex min-w-0 flex-col gap-1">
         <p
           className={cn(
-            "m-0 flex items-start gap-2 text-sm font-medium",
+            "m-0 flex w-fit items-start gap-2 rounded-control px-2 py-1 text-sm font-medium",
             className,
           )}
         >

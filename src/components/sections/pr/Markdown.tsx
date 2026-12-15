@@ -121,7 +121,7 @@ function componentsFor({ diffHunk, replaces }: Context): Components {
       <td className="bw-hair border-rule px-2 py-1">{children}</td>
     ),
     code: ({ children }) => (
-      <code className="bg-paper-2 px-1 font-mono text-xs break-words">
+      <code className="rounded-control bg-paper-2 px-1 font-mono text-sm break-words">
         {children}
       </code>
     ),
@@ -143,7 +143,7 @@ function componentsFor({ diffHunk, replaces }: Context): Components {
       }
       return (
         <pre
-          className="my-2 max-w-full overflow-x-auto bg-paper-2 p-3 text-xs"
+          className="my-2 max-w-full overflow-x-auto rounded-control bg-paper-2 p-3 font-mono text-sm"
           tabIndex={0}
         >
           {text}
@@ -182,7 +182,10 @@ function formatted(source: string, context: Context): ReactNode {
 
 export function Markdown({ source, diffHunk, replaces = 1 }: Props) {
   return (
-    <div className="max-w-prose min-w-0 text-sm break-words text-ink">
+    <div
+      data-prose=""
+      className="max-w-prose min-w-0 text-base break-words text-ink"
+    >
       {formatted(source, { diffHunk, replaces })}
     </div>
   );

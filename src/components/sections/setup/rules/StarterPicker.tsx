@@ -32,7 +32,7 @@ export function StarterPicker() {
       <p className="m-0 text-sm text-ink-2">
         A starting point you can edit. Read the rules first if you like.
       </p>
-      <ul className="m-0 list-none bw-t-bar border-ink p-0">
+      <ul className="m-0 list-none bw-t-hair border-rule p-0">
         {STARTER_SETS.map((starter) => (
           <li
             key={starter.key}

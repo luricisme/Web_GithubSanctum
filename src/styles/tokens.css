@@ -1,85 +1,118 @@
 /*
  * Design tokens: the only place a colour, font family, size, space, radius, shadow or motion
- * value is written (constitution III). Direction: Wayfind (Hallmark, signage: cool grey paper,
- * blue-black ink, Chivo Mono throughout, square 2px borders, cobalt for what is live). Light is
- * its `platform` colourway; dark is its `night` colourway, chosen by the OS setting only.
- * Names and roles: specs/002-design-foundation/contracts/tokens.md. Locked in design.md.
+ * value is written (constitution III). Direction: Sky (feature 008, specs/008-design-refresh):
+ * a white page, near-black ink, pastel fills with near-black text, Figtree for reading and
+ * JetBrains Mono for code, 12px and 8px corners, hairlines and soft shadows. Every colour is written
+ * once as light-dark(<light>, <dark>); a data-theme attribute on <html> picks a side, and with none
+ * the system setting decides. Names, roles and starting values:
+ * specs/008-design-refresh/contracts/tokens.md and palette.md. Locked in design.md (feature 008). This replaces the
+ * Wayfind rules of feature 002 (all monospace, system theme only).
  */
 :root {
   color-scheme: light dark;
 
-  /* Base colour */
-  --color-paper: oklch(95.5% 0.006 250);
-  --color-paper-2: oklch(91% 0.009 250);
-  --color-paper-3: oklch(99.5% 0.005 250);
-  --color-ink: oklch(16% 0.014 262);
-  --color-ink-2: oklch(29% 0.014 262);
-  --color-muted: oklch(47% 0.016 260);
-  --color-rule: oklch(80% 0.011 250);
-  --color-ink-rule: oklch(34% 0.014 262);
-  --color-accent: oklch(51% 0.22 264);
-  --color-accent-2: oklch(81% 0.16 82);
-  --color-accent-2-ink: oklch(16% 0.014 262);
-  --color-accent-ink: oklch(99.5% 0.003 250);
-  --color-focus: oklch(51% 0.22 264);
+  /* Pastel primitives: small fills (chips, badges, avatars) take near-black text, in both themes. */
+  --pastel-green: light-dark(oklch(92.5% 0.06 155), oklch(86% 0.08 155));
+  --pastel-pink: light-dark(oklch(93% 0.045 10), oklch(86% 0.07 10));
+  --pastel-butter: light-dark(oklch(94% 0.07 95), oklch(88% 0.08 95));
+  --pastel-sky: light-dark(oklch(92% 0.05 225), oklch(86% 0.06 225));
+  --pastel-lilac: light-dark(oklch(92% 0.05 300), oklch(86% 0.07 300));
+  --pastel-peach: light-dark(oklch(93% 0.05 50), oklch(86% 0.07 50));
+  --pastel-grey: light-dark(oklch(94% 0.005 260), oklch(82% 0.005 260));
+  --color-on-pastel: light-dark(oklch(17% 0.005 260), oklch(17% 0.005 260));
 
-  /* Roles: a mark colour and a tint for each. Meaning is also carried by an icon and a text label. */
-  --color-source-github: oklch(34% 0.03 262);
-  --color-source-github-bg: oklch(91% 0.01 250);
-  --color-source-ai: oklch(44% 0.17 305);
-  --color-source-ai-bg: oklch(94% 0.03 305);
-  --color-source-mine: oklch(46% 0.2 264);
-  --color-source-mine-bg: oklch(94% 0.03 264);
-  --color-diff-add: oklch(40% 0.12 150);
-  --color-diff-add-bg: oklch(93% 0.05 150);
-  --color-diff-remove: oklch(42% 0.17 27);
-  --color-diff-remove-bg: oklch(94% 0.04 27);
-  --color-diff-context: oklch(47% 0.016 260);
-  --color-diff-context-bg: oklch(97% 0.004 250);
-  --color-diff-highlight: oklch(30% 0.07 82);
-  --color-diff-highlight-bg: oklch(90% 0.12 85);
-  --color-ci-passing: oklch(40% 0.12 150);
-  --color-ci-passing-bg: oklch(93% 0.05 150);
-  --color-ci-failing: oklch(42% 0.17 27);
-  --color-ci-failing-bg: oklch(94% 0.04 27);
-  --color-ci-pending: oklch(40% 0.09 70);
-  --color-ci-pending-bg: oklch(92% 0.09 85);
-  --color-ci-none: oklch(47% 0.016 260);
-  --color-ci-none-bg: oklch(94% 0.006 250);
-  --color-review-approved: oklch(38% 0.11 160);
-  --color-review-approved-bg: oklch(93% 0.05 160);
-  --color-review-changes: oklch(42% 0.15 50);
-  --color-review-changes-bg: oklch(93% 0.05 55);
-  --color-review-pending: oklch(36% 0.04 262);
-  --color-review-pending-bg: oklch(93% 0.01 250);
-  --color-label-draft: oklch(47% 0.016 260);
-  --color-label-draft-bg: oklch(91% 0.009 250);
-  --color-label-new: oklch(46% 0.2 264);
-  --color-label-new-bg: oklch(94% 0.03 264);
-  --color-label-changed: oklch(40% 0.09 195);
-  --color-label-changed-bg: oklch(93% 0.04 195);
-  --color-destructive: oklch(42% 0.19 27);
-  --color-destructive-bg: oklch(94% 0.04 27);
+  /* Base colour: black, white and grey with no hue tint. */
+  --color-paper: light-dark(oklch(99.6% 0.005 260), oklch(14% 0.005 260));
+  --color-paper-2: light-dark(oklch(97.2% 0.005 260), oklch(18.5% 0.005 260));
+  --color-paper-3: light-dark(oklch(99.8% 0.005 260), oklch(11.5% 0.005 260));
+  --color-ink: light-dark(oklch(17% 0.005 260), oklch(96% 0.005 260));
+  --color-ink-2: light-dark(oklch(32% 0.005 260), oklch(85% 0.005 260));
+  --color-muted: light-dark(oklch(47% 0.005 260), oklch(70% 0.005 260));
+  /* Decorative hairline (cards, rows, rails) and the boundary of a control (3:1 on the page). */
+  --color-rule: light-dark(oklch(92.5% 0.005 260), oklch(27% 0.005 260));
+  --color-ink-rule: light-dark(oklch(62% 0.005 260), oklch(52% 0.005 260));
+  /* The primary action fill is near-black in light and near-white in dark. */
+  --color-accent: light-dark(oklch(17% 0.005 260), oklch(96% 0.005 260));
+  --color-accent-ink: light-dark(oklch(99.6% 0.005 260), oklch(14% 0.005 260));
+  --color-accent-2: var(--pastel-butter);
+  --color-accent-2-ink: var(--color-on-pastel);
+  /* The dimmed backdrop behind a dialog: dark in both themes (ink is near-white at night). */
+  --color-scrim: light-dark(
+    oklch(17% 0.005 260 / 0.5),
+    oklch(4% 0.005 260 / 0.7)
+  );
+  --color-focus: light-dark(oklch(17% 0.005 260), oklch(96% 0.005 260));
 
-  /* Type: one family, set in mono throughout (the board's face). */
+  /* The AI note: a pale (light) or deep (dark) wash for its area, a stronger sky line for its edge. */
+  --color-ai-wash: light-dark(oklch(96% 0.02 225), oklch(23% 0.025 225));
+  --color-ai-edge: light-dark(oklch(62% 0.09 225), oklch(72% 0.09 225));
+
+  /* Roles: a mark colour and a fill for each. Chips take near-black text on a pastel; the diff rows
+     are areas, pale in light and a deep tint in dark, with the theme's own ink on them. Meaning is
+     also carried by an icon or shape and a text word. */
+  --color-source-github: var(--color-on-pastel);
+  --color-source-github-bg: var(--pastel-grey);
+  --color-source-ai: var(--color-on-pastel);
+  --color-source-ai-bg: var(--pastel-sky);
+  --color-source-mine: var(--color-on-pastel);
+  --color-source-mine-bg: var(--pastel-lilac);
+  --color-diff-add: var(--color-ink);
+  --color-diff-add-bg: light-dark(oklch(95.5% 0.045 155), oklch(26% 0.035 155));
+  --color-diff-remove: var(--color-ink);
+  --color-diff-remove-bg: light-dark(oklch(95.5% 0.03 10), oklch(26% 0.035 10));
+  --color-diff-context: var(--color-muted);
+  --color-diff-context-bg: var(--color-paper-3);
+  --color-diff-highlight: var(--color-ink);
+  --color-diff-highlight-bg: light-dark(oklch(94% 0.07 95), oklch(33% 0.06 95));
+  --color-ci-passing: var(--color-on-pastel);
+  --color-ci-passing-bg: var(--pastel-green);
+  --color-ci-failing: var(--color-on-pastel);
+  --color-ci-failing-bg: var(--pastel-pink);
+  --color-ci-pending: var(--color-on-pastel);
+  --color-ci-pending-bg: var(--pastel-butter);
+  --color-ci-none: var(--color-on-pastel);
+  --color-ci-none-bg: var(--pastel-grey);
+  --color-review-approved: var(--color-on-pastel);
+  --color-review-approved-bg: var(--pastel-green);
+  --color-review-changes: var(--color-on-pastel);
+  --color-review-changes-bg: var(--pastel-peach);
+  --color-review-pending: var(--color-on-pastel);
+  --color-review-pending-bg: var(--pastel-butter);
+  --color-label-draft: var(--color-on-pastel);
+  --color-label-draft-bg: var(--pastel-grey);
+  --color-label-new: var(--color-on-pastel);
+  --color-label-new-bg: var(--pastel-lilac);
+  --color-label-changed: var(--color-on-pastel);
+  --color-label-changed-bg: var(--pastel-peach);
+  --color-destructive: var(--color-on-pastel);
+  --color-destructive-bg: var(--pastel-pink);
+
+  /* Avatars: five pastels, picked by a stable hash of the login. */
+  --color-avatar-1: var(--pastel-pink);
+  --color-avatar-2: var(--pastel-green);
+  --color-avatar-3: var(--pastel-butter);
+  --color-avatar-4: var(--pastel-sky);
+  --color-avatar-5: var(--pastel-lilac);
+
+  /* Type: Figtree for reading, JetBrains Mono for code. Both are self-hosted (src/app/layout.tsx). */
   --font-body:
-    var(--font-face-body), ui-monospace, "SFMono-Regular", Menlo, Consolas,
-    monospace;
+    var(--font-face-body), ui-sans-serif, "Segoe UI", system-ui, sans-serif;
   --font-display: var(--font-body);
-  --font-mono: var(--font-body);
-  --text-xs: 0.8125rem;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
+  --font-mono:
+    var(--font-face-mono), ui-monospace, "Cascadia Code", Consolas, monospace;
+  --text-xs: 0.875rem;
+  --text-sm: 1rem;
+  --text-base: 1.125rem;
   --text-lg: 1.25rem;
-  --text-xl: 1.5625rem;
-  --text-2xl: 1.953rem;
-  --text-3xl: 2.441rem;
-  --leading-tight: 1.05;
-  --leading-normal: 1.55;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+  --text-3xl: 2.5rem;
+  --leading-tight: 1.2;
+  --leading-normal: 1.6;
   --weight-regular: 400;
   --weight-medium: 500;
-  --weight-strong: 800;
-  --tracking-display: -0.03em;
+  --weight-strong: 500;
+  --tracking-display: -0.02em;
 
   /* Space */
   --space-unit: 0.25rem;
@@ -97,78 +130,42 @@
   --space-12: 6rem;
   --container: 90rem;
 
-  /* Shape and depth: square, bordered; depth only under a surface that floats. */
-  --radius-card: 0;
-  --radius-control: 0;
+  /* Layout: the bar, the file rail and the margin of the review screen. */
+  --nav-h: 3rem;
+  --rail-w: 17rem;
+  --note-w: 26rem;
+  --leader-w: 2.75rem;
+  --line-code: 1.75rem;
+  --pin: 1.5rem;
+
+  /* Shape and depth: rounded surfaces on hairlines, a soft shadow under what is raised. */
+  --radius-card: 12px;
+  --radius-control: 8px;
   --radius-pill: 999px;
   --rule-hair: 1px;
-  --rule-bar: 2px;
-  --shadow-card: none;
-  --shadow-pop: 0 24px 40px -24px oklch(8% 0.01 260 / 0.6);
+  --rule-bar: 1px;
+  --focus-w: 2px;
+  --shade-1: light-dark(oklch(20% 0.005 260 / 0.05), oklch(5% 0.005 260 / 0.4));
+  --shade-2: light-dark(oklch(20% 0.005 260 / 0.14), oklch(5% 0.005 260 / 0.6));
+  --shade-pop: light-dark(oklch(8% 0.01 260 / 0.6), oklch(2% 0.01 260 / 0.9));
+  --shadow-soft: 0 1px 2px var(--shade-1), 0 8px 24px -14px var(--shade-2);
+  --shadow-card: var(--shadow-soft);
+  --shadow-pop: 0 24px 40px -24px var(--shade-pop);
 
-  /* Motion: board-stiff colour changes, one eased curve for things that move. */
+  /* Motion: short colour changes and one eased curve for things that move. */
   --duration-fast: 120ms;
   --duration-base: 220ms;
   --duration-slow: 420ms;
-  --ease-standard: steps(1, end);
+  --ease-standard: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-paper: oklch(15% 0.012 262);
-    --color-paper-2: oklch(19.5% 0.013 262);
-    --color-paper-3: oklch(24% 0.014 262);
-    --color-ink: oklch(96% 0.005 250);
-    --color-ink-2: oklch(85% 0.008 255);
-    --color-muted: oklch(71% 0.014 258);
-    --color-rule: oklch(31% 0.014 262);
-    --color-ink-rule: oklch(55% 0.014 262);
-    --color-accent: oklch(62% 0.2 264);
-    --color-accent-2: oklch(81% 0.16 82);
-    --color-accent-2-ink: oklch(16% 0.014 262);
-    --color-accent-ink: oklch(15% 0.012 262);
-    --color-focus: oklch(72% 0.17 264);
-
-    --color-source-github: oklch(82% 0.02 255);
-    --color-source-github-bg: oklch(26% 0.014 262);
-    --color-source-ai: oklch(80% 0.12 305);
-    --color-source-ai-bg: oklch(26% 0.06 305);
-    --color-source-mine: oklch(80% 0.12 264);
-    --color-source-mine-bg: oklch(26% 0.07 264);
-    --color-diff-add: oklch(82% 0.13 150);
-    --color-diff-add-bg: oklch(26% 0.06 150);
-    --color-diff-remove: oklch(80% 0.12 27);
-    --color-diff-remove-bg: oklch(26% 0.06 27);
-    --color-diff-context: oklch(71% 0.014 258);
-    --color-diff-context-bg: oklch(21% 0.012 262);
-    --color-diff-highlight: oklch(93% 0.08 85);
-    --color-diff-highlight-bg: oklch(33% 0.07 82);
-    --color-ci-passing: oklch(82% 0.13 150);
-    --color-ci-passing-bg: oklch(26% 0.06 150);
-    --color-ci-failing: oklch(80% 0.12 27);
-    --color-ci-failing-bg: oklch(26% 0.06 27);
-    --color-ci-pending: oklch(84% 0.12 85);
-    --color-ci-pending-bg: oklch(28% 0.06 80);
-    --color-ci-none: oklch(71% 0.014 258);
-    --color-ci-none-bg: oklch(23% 0.012 262);
-    --color-review-approved: oklch(82% 0.12 160);
-    --color-review-approved-bg: oklch(26% 0.05 160);
-    --color-review-changes: oklch(82% 0.12 55);
-    --color-review-changes-bg: oklch(27% 0.06 55);
-    --color-review-pending: oklch(82% 0.03 255);
-    --color-review-pending-bg: oklch(26% 0.014 262);
-    --color-label-draft: oklch(75% 0.014 258);
-    --color-label-draft-bg: oklch(26% 0.014 262);
-    --color-label-new: oklch(80% 0.12 264);
-    --color-label-new-bg: oklch(26% 0.07 264);
-    --color-label-changed: oklch(82% 0.1 195);
-    --color-label-changed-bg: oklch(26% 0.05 195);
-    --color-destructive: oklch(80% 0.13 27);
-    --color-destructive-bg: oklch(26% 0.06 27);
-
-    --shadow-pop: 0 24px 40px -24px oklch(2% 0.01 260 / 0.9);
-  }
+/* The in-app toggle forces one side of every light-dark() above; with no attribute the system decides. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -177,4 +174,9 @@
     --duration-base: 0ms;
     --duration-slow: 0ms;
   }
+}
+
+/* The file list is a rail beside the files from 1360px (feature 008, contracts/margin-notes.md). */
+@theme {
+  --breakpoint-rail: 85rem;
 }
