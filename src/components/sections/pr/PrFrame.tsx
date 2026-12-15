@@ -186,7 +186,9 @@ export function PrFrame({ views, initialTab, panel }: Props) {
         onKeyDown={onKeyDown}
         data-pr-frame=""
         ref={markHydrated}
-        className="gap-3 lg:grid lg:grid-cols-4 lg:gap-x-6"
+        // The panel spans both rows; with two auto rows its extra height would be split between them and
+        // open a gap under the tabs (growing with every draft comment). 1fr takes all of it instead.
+        className="gap-3 lg:grid lg:grid-cols-4 lg:grid-rows-[auto_1fr] lg:gap-x-6"
       >
         {/* Sticky, so a person deep in one view can switch without scrolling up first. */}
         <div className="sticky top-0 z-20 bg-paper py-2 lg:col-span-3">

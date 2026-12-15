@@ -302,10 +302,6 @@ async function Body({
         result.result === "ready" ? result.partial[0] : undefined;
       return (
         <>
-          <div className="flex flex-wrap items-center gap-3">
-            <LoadedLine loadedAt={result.detail.loadedAt} />
-            <RefreshDetail variant="refresh" />
-          </div>
           {result.result === "ready_stored" ? (
             <PrNotice
               kind="stored"
@@ -347,9 +343,13 @@ async function Body({
               number: result.detail.number,
             }}
           >
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <ShortcutHelp />
-              <SubmitDialog />
+            <div className="flex flex-wrap items-center gap-2">
+              <LoadedLine loadedAt={result.detail.loadedAt} />
+              <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                <RefreshDetail variant="refresh" />
+                <ShortcutHelp />
+                <SubmitDialog />
+              </div>
             </div>
             <AiRunPanel
               owner={result.detail.owner}

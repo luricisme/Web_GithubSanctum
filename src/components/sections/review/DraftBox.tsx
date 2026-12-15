@@ -283,15 +283,8 @@ export function DraftBox({
           {error ? <StatusNote kind="error">{error}</StatusNote> : null}
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <SaveAsRuleDialog comment={comment} />
-          </div>
-          {editable ? (
-            mode === "delete" ? (
-              <DeleteReasons
-                onChoose={remove}
-                onCancel={() => setMode("view")}
-              />
-            ) : (
-              <div className="mt-2 flex flex-wrap items-center gap-2">
+            {editable && mode !== "delete" ? (
+              <>
                 <Button
                   type="button"
                   size="xs"
@@ -310,8 +303,11 @@ export function DraftBox({
                 >
                   {draft?.mode === "self" ? "Dismiss" : "Delete"}
                 </Button>
-              </div>
-            )
+              </>
+            ) : null}
+          </div>
+          {editable && mode === "delete" ? (
+            <DeleteReasons onChoose={remove} onCancel={() => setMode("view")} />
           ) : null}
         </>
       )}
