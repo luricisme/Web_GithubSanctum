@@ -134,7 +134,7 @@ describe("fetchInboxPullRequests: activity", () => {
       ]),
       search(`is:pr is:open review-requested:${ME}`, []),
       search(`is:pr is:open assignee:${ME} -author:${ME}`, []),
-    search(`is:pr is:open reviewed-by:${ME} -author:${ME}`, []),
+      search(`is:pr is:open reviewed-by:${ME} -author:${ME}`, []),
     ]);
     const { client, seen } = recordingClient();
     const { mine } = await fetchInboxPullRequests(client, ME);

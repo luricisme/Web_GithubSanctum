@@ -82,6 +82,8 @@ export type ReviewDeps = {
     onProgress: (line: string) => void,
   ) => ReturnType<typeof ensureWorktree>;
   startRun: (input: StartRunInput) => RunHandle;
+  /** Fixture stack and tests: a smaller batch budget than `BATCH_DIFF_CHARS`, so a modest PR still runs in batches. */
+  batchDiffChars?: number;
   /** Tests only: forwarded to `startRun` (a stand-in Copilot command and its config). */
   runOverrides?: Partial<StartRunInput>;
 };
@@ -493,7 +495,7 @@ async function executeRun(
   // 3. batches
   const { batches, overflow, partialFiles } = splitIntoBatches(
     batchFiles,
-    BATCH_DIFF_CHARS,
+    deps.batchDiffChars ?? BATCH_DIFF_CHARS,
     MAX_BATCHES,
   );
   const failedBatches: { batch: number; files: string[]; reason: string }[] =

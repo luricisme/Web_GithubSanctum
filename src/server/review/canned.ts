@@ -15,6 +15,8 @@ import type { ReviewDeps } from "./run";
 // up to three files, and one made-up finding outside the diff that the app must drop and report.
 
 const STEP_MS = Number(process.env.SANCTUM_FIXTURE_REVIEW_MS ?? 700);
+// The fixture PRs are small next to the real batch budget; this keeps the 300-file one in several batches.
+const BATCH_CHARS = 60_000;
 
 function pathsOf(prompt: string): string[] {
   return [
@@ -88,6 +90,7 @@ export function cannedReviewDeps(base: ReviewDeps): ReviewDeps {
   let seen: RestFileItem[] = [];
   return {
     ...base,
+    batchDiffChars: BATCH_CHARS,
     async fetchFiles(ref) {
       const result = await base.fetchFiles(ref);
       seen = result.files;
