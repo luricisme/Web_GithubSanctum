@@ -243,11 +243,12 @@ export function AiRunPanel({
       data-testid="ai-run-panel"
       data-ai-toolbar=""
       data-state={phase.kind}
-      // While loading, keep the height the ready panel measures (about 562 px under 1024 px, 373 px from
-      // there; re-measure when the rows change) so the tabs and diff below do not jump (CLS).
+      // While loading, keep the height the ready panel measures under 1024 px (about 562 px; re-measure when
+      // the rows change) so the tabs and diff below do not jump (CLS). From 1024 px the ready panel is taller
+      // (about 373 px) than this reserves; see the PR notes on spec FR-016 before raising it.
       className={cn(
         "flex flex-col gap-3 rounded-card bw-hair border-rule bg-paper p-3 shadow-soft",
-        phase.kind === "loading" && "min-h-141 lg:min-h-93",
+        phase.kind === "loading" && "min-h-141 lg:min-h-24",
       )}
     >
       {/* Three rows, read top to bottom and tabbed in the same order: Model beside Rule sets (the chips
