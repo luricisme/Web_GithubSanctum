@@ -7,7 +7,7 @@ export const MAX_COMMENT = 60_000;
 export const MAX_SUMMARY = 20_000;
 export const MAX_SCOPE_FILES = 500;
 /** The diff text of one batch (research R3) and the most batches a run starts. */
-export const BATCH_DIFF_CHARS = 60_000;
+export const BATCH_DIFF_CHARS = 500_000;
 export const MAX_BATCHES = 40;
 export const POLL_MS = 1500;
 export const CLOSED_DRAFT_DAYS = 30;

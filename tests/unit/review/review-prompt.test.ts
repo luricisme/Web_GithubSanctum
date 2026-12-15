@@ -116,7 +116,9 @@ it("keeps hostile text inside the data block and cannot close it early", () => {
 });
 
 it("marks a cut file and stops its diff at the budget", () => {
-  const long = `@@ -1,5000 +1,5000 @@\n${Array.from({ length: 5000 }, (_, i) => ` line ${i} ${"x".repeat(40)}`).join("\n")}`;
+  // About 60 characters a line: well over the budget, whatever its value.
+  const lines = Math.ceil(BATCH_DIFF_CHARS / 40);
+  const long = `@@ -1,${lines} +1,${lines} @@\n${Array.from({ length: lines }, (_, i) => ` line ${i} ${"x".repeat(40)}`).join("\n")}`;
   const built = build({ entries: [entry("big.ts", long, true)] });
   expect(built.text).toContain("[diff truncated]");
   expect(built.text.length).toBeLessThan(BATCH_DIFF_CHARS * 2);

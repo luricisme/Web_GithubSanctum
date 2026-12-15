@@ -46,7 +46,7 @@ each file in the batch its diff with **explicit old and new line numbers on ever
 005 live finding (the model commented on an unchanged line) is the reason for the numbers.
 
 Batching (`src/lib/review/batches.ts`, pure): files are taken in PR order and added to a batch while the
-batch's diff stays under `BATCH_DIFF_CHARS` (60,000 characters). A file whose own diff exceeds the budget
+batch's diff stays under `BATCH_DIFF_CHARS` (500,000 characters, about 125,000 tokens; a PR under that is reviewed in one run, see D22). A file whose own diff exceeds the budget
 is its own batch with its diff cut at the budget and marked "truncated"; the result says how many files
 were reviewed only in part. At most `MAX_BATCHES` (40) batches run; a PR beyond that asks the user to
 limit the review to selected files. Rules are filtered per batch by file scope (R13); a rule text is cut
@@ -257,7 +257,7 @@ section of Setup gets a feature. `docs/product.md` records the gap (spec FR-041)
 | Comment text (with its suggestion block) | 60,000 characters (GitHub allows 65,536) | edit and add |
 | Review summary | 20,000 characters | confirm step |
 | Files in a "limit to these files" selection | 500 | run panel |
-| Batch diff budget / batches per run | 60,000 characters / 40 | review prompt |
+| Batch diff budget / batches per run | 500,000 characters / 40 | review prompt |
 | AI findings kept per run | 500 (the schema's existing cap) | answer validation |
 | Poll interval | 1.5 s | run panel |
 | Closed draft retention | 30 days from first seen closed | lifecycle |

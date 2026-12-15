@@ -1,3 +1,4 @@
+import { BATCH_DIFF_CHARS } from "@/lib/review/limits";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { eq, sql } from "drizzle-orm";
@@ -425,11 +426,12 @@ describe("a review run", () => {
 });
 
 describe("batches", () => {
+  // Each file takes 60% of a batch, so no two fit together: three files, three batches.
   const big = (filename: string, status = "modified") =>
     file(
       filename,
       status,
-      `@@ -1 +1,2 @@\n a\n+changed\n+${"x".repeat(35_000)}`,
+      `@@ -1 +1,2 @@\n a\n+changed\n+${"x".repeat(Math.floor(BATCH_DIFF_CHARS * 0.6))}`,
     );
   const THREE = [big("a.txt"), big("b.txt", "added"), big("c.txt")];
 

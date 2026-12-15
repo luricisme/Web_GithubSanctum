@@ -13,7 +13,7 @@ import {
 
 it("keeps the numbers of research R18", () => {
   expect(MAX_COMMENT).toBeLessThan(65_536);
-  expect(BATCH_DIFF_CHARS).toBe(60_000);
+  expect(BATCH_DIFF_CHARS).toBe(500_000);
   expect(MAX_BATCHES).toBe(40);
 });
 
