@@ -139,7 +139,7 @@ export function ModelsPanel({
             Copilot offers no models for this account.
           </p>
         ) : (
-          <ul className="m-0 list-none bw-t-bar border-ink p-0">
+          <ul className="m-0 list-none bw-t-hair border-rule p-0">
             {list.models.map((model) => (
               <ModelRow
                 key={model.id}

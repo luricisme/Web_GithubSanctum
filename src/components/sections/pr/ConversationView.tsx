@@ -31,7 +31,7 @@ export function ConversationView({
         {detail.body.trim() === "" ? (
           <p className="m-0 text-sm text-muted">No description</p>
         ) : (
-          <div className="bw-l-bar border-l-source-github pl-4">
+          <div className="min-w-0">
             <Markdown source={detail.body} />
             {detail.bodyTruncated ? (
               <p className="text-xs text-muted">{TRUNCATED_BODY}</p>

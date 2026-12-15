@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "./helpers/hydrated";
+import { openThreadStrip } from "./helpers/files";
 import { openInbox, withNewActivity, openF1 } from "./helpers/new-activity";
 import {
   showPartial,
@@ -147,7 +148,9 @@ test.describe("forced colors", () => {
     page,
   }) => {
     await page.goto("/");
+    // The top bar has list items too (feature 008): look in the pull request list.
     const badge = page
+      .getByRole("list", { name: "Pull requests" })
       .getByRole("listitem")
       .first()
       .locator('[data-slot="badge"]')
@@ -232,6 +235,7 @@ for (const colorScheme of SCHEMES) {
       await ai.getByRole("button", { name: "Delete" }).click();
       expect(await violations(page)).toEqual([]);
       await ai.getByRole("button", { name: "Duplicate" }).click();
+      await openThreadStrip(page);
       await page
         .locator('[data-testid="deleted-list"]:visible summary')
         .click();
@@ -345,6 +349,7 @@ for (const colorScheme of SCHEMES) {
       await expect(
         page.getByRole("radio", { name: /Only changes since my last review/ }),
       ).toBeChecked();
+      await openThreadStrip(page);
       await expect(
         page.locator('[data-testid="not-anchored"]:visible'),
       ).toBeVisible();

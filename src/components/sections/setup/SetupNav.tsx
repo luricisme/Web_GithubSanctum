@@ -22,8 +22,9 @@ export function SetupNav({ sections }: { sections: SetupSection[] }) {
                 href={section.href}
                 aria-current={current ? "page" : undefined}
                 className={cn(
-                  "block bw-b-bar border-transparent py-1 text-sm text-ink-2 md:bw-b-hair md:bw-l-bar md:border-b-transparent md:py-2 md:pl-3",
-                  current && "border-ink font-medium text-ink",
+                  "block rounded-control px-3 py-2 text-sm text-ink-2 hover:bg-paper-3",
+                  current &&
+                    "bg-paper-3 font-medium text-ink underline underline-offset-4 shadow-soft",
                 )}
               >
                 {section.label}

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openThreadStrip } from "./helpers/files";
 import { fixtureLog, resetStack } from "./helpers/stack";
 
 // US3 scenarios 1 to 6 on F1 (lumen-works/billing-api#482, mine) and F2 (lumen-works/web-app#1207,
@@ -10,14 +11,8 @@ const F2 = "/pr/lumen-works/web-app/1207";
 const width = (page: Page) => page.viewportSize()!.width;
 const isWide = (page: Page) => width(page) >= 1024;
 
-/** Below 1024 px the panel is a closed <details> above the view: open it. */
-async function openPanel(page: Page) {
-  if (isWide(page)) return;
-  const summary = page.getByText(/^Threads and comments \(\d+\)$/);
-  await expect(summary).toBeVisible();
-  const details = page.locator("details", { has: summary });
-  if ((await details.getAttribute("open")) === null) await summary.click();
-}
+/** Below 1024 px, and on the Files changed tab, the panel is a closed <details> strip: open it. */
+const openPanel = openThreadStrip;
 
 const entry = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name });
@@ -146,7 +141,6 @@ test("jump to a thread: the Files tab opens, its file opens, the thread is in vi
   await expect(target).toBeVisible();
   await expect(target).toBeFocused();
   await expect(target).toHaveAttribute("data-current", "true");
-  await expect(link).toHaveAttribute("aria-current", "true");
   await expect
     .poll(async () => {
       const box = await target.boundingBox();
@@ -154,9 +148,10 @@ test("jump to a thread: the Files tab opens, its file opens, the thread is in vi
       return !!box && box.y >= 0 && box.y < view.height;
     })
     .toBe(true);
-
+  // On the Files changed tab the panel is a closed strip; Escape opens it and lands on the entry.
   await page.keyboard.press("Escape");
   await expect(link).toBeFocused();
+  await expect(link).toHaveAttribute("aria-current", "true");
 });
 
 test("jump to a general comment switches to the Conversation and focuses it", async ({

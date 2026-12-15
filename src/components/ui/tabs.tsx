@@ -20,7 +20,8 @@ function Tabs({
   );
 }
 
-// A choice set: square cells that share 2px borders; the chosen cell fills ink.
+// A choice set: a pill track; the chosen tab is lifted on the brightest paper with a boundary that
+// keeps 3:1, so the choice never rests on a fill alone.
 function TabsList({
   className,
   ...props
@@ -29,7 +30,7 @@ function TabsList({
     <TabsPrimitive.List
       data-slot="tabs-list"
       className={cn(
-        "inline-flex w-fit max-w-full items-stretch bw-bar border-ink",
+        "inline-flex w-fit max-w-full items-stretch gap-0.5 rounded-pill bg-paper-2 p-0.5",
         className,
       )}
       {...props}
@@ -45,7 +46,7 @@ function TabsTrigger({
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        "inline-flex h-9 items-center justify-center gap-2 bw-l-bar border-ink px-4 text-sm font-bold whitespace-nowrap text-ink transition-colors duration-(--duration-fast) ease-standard first:border-l-0 hover:bg-paper-2 disabled:pointer-events-none disabled:opacity-50 data-active:bg-ink data-active:text-paper [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "inline-flex h-9 items-center justify-center gap-2 rounded-pill bw-hair border-transparent px-4 text-sm font-medium whitespace-nowrap text-ink-2 transition-colors duration-(--duration-fast) ease-standard hover:text-ink disabled:pointer-events-none disabled:opacity-50 data-active:border-input data-active:bg-paper-3 data-active:text-ink data-active:shadow-soft [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}

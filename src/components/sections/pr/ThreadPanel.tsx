@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   filterEntries,
@@ -42,7 +43,12 @@ function Entry({ entry }: { entry: PanelEntry }) {
           {entry.where}
         </span>
         <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="font-bold break-all text-ink">{entry.author}</span>
+          <span className="inline-flex min-w-0 items-center gap-2">
+            <Avatar login={entry.author} size="sm" />
+            <span className="font-medium break-all text-ink">
+              {entry.author}
+            </span>
+          </span>
           {entry.state ? <StateBadge state={entry.state} /> : null}
           {entry.isNew ? <NewMarker /> : null}
         </span>
@@ -84,7 +90,7 @@ function PanelBody({
             {unresolvedThreads === 1 ? "thread" : "threads"}
           </p>
         </div>
-        <div role="group" aria-label="Show" className="flex">
+        <div role="group" aria-label="Show" className="flex gap-1">
           {(
             [
               ["unresolved", "Unresolved"],
@@ -166,13 +172,15 @@ export function ThreadPanel({
   );
   return (
     <>
-      <details className="bw-hair border-rule lg:hidden">
-        <summary className="cursor-pointer bg-paper-2 px-3 py-2 text-sm font-bold text-ink">
+      <details className="rounded-card bw-hair border-rule lg:hidden group-data-[tab=files]/frame:lg:block">
+        <summary className="cursor-pointer rounded-card bg-paper-2 px-3 py-2 text-base font-medium text-ink">
           Threads and comments ({shown.length})
         </summary>
         {body}
       </details>
-      <div className="hidden bw-hair border-rule lg:block">{body}</div>
+      <div className="hidden rounded-card bw-hair border-rule lg:block group-data-[tab=files]/frame:lg:hidden">
+        {body}
+      </div>
     </>
   );
 }

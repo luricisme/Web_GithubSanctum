@@ -6,11 +6,11 @@ type Props = { removed: string[]; added: string[] };
 // (spec FR-008): the app never writes to GitHub or to a checkout.
 export function SuggestionBlock({ removed, added }: Props) {
   return (
-    <figure className="my-2 bw-hair border-rule">
+    <figure className="my-2 overflow-hidden rounded-control bw-hair border-rule">
       <figcaption className="bg-paper-2 px-3 py-1 text-xs font-bold text-ink">
         Suggested change
       </figcaption>
-      <pre className="m-0 overflow-x-auto text-xs">
+      <pre className="m-0 overflow-x-auto font-mono text-sm">
         {removed.map((line, index) => (
           <Line key={`r${index}`} sign="-" kind="remove" text={line} />
         ))}
@@ -39,7 +39,7 @@ function Line({
   return (
     <code
       className={cn(
-        "block px-3 py-0.5 font-mono whitespace-pre",
+        "block px-3 py-0.5 font-mono whitespace-pre-wrap wrap-anywhere",
         kind === "add"
           ? "bg-diff-add-bg text-diff-add"
           : "bg-diff-remove-bg text-diff-remove",

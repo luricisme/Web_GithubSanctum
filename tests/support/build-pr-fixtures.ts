@@ -889,7 +889,8 @@ const EN = patch(3, 3, [
   '   "checkout": {',
   '-    "email": "E-mail",',
   '+    "email": "Email address",',
-  '+    "postalCode": "Postal code",',
+  // One long line (invented text) so the diff has a line that must wrap (feature 008, FR-003).
+  '+    "postalCode": "Enter the postal code exactly as it appears on the parcel label, including every space and letter, so the carrier can match the address on the first attempt and nobody has to contact the customer again to correct it",',
   "   }",
 ]);
 

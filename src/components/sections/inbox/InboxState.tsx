@@ -95,13 +95,13 @@ export function InboxState({ state, links, failure, onClearFilters }: Props) {
         <ul
           aria-busy="true"
           aria-label="Pull requests"
-          className="m-0 list-none bw-t-bar border-ink p-0"
+          className="m-0 list-none bw-t-hair border-rule p-0"
         >
           {Array.from({ length: SKELETON_ROWS }, (_, i) => (
             <li
               key={i}
               aria-hidden="true"
-              className="grid content-center gap-2 bw-b-hair py-2 lg:h-16 lg:py-1.5"
+              className="grid content-center gap-2 bw-b-hair py-2 lg:h-14 lg:py-1"
             >
               <Skeleton className="h-5 w-2/3" />
               <Skeleton className="h-4 w-1/2" />
@@ -117,7 +117,7 @@ export function InboxState({ state, links, failure, onClearFilters }: Props) {
   return (
     <section
       aria-labelledby="inbox-state-title"
-      className="grid justify-items-center gap-4 bw-t-bar border-ink px-4 py-10 text-center"
+      className="grid justify-items-center gap-4 bw-t-hair border-rule px-4 py-10 text-center"
     >
       {copy.figure ? <HairlineFigure figure="empty" /> : null}
       <h2 id="inbox-state-title" className="text-lg">

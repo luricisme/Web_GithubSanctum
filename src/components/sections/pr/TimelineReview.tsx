@@ -4,6 +4,7 @@ import {
   CircleCheckIcon,
   MessageSquareIcon,
 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import type { TimelineEntry } from "@/lib/pr/schema";
 import { DoneToggle } from "./DoneToggle";
 import { Markdown } from "./Markdown";
@@ -17,15 +18,19 @@ const VERDICT = {
   approved: {
     icon: CircleCheckIcon,
     text: "Approved",
-    tone: "text-review-approved",
+    variant: "review-approved",
   },
   changes_requested: {
     icon: CircleAlertIcon,
     text: "Changes requested",
-    tone: "text-review-changes",
+    variant: "review-changes",
   },
-  commented: { icon: MessageSquareIcon, text: "Commented", tone: "text-muted" },
-  dismissed: { icon: BanIcon, text: "Dismissed", tone: "text-muted" },
+  commented: {
+    icon: MessageSquareIcon,
+    text: "Commented",
+    variant: "secondary",
+  },
+  dismissed: { icon: BanIcon, text: "Dismissed", variant: "secondary" },
 } as const;
 
 export function TimelineReview({
@@ -37,7 +42,7 @@ export function TimelineReview({
   now: Date;
   isNew?: boolean;
 }) {
-  const { icon: Icon, text, tone } = VERDICT[entry.verdict];
+  const { icon: Icon, text, variant } = VERDICT[entry.verdict];
   return (
     <TimelineItem
       kind="review"
@@ -46,13 +51,11 @@ export function TimelineReview({
       itemId={entry.body.trim() !== "" ? entry.id : undefined}
       meta={
         <>
-          <span
-            className={`inline-flex items-center gap-1 text-xs font-bold ${tone}`}
-          >
-            <Icon aria-hidden="true" className="size-4" />
+          <Badge variant={variant}>
+            <Icon aria-hidden="true" />
             <span className="sr-only">Review: </span>
             {text}
-          </span>
+          </Badge>
           <TimeStamp iso={entry.submittedAt} now={now} />
           <GithubLink href={entry.url}>Open on GitHub</GithubLink>
           {entry.body.trim() !== "" ? <DoneToggle itemId={entry.id} /> : null}

@@ -241,53 +241,37 @@ export function AiRunPanel({
     <section
       aria-labelledby={`${id}-title`}
       data-testid="ai-run-panel"
+      data-ai-toolbar=""
       data-state={phase.kind}
-      // While loading, keep roughly the height the form will take so the diff below does not jump (CLS).
+      // While loading, keep roughly the height the bar will take so the diff below does not jump (CLS).
       className={cn(
-        "flex flex-col gap-3 bw-hair border-rule bg-paper-2 p-3",
-        phase.kind === "loading" && "min-h-144 md:min-h-112",
+        "flex flex-col gap-3 rounded-card bw-hair border-rule bg-paper p-3 shadow-soft",
+        phase.kind === "loading" && "min-h-56 lg:min-h-24",
       )}
     >
-      <h2 id={`${id}-title`} className="m-0 text-base font-bold text-ink">
+      {/* Three rows, read top to bottom and tabbed in the same order: Model beside Rule sets (the chips
+          wrap and scroll when there are many), then Instruction with the run button on its right, then
+          what to review, earlier findings and the file limit under a rule. */}
+      <h2
+        id={`${id}-title`}
+        className="m-0 flex items-center gap-2 text-base font-medium text-ink"
+      >
+        <span
+          aria-hidden="true"
+          className="inline-block size-3 bg-pastel-sky [clip-path:polygon(50%_0,100%_50%,50%_100%,0_50%)]"
+        />
         AI review
       </h2>
-
-      {phase.kind === "loading" ? (
-        <p className="m-0 text-sm text-muted" role="status">
-          Checking what a review needs…
-        </p>
-      ) : null}
-      {self ? (
-        <p className="m-0 text-sm text-muted">
-          Your own PR: findings are never sent to GitHub.
-        </p>
-      ) : null}
-      {phase.kind === "failed" ? (
-        <StatusNote kind="error">{phase.message}</StatusNote>
-      ) : null}
-
       {panel ? (
         <>
-          {!panel.preflight.ok ? (
-            <StatusNote kind="info">
-              {panel.preflight.message}{" "}
-              <Link
-                className="text-accent underline hover:text-ink"
-                href={panel.preflight.link}
-              >
-                Open Setup
-              </Link>
-            </StatusNote>
-          ) : null}
-
-          <div className="flex flex-wrap items-end gap-4">
+          <div className="grid gap-x-6 gap-y-3 lg:grid-cols-[14rem_minmax(0,1fr)]">
             <div className="flex flex-col gap-1">
               <Label htmlFor={`${id}-model`}>Model</Label>
               <Select
                 id={`${id}-model`}
                 value={model}
                 disabled={running || panel.models.length === 0}
-                className="w-72 max-w-full"
+                className="w-full"
                 onChange={(event) => setModel(event.target.value)}
               >
                 {panel.models.length === 0 ? (
@@ -301,44 +285,76 @@ export function AiRunPanel({
                 ))}
               </Select>
             </div>
+            <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
+              <legend className="p-0 text-sm font-medium text-ink">
+                Rule sets
+              </legend>
+              {panel.ruleSets.length === 0 ? (
+                <p className="m-0 text-sm text-muted">
+                  No rule set applies, so the review uses general good practice.{" "}
+                  <Link
+                    className="text-accent underline hover:text-ink"
+                    href="/setup/rule-sets"
+                  >
+                    Add rules in Setup
+                  </Link>
+                </p>
+              ) : (
+                <ul className="m-0 flex max-h-24 list-none flex-wrap gap-2 overflow-y-auto p-0.5">
+                  {panel.ruleSets.map((set) => (
+                    <li
+                      key={set.id}
+                      className="flex items-center gap-2 rounded-pill bw-hair border-ink-rule bg-paper px-3 py-1 text-sm text-ink has-checked:border-transparent has-checked:bg-pastel-sky has-checked:text-on-pastel has-checked:[--color-focus:var(--color-on-pastel)]"
+                    >
+                      <input
+                        id={`${id}-rs-${set.id}`}
+                        type="checkbox"
+                        className="size-4 accent-accent"
+                        checked={ticked.has(set.id)}
+                        disabled={running}
+                        onChange={() => toggleRule(set.id)}
+                      />
+                      <label htmlFor={`${id}-rs-${set.id}`}>{set.name}</label>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </fieldset>
           </div>
 
-          <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
-            <legend className="p-0 text-sm font-medium text-ink">
-              Rule sets
-            </legend>
-            {panel.ruleSets.length === 0 ? (
-              <p className="m-0 text-sm text-muted">
-                No rule set applies, so the review uses general good practice.{" "}
-                <Link
-                  className="text-accent underline hover:text-ink"
-                  href="/setup/rule-sets"
-                >
-                  Add rules in Setup
-                </Link>
+          <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+            <div className="flex min-w-56 grow basis-72 flex-col gap-1">
+              <Label htmlFor={`${id}-instruction`}>
+                Instruction (optional)
+              </Label>
+              <Textarea
+                id={`${id}-instruction`}
+                value={instruction}
+                maxLength={MAX_INSTRUCTION}
+                disabled={running}
+                rows={1}
+                className="h-11 min-h-11! resize-none [field-sizing:fixed] lg:focus:h-28"
+                placeholder="For example: security only, or keep the public API unchanged"
+                onChange={(event) => setInstruction(event.target.value)}
+              />
+              <p className="m-0 text-xs text-muted">
+                {instruction.length} of {MAX_INSTRUCTION} characters
               </p>
-            ) : (
-              <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0">
-                {panel.ruleSets.map((set) => (
-                  <li
-                    key={set.id}
-                    className="flex items-center gap-2 text-sm text-ink"
-                  >
-                    <input
-                      id={`${id}-rs-${set.id}`}
-                      type="checkbox"
-                      className="size-4 accent-accent"
-                      checked={ticked.has(set.id)}
-                      disabled={running}
-                      onChange={() => toggleRule(set.id)}
-                    />
-                    <label htmlFor={`${id}-rs-${set.id}`}>{set.name}</label>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </fieldset>
-
+            </div>
+            {/* Lifted by the counter's height so the button sits level with the text box. */}
+            <Button
+              type="button"
+              className="mb-5"
+              disabled={!canRun}
+              onClick={start}
+            >
+              {starting ? "Starting…" : label}
+            </Button>
+          </div>
+        </>
+      ) : null}
+      {panel ? (
+        <div className="flex flex-wrap gap-x-8 gap-y-3 bw-t-hair border-rule pt-3 empty:hidden">
           {panel.sinceLast ? (
             panel.sinceLast.available ? (
               <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
@@ -412,26 +428,9 @@ export function AiRunPanel({
             </fieldset>
           ) : null}
 
-          <div className="flex flex-col gap-1">
-            <Label htmlFor={`${id}-instruction`}>Instruction (optional)</Label>
-            <Textarea
-              id={`${id}-instruction`}
-              value={instruction}
-              maxLength={MAX_INSTRUCTION}
-              disabled={running}
-              rows={2}
-              className="max-w-xl"
-              placeholder="For example: security only, or keep the public API unchanged"
-              onChange={(event) => setInstruction(event.target.value)}
-            />
-            <p className="m-0 text-xs text-muted">
-              {instruction.length} of {MAX_INSTRUCTION} characters
-            </p>
-          </div>
-
           {shownFiles.length > 1 ? (
             <details
-              className="text-sm"
+              className="min-w-0 grow basis-80 text-sm"
               onToggle={(event) => setFilesOpen(event.currentTarget.open)}
             >
               <summary className="cursor-pointer text-ink">
@@ -439,7 +438,7 @@ export function AiRunPanel({
                 {scopeCount > 0 ? ` (${scopeCount} selected)` : " (all files)"}
               </summary>
               {/* The list is only made when it is open: a PR of 300 files would otherwise cost 300 checkboxes on every load. */}
-              <ul className="m-0 mt-2 flex max-h-48 list-none flex-col gap-1 overflow-auto p-0">
+              <ul className="m-0 mt-2 flex max-h-48 list-none flex-col gap-1 overflow-auto p-1">
                 {(filesOpen ? shownFiles : []).map((path, index) => (
                   <li key={path} className="flex items-center gap-2">
                     <input
@@ -466,12 +465,36 @@ export function AiRunPanel({
               ) : null}
             </details>
           ) : null}
+        </div>
+      ) : null}
 
-          <div className="flex flex-wrap items-center gap-3">
-            <Button type="button" disabled={!canRun} onClick={start}>
-              {starting ? "Starting…" : label}
-            </Button>
-          </div>
+      {phase.kind === "loading" ? (
+        <p className="m-0 text-sm text-muted" role="status">
+          Checking what a review needs…
+        </p>
+      ) : null}
+      {self ? (
+        <p className="m-0 text-sm text-muted">
+          Your own PR: findings are never sent to GitHub.
+        </p>
+      ) : null}
+      {phase.kind === "failed" ? (
+        <StatusNote kind="error">{phase.message}</StatusNote>
+      ) : null}
+
+      {panel ? (
+        <>
+          {!panel.preflight.ok ? (
+            <StatusNote kind="info">
+              {panel.preflight.message}{" "}
+              <Link
+                className="text-accent underline hover:text-ink"
+                href={panel.preflight.link}
+              >
+                Open Setup
+              </Link>
+            </StatusNote>
+          ) : null}
         </>
       ) : null}
 

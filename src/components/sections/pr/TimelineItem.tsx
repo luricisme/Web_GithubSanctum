@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import { CURRENT_RING, timelineDomId } from "@/lib/pr/dom";
+import { Avatar } from "@/components/ui/avatar";
 import { visibleEscapes } from "@/lib/pr/text";
 import { cn } from "@/lib/utils";
 import { NewMarker } from "./NewMarker";
 
-// The frame every timeline entry shares: a rule on the left says "this came from GitHub"
-// (principle 2), a hairline separates entries, and the head line holds who and when.
+// The frame every timeline entry shares: a hairline separates entries, and the head line holds who
+// (a pastel avatar and the login) and when. Everything in the timeline comes from GitHub.
 export function TimelineItem({
   kind,
   author,
@@ -33,13 +34,16 @@ export function TimelineItem({
       tabIndex={itemId ? -1 : undefined}
       className={cn(
         itemId && `scroll-mt-16 ${CURRENT_RING}`,
-        "bw-b-hair border-b-rule bw-l-bar border-l-source-github py-3 pl-4",
+        "bw-b-hair border-b-rule py-3",
         className,
       )}
     >
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="font-bold break-all text-ink">
-          {visibleEscapes(author)}
+        <span className="inline-flex min-w-0 items-center gap-2">
+          <Avatar login={author} />
+          <span className="font-medium break-all text-ink">
+            {visibleEscapes(author)}
+          </span>
         </span>
         {isNew ? <NewMarker /> : null}
         {meta}

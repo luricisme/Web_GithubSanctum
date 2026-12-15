@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openThreadStrip } from "./helpers/files";
 import { fixtureAction, fixtureLog, resetStack } from "./helpers/stack";
 
 // Feature 007, User Story 1: the run panel, a review in the PR's worktree (canned on the fixture
@@ -84,7 +85,8 @@ test.describe("@stateful", () => {
       panel(page).getByText(/src\/not-in-this-pull-request\.ts:99/),
     ).toBeVisible();
 
-    // the side panel lists the draft and a click jumps to the box
+    // the side panel lists the draft and a click jumps to the box (a closed strip on this tab)
+    await openThreadStrip(page);
     const list = page
       .getByRole("list", { name: "Draft review comments" })
       .first();

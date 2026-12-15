@@ -185,11 +185,12 @@ export function PrFrame({ views, initialTab, panel }: Props) {
         onValueChange={change}
         onKeyDown={onKeyDown}
         data-pr-frame=""
+        data-tab={tab}
         ref={markHydrated}
-        className="gap-3 lg:grid lg:grid-cols-4 lg:gap-x-6"
+        className="group/frame gap-3 lg:grid lg:grid-cols-4 lg:gap-x-6"
       >
         {/* Sticky, so a person deep in one view can switch without scrolling up first. */}
-        <div className="sticky top-0 z-20 bg-paper py-2 lg:col-span-3">
+        <div className="sticky top-0 z-20 bg-paper py-2 lg:col-span-3 group-data-[tab=files]/frame:lg:col-span-4">
           <TabsList aria-label="Pull request views">
             {views.map((view) => (
               <TabsTrigger key={view.value} value={view.value}>
@@ -203,8 +204,11 @@ export function PrFrame({ views, initialTab, panel }: Props) {
           // would be split and open a gap under the tabs (growing with every draft comment). `contain: size`
           // makes the wrapper as tall as the rows, and the sticky panel scrolls inside it. (A `1fr` row does
           // the same but pushed INP with a large draft over 200 ms.)
-          <div className="min-w-0 lg:col-start-4 lg:row-span-2 lg:row-start-1 lg:[contain:size]">
-            <div className="lg:sticky lg:top-4 lg:max-h-screen lg:overflow-y-auto">
+          //
+          // On the Files tab the margin notes need the width, so the panel is only the closed strip
+          // above the files, at every width (feature 008, research R6).
+          <div className="min-w-0 lg:col-start-4 lg:row-span-2 lg:row-start-1 lg:[contain:size] group-data-[tab=files]/frame:lg:col-span-4 group-data-[tab=files]/frame:lg:col-start-1 group-data-[tab=files]/frame:lg:row-span-1 group-data-[tab=files]/frame:lg:row-start-auto group-data-[tab=files]/frame:lg:[contain:none]">
+            <div className="lg:sticky lg:top-4 lg:max-h-screen lg:overflow-y-auto group-data-[tab=files]/frame:lg:static group-data-[tab=files]/frame:lg:max-h-none group-data-[tab=files]/frame:lg:overflow-visible">
               {panel}
             </div>
           </div>
@@ -215,7 +219,7 @@ export function PrFrame({ views, initialTab, panel }: Props) {
             key={view.value}
             value={view.value}
             forceMount
-            className="min-w-0 data-[state=inactive]:hidden lg:col-span-3"
+            className="min-w-0 data-[state=inactive]:hidden lg:col-span-3 group-data-[tab=files]/frame:lg:col-span-4"
           >
             {view.content}
           </TabsContent>

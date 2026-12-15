@@ -86,7 +86,7 @@ export function RuleSetList({
       {sets.length === 0 ? (
         <section
           aria-labelledby="rule-sets-empty-title"
-          className="grid justify-items-center gap-4 bw-t-bar border-ink px-4 py-10 text-center"
+          className="grid justify-items-center gap-4 bw-t-hair border-rule px-4 py-10 text-center"
         >
           <HairlineFigure figure="empty" />
           <h2 id="rule-sets-empty-title" className="text-lg">
@@ -99,7 +99,7 @@ export function RuleSetList({
           </p>
         </section>
       ) : (
-        <ul className="m-0 list-none bw-t-bar border-ink p-0">
+        <ul className="m-0 list-none bw-t-hair border-rule p-0">
           {sets.map((row) => (
             <li
               key={row.id}

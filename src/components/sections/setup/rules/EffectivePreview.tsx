@@ -178,7 +178,7 @@ export function EffectivePreview({ repositories }: { repositories: string[] }) {
                   <li key={index} className="flex items-start gap-2 py-1">
                     <AlertTriangleIcon
                       aria-hidden="true"
-                      className="mt-0.5 size-4 shrink-0 text-ci-pending"
+                      className="mt-0.5 size-4 shrink-0 text-ink"
                     />
                     <span>
                       <strong>

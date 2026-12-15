@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { fileList } from "./helpers/files";
 import { fixtureLog, resetStack, setFixtureMode } from "./helpers/stack";
 
 // US5 scenarios on F1 (lumen-works/billing-api#482), F4 (harbor-co/atlas#475, merged), F5
@@ -202,10 +203,12 @@ test("a PR with 300 files has a usable file list in under 5 seconds, with large 
 }) => {
   const started = Date.now();
   await page.goto(`${F6}?tab=files`);
+  // The page is usable once the first file is on it; the list opens afterwards from its button.
   await expect(
-    page.getByRole("navigation", { name: "Changed files" }),
+    page.locator("details[data-file-path] summary").first(),
   ).toBeVisible();
   expect(Date.now() - started).toBeLessThan(5_000);
+  await expect(await fileList(page)).toBeVisible();
   await expect(
     page.getByText(
       "This pull request is not in your inbox, so marks are not saved.",

@@ -2,10 +2,12 @@
 
 import { ExternalLinkIcon, MonitorIcon } from "lucide-react";
 import Link from "next/link";
+import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { formatCount } from "@/lib/inbox/format";
 import type { InboxRow } from "@/lib/inbox/schema";
 import { prHref } from "@/lib/pr/address";
+import { LineCounts } from "../pr/LineCounts";
 import { CiBadge, LabelBadge, NewBadge, ReviewBadge } from "./StatusBadges";
 
 // `backQuery` is the inbox query string the PR page's "Back to inbox" link restores.
@@ -23,14 +25,14 @@ export function PrRow({ pr, backQuery }: Props) {
   const exact = pr.updatedExact;
 
   return (
-    <li className="grid gap-2 bw-b-hair py-2 lg:h-16 lg:py-1.5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-6">
+    <li className="grid gap-2 bw-b-hair border-rule py-2 leading-tight lg:h-14 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-6 lg:py-1">
       <div className="min-w-0">
         <div className="relative flex min-w-0 items-center gap-2">
           <a
             href={pr.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="peer min-w-0 truncate text-sm font-bold text-ink hover:text-accent"
+            className="peer min-w-0 truncate text-sm font-medium text-ink hover:underline"
           >
             {pr.title}
           </a>
@@ -46,7 +48,7 @@ export function PrRow({ pr, backQuery }: Props) {
               <span className="block">
                 {repository} #{pr.number}
               </span>
-              <span className="block">
+              <span className="block font-mono">
                 {pr.branch.head} into {pr.branch.base}
               </span>
               <span className="block">{exact}</span>
@@ -70,30 +72,41 @@ export function PrRow({ pr, backQuery }: Props) {
           </span>
           <span className="shrink-0">#{pr.number}</span>
           <span className="flex max-w-full min-w-0 items-center gap-1 lg:flex-1">
-            <span title={pr.branch.head} className="min-w-0 truncate">
+            <span title={pr.branch.head} className="min-w-0 truncate font-mono">
               {pr.branch.head}
             </span>
-            <span className="shrink-0">into {pr.branch.base}</span>
+            <span className="shrink-0">
+              into <span className="font-mono">{pr.branch.base}</span>
+            </span>
           </span>
-          {pr.tab === "mine" ? (
-            <span className="shrink-0">{pr.unresolvedThreads} unresolved</span>
-          ) : (
-            <>
-              <span className="shrink-0">{pr.author.login}</span>
-              <span className="shrink-0">
-                {plural(pr.changedFiles, "file", "files")}
-              </span>
-              <span className="shrink-0 text-diff-add">
-                +{formatCount(pr.additions)}
-              </span>
-              <span className="shrink-0 text-diff-remove">
-                &minus;{formatCount(pr.deletions)}
-              </span>
-            </>
+          {/* Fixed width on lg so the author column lines up down the list. */}
+          {pr.tab !== "mine" && (
+            <span className="inline-flex shrink-0 items-center gap-1.5 lg:w-32">
+              <Avatar login={pr.author.login} size="xs" />
+              <span className="min-w-0 truncate">{pr.author.login}</span>
+            </span>
           )}
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+        {pr.tab === "mine" ? (
+          <span className="shrink-0 text-xs text-muted lg:w-24">
+            {pr.unresolvedThreads} unresolved
+          </span>
+        ) : (
+          <>
+            {/* Fixed widths on lg so files and counts line up with the badges down the list. */}
+            <span className="shrink-0 text-xs text-muted lg:w-16">
+              {plural(pr.changedFiles, "file", "files")}
+            </span>
+            <LineCounts
+              additions={pr.additions}
+              deletions={pr.deletions}
+              format={formatCount}
+              className="lg:w-28"
+            />
+          </>
+        )}
         <CiBadge state={pr.ci} />
         <ReviewBadge state={pr.review} />
         <time

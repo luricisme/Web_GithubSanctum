@@ -86,6 +86,52 @@ describe("checkContrast", () => {
   });
 });
 
+describe("light-dark() tokens (feature 008)", () => {
+  it("fills both themes from one light-dark() declaration", () => {
+    const sheet = `:root { --a: light-dark(#000000, #ffffff); --b: light-dark(#ffffff, #000000); }`;
+    expect(checkContrast(sheet, [pair(4.5)])).toEqual([]);
+  });
+
+  it("fails the dark theme when the dark half of light-dark() does not meet the minimum", () => {
+    const sheet = `:root { --a: light-dark(#000000, #777777); --b: light-dark(#ffffff, #888888); }`;
+    const failures = checkContrast(sheet, [pair(4.5)]);
+    expect(failures).toHaveLength(1);
+    expect(failures[0]).toMatch(/dark/);
+  });
+
+  it("splits light-dark() at the top-level comma, not inside oklch()", () => {
+    const sheet = `:root { --a: light-dark(oklch(17% 0.005 260), oklch(96% 0.005 260)); --b: light-dark(oklch(99.6% 0.005 260), oklch(14% 0.005 260)); }`;
+    expect(checkContrast(sheet, [pair(4.5)])).toEqual([]);
+  });
+
+  it("counts a var() alias of a light-dark() token as declared for both themes", () => {
+    const sheet = `:root { --base: light-dark(#000000, #ffffff); --a: var(--base); --b: light-dark(#ffffff, #000000); }`;
+    expect(checkContrast(sheet, [pair(4.5)])).toEqual([]);
+  });
+
+  it("still reports a bare literal colour in :root as missing for the dark theme", () => {
+    const sheet = `:root { --a: #000000; --b: light-dark(#ffffff, #000000); }`;
+    const failures = checkContrast(sheet, [pair(3)]);
+    expect(failures.some((f) => f.includes("--a") && /dark/.test(f))).toBe(
+      true,
+    );
+  });
+
+  it("does not let an alias of a light-only token slip through as declared for dark", () => {
+    const sheet = `:root { --base: #000000; --a: var(--base); --b: light-dark(#ffffff, #000000); }`;
+    const failures = checkContrast(sheet, [pair(3)]);
+    expect(failures.some((f) => f.includes("--a") && /dark/.test(f))).toBe(
+      true,
+    );
+  });
+
+  it("keeps reading the old media-query format", () => {
+    const sheet = `:root { --a: #000000; --b: #ffffff; }
+      @media (prefers-color-scheme: dark) { :root { --a: #ffffff; --b: #000000; } }`;
+    expect(checkContrast(sheet, [pair(4.5)])).toEqual([]);
+  });
+});
+
 function pair(min: number) {
   return { fg: "--a", bg: "--b", min, note: "test" };
 }

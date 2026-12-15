@@ -41,15 +41,40 @@ function declarations(body) {
   return map;
 }
 
+// `light-dark(a, b)` (feature 008): returns [a, b], splitting at the top-level comma only, so the
+// commas-free oklch(...) arguments stay whole. Null for any other value.
+function splitLightDark(value) {
+  const m = value.match(/^light-dark\(([\s\S]*)\)$/);
+  if (!m) return null;
+  let depth = 0;
+  for (let i = 0; i < m[1].length; i++) {
+    const c = m[1][i];
+    if (c === "(") depth++;
+    else if (c === ")") depth--;
+    else if (c === "," && depth === 0)
+      return [m[1].slice(0, i).trim(), m[1].slice(i + 1).trim()];
+  }
+  return null;
+}
+
+const ALIAS = /^var\(\s*(--[\w-]+)\s*(?:,[^)]*)?\)$/;
+
 /**
- * Raw (unresolved) token declarations per block.
+ * Raw (unresolved) token declarations per block. A `light-dark(a, b)` value in `:root` puts `a` in
+ * `root` and `b` in `dark`; a `var(--x)` alias is declared for both themes only when `--x` is.
  * @returns {{ root: Map<string,string>, dark: Map<string,string>, reduced: Map<string,string> }}
  */
 export function parseTokenBlocks(css) {
   const result = { root: new Map(), dark: new Map(), reduced: new Map() };
   for (const block of topLevelBlocks(stripComments(css))) {
     if (block.prelude === ":root") {
-      for (const [k, v] of declarations(block.body)) result.root.set(k, v);
+      for (const [k, v] of declarations(block.body)) {
+        const pair = splitLightDark(v);
+        if (pair) {
+          result.root.set(k, pair[0]);
+          result.dark.set(k, pair[1]);
+        } else result.root.set(k, v);
+      }
     } else if (block.prelude.startsWith("@media")) {
       const target = /prefers-color-scheme:\s*dark/.test(block.prelude)
         ? result.dark
@@ -61,6 +86,17 @@ export function parseTokenBlocks(css) {
         if (inner.prelude === ":root") {
           for (const [k, v] of declarations(inner.body)) target.set(k, v);
         }
+      }
+    }
+  }
+  // Aliases to a token declared for both themes are declared for both (repeat for alias chains).
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const [k, v] of result.root) {
+      const target = v.match(ALIAS)?.[1];
+      if (target && !result.dark.has(k) && result.dark.has(target)) {
+        result.dark.set(k, v);
+        changed = true;
       }
     }
   }

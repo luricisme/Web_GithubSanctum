@@ -30,12 +30,6 @@ import { useDraftActions } from "./useDraftActions";
 // it in place, or delete it with a reason in one click; a deleted comment can be restored from the side
 // panel until the review is sent.
 
-const BORDER = {
-  ai: "border-l-source-ai",
-  mine: "border-l-source-mine",
-  github_pending: "border-l-source-github",
-} as const;
-
 const BADGE = {
   ai: "source-ai",
   mine: "source-mine",
@@ -144,8 +138,8 @@ export function DraftBox({
       aria-label={`${SOURCE_LABELS[comment.source]} on ${visibleEscapes(comment.path)} line ${comment.line}`}
       className={cn(
         `scroll-mt-16 ${CURRENT_RING}`,
-        "my-1 w-full max-w-prose bw-l-bar bg-paper px-3 py-2 text-sm",
-        BORDER[comment.source],
+        // The card around it is the margin note (NoteShell): no frame of its own.
+        "w-full text-sm",
       )}
     >
       <header className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -153,10 +147,10 @@ export function DraftBox({
           {SOURCE_LABELS[comment.source]}
         </Badge>
         {comment.severity ? (
-          <span className="text-xs font-bold text-ink">
+          <Badge variant={comment.source === "ai" ? "source-ai" : "secondary"}>
             <span className="sr-only">Severity: </span>
             {SEVERITY[comment.severity]}
-          </span>
+          </Badge>
         ) : null}
         {comment.source === "ai" || comment.rule ? (
           <span className="text-xs text-muted">
@@ -198,7 +192,7 @@ export function DraftBox({
         ) : null}
       </header>
       {comment.explanation ? (
-        <p className="m-0 mt-1 text-xs break-words whitespace-pre-wrap text-muted">
+        <p className="m-0 mt-1 text-base break-words whitespace-pre-wrap text-ink-2">
           {comment.explanation}
         </p>
       ) : null}
@@ -271,7 +265,7 @@ export function DraftBox({
         </div>
       ) : (
         <>
-          <p className="m-0 mt-1 break-words whitespace-pre-wrap text-ink">
+          <p className="m-0 mt-1 text-base break-words whitespace-pre-wrap text-ink">
             {comment.body}
           </p>
           {comment.suggestion !== null ? (

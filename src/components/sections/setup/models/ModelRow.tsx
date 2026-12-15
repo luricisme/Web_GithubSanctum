@@ -51,7 +51,7 @@ export function ModelRow({
           <p className="m-0 text-sm text-ink-2">{model.description}</p>
         ) : null}
         {status !== "ok" ? (
-          <p className="m-0 flex items-center gap-2 text-sm text-ci-pending">
+          <p className="m-0 flex w-fit items-center gap-2 rounded-control bg-ci-pending-bg px-2 py-1 text-sm text-ci-pending">
             <AlertTriangleIcon aria-hidden="true" className="size-4 shrink-0" />
             {STATUS_TEXT[status]}
           </p>

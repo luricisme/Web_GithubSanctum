@@ -25,7 +25,7 @@ export function FetchNotice({
       role="status"
       data-notice={notice.kind}
       className={cn(
-        "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bw-hair px-3 py-2 text-sm",
+        "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bw-hair px-3 py-2 text-sm [--color-focus:var(--color-on-pastel)]",
         informational
           ? "border-label-changed bg-label-changed-bg text-label-changed"
           : "border-ci-pending bg-ci-pending-bg text-ci-pending",

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { fileList } from "./helpers/files";
 import { fixtureLog, resetStack, setFixtureVariant } from "./helpers/stack";
 
 // US2 scenarios 1 to 8 on F1 (lumen-works/billing-api#482), F2 (lumen-works/web-app#1207) and F6
@@ -37,7 +38,7 @@ test("the Files changed tab shows the totals and every file with its change type
   await expect(panel(page)).toContainText("4 files");
   await expect(panel(page)).toContainText("0 viewed");
 
-  const list = page.getByRole("navigation", { name: "Changed files" });
+  const list = await fileList(page);
   await expect(list.getByRole("listitem")).toHaveCount(4);
   const test = list.getByRole("listitem").filter({
     hasText: "src/proration/calc.test.ts",
@@ -66,8 +67,9 @@ test("each file is a closable section; a file link opens its section", async ({
   await expect(calc).toHaveAttribute("open", "");
   await calc.locator("summary").first().click();
   await expect(calc).not.toHaveAttribute("open", "");
-  await page
-    .getByRole("navigation", { name: "Changed files" })
+  await (
+    await fileList(page)
+  )
     .getByRole("link", { name: "src/proration/calc.ts" })
     .click();
   await expect(calc).toHaveAttribute("open", "");
@@ -92,7 +94,26 @@ test("the unified diff is a table of numbered, signed lines that scrolls on its 
   const region = section(page, "src/proration/calc.ts").getByRole("region", {
     name: "Changes in src/proration/calc.ts",
   });
-  await expect(region).toHaveCSS("overflow-x", "auto");
+  // Feature 008 (spec FR-003) replaces feature 004's "the code never wraps and scrolls in its own box"
+  // with "the code wraps and keeps its indent". The region stays focusable and keeps its own scroll
+  // below 1024px; from 1024px it does not scroll, so margin notes can sit beside the code; the page
+  // never scrolls sideways.
+  await expect(region).toHaveAttribute("tabindex", "0");
+  const width = page.viewportSize()!.width;
+  await expect(region).toHaveCSS(
+    "overflow-x",
+    width < 1024 ? "auto" : "visible",
+  );
+  await expect(
+    table.locator("td", { hasText: "const ratio = daysLeft" }).first(),
+  ).toHaveCSS("white-space", "pre-wrap");
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
 });
 
 test("threads sit under their lines, with state words, suggestions and long threads", async ({

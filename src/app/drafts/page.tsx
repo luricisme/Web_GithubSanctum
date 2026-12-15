@@ -29,7 +29,10 @@ export default async function DraftsPage() {
         goes when you discard it or 30 days after its pull request closed.
       </p>
       {drafts === null ? (
-        <p role="alert" className="m-0 text-sm text-destructive">
+        <p
+          role="alert"
+          className="m-0 w-fit rounded-control bg-destructive-bg px-2 py-1 text-sm text-destructive"
+        >
           The drafts could not be read. Check that the local database is
           running, then reload.
         </p>

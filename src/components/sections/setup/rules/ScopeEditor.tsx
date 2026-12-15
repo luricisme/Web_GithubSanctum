@@ -130,7 +130,9 @@ export function ScopeEditor({
                 >
                   <span className="font-mono">{name}</span>
                   {seen.has(name) ? null : (
-                    <span className="text-ci-pending">not currently seen</span>
+                    <span className="rounded-control bg-ci-pending-bg px-1 text-ci-pending">
+                      not currently seen
+                    </span>
                   )}
                   <Button
                     type="button"

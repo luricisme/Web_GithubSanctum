@@ -1,3 +1,5 @@
+> Amended by `specs/008-design-refresh/contracts/tokens.md` from feature 008: the values, fonts and theme rules below were replaced; names and the single-source rule stand.
+
 # Contract: Tokens
 
 `src/styles/tokens.css` is the only place a color, font family, size, spacing, radius, shadow or

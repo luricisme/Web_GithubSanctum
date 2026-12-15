@@ -1,13 +1,26 @@
-/* Hallmark · shape: Workbench (app screen) · genre: modern-minimal · theme: Wayfind (deal 2/3, seed local-first-desktop-style-web-workbench-118c·caa94ce4·2026-12-10·r0) · job: review pull requests · draw: manual
- * hero: none (app screen) · nav: none · footer: none · imagery: none · signature: the PR row set like a departure-board line · wayfind: platform (light) and night (dark)
- * axes: light/mono/cool · posture: committed · contrast: pass · fold: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: P, the screen is a sample-data mock until Feature 003 connects real pull requests */
+/* Hallmark · shape: Workbench (app screen) · genre: modern-minimal · theme: custom (Sky, feature 008, picked by the user from three mockups on 2026-12-15) · job: review pull requests · draw: manual
+ * paper: oklch(99.6% 0.005 260) · accent: oklch(17% 0.005 260) · display: Figtree · body: Figtree
+ * hero: none (app screen) · nav: a slim top bar that scrolls away · footer: none · imagery: none · signature: margin notes tied to their code lines by a thin line
+ * axes: light/grotesk-sans/neutral · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: S, the margin layout needs a script for a line that wraps */
+/* Hallmark · waive 23 · the counted share is the butter pastel (accent-2) of state notices and pending chips, each with an icon and a word, while the near-black accent paints only buttons · a notice band is the content of these pages and the pastel is a status fill, not a brand colour spread for decoration */
 /* Hallmark · dismissed F18 · data-slot="badge" is shadcn's component marker on a status pill, not a picture slot; the pill is meant to be 24px high and as wide as its text */
 @import "tailwindcss";
 @import "shadcn/tailwind.css";
 @import "../styles/tokens.css";
 
-@custom-variant dark (@media (prefers-color-scheme: dark));
+/* `dark:` utilities follow the data-theme attribute, and the system setting when there is none. No
+   utility uses it today; it is kept so a generated shadcn component that adds `dark:` stays right. */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme]), :root:not([data-theme]) *) {
+      @slot;
+    }
+  }
+}
 
 /* Border widths from the rule tokens: 1px dividers (hair) and 2px surface borders (bar). They are
    named bw-* on purpose: a name starting with border- is read by the class merger as a colour and
@@ -38,6 +51,11 @@
 }
 @utility bw-l-hair {
   border-left-width: var(--rule-hair);
+}
+
+/* Counts, line numbers and table figures line up; prose does not need it. */
+@utility tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Tokens as Tailwind utilities. Values are var() references only; src/styles/tokens.css is the
@@ -96,6 +114,23 @@
   --color-destructive: var(--color-destructive);
   --color-destructive-bg: var(--color-destructive-bg);
 
+  --color-scrim: var(--color-scrim);
+  --color-on-pastel: var(--color-on-pastel);
+  --color-ai-wash: var(--color-ai-wash);
+  --color-ai-edge: var(--color-ai-edge);
+  --color-pastel-green: var(--pastel-green);
+  --color-pastel-pink: var(--pastel-pink);
+  --color-pastel-butter: var(--pastel-butter);
+  --color-pastel-sky: var(--pastel-sky);
+  --color-pastel-lilac: var(--pastel-lilac);
+  --color-pastel-peach: var(--pastel-peach);
+  --color-pastel-grey: var(--pastel-grey);
+  --color-avatar-1: var(--color-avatar-1);
+  --color-avatar-2: var(--color-avatar-2);
+  --color-avatar-3: var(--color-avatar-3);
+  --color-avatar-4: var(--color-avatar-4);
+  --color-avatar-5: var(--color-avatar-5);
+
   /* shadcn's own names, kept so generated components resolve to tokens. Its "accent" and "muted"
      backgrounds are not mapped: here accent is the cobalt and muted is the text colour. */
   --color-background: var(--background);
@@ -140,12 +175,13 @@
   --radius-sm: var(--radius-control);
   --radius-md: var(--radius-control);
   --radius-lg: var(--radius-control);
-  --radius-xl: var(--radius-control);
-  --radius-2xl: var(--radius-control);
-  --radius-3xl: var(--radius-control);
-  --radius-4xl: var(--radius-control);
+  --radius-xl: var(--radius-card);
+  --radius-2xl: var(--radius-card);
+  --radius-3xl: var(--radius-card);
+  --radius-4xl: var(--radius-card);
 
   --shadow-card: var(--shadow-card);
+  --shadow-soft: var(--shadow-soft);
   --shadow-pop: var(--shadow-pop);
   --ease-standard: var(--ease-standard);
   --ease-out: var(--ease-out);
@@ -203,7 +239,6 @@
     font-family: var(--font-body);
     font-size: var(--text-base);
     line-height: var(--leading-normal);
-    font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
     caret-color: var(--color-accent);
   }
@@ -214,8 +249,19 @@
   }
 
   :focus-visible {
-    outline: var(--rule-bar) solid var(--color-focus);
+    outline: var(--focus-w) solid var(--color-focus);
     outline-offset: var(--space-1);
+    /* The ring appears at once: a colour transition (buttons have one) would fade it in from the
+       element's own text colour, which can be as pale as the page. */
+    transition: none;
+  }
+
+  /* Only the regular and medium weights exist (feature 008, FR-002): the browser's bold for table
+     heads, <strong> and <b> becomes the medium weight too. */
+  b,
+  strong,
+  th {
+    font-weight: var(--weight-strong);
   }
 
   h1,
@@ -278,5 +324,85 @@
   svg,
   video {
     max-width: 100%;
+  }
+}
+
+/* Margin notes (feature 008, contracts/margin-notes.md). Every row of a range has a bar on its left
+   edge and the first row carries the note's number at the right end of the code. */
+.range-cell {
+  padding-right: calc(var(--pin) + var(--space-4));
+}
+[data-pin] {
+  position: absolute;
+  top: calc((var(--line-code) - var(--pin)) / 2);
+  right: var(--space-2);
+}
+tr[data-range] > td:first-child {
+  box-shadow: inset var(--focus-w) 0 0 var(--color-ink-rule);
+}
+tr[data-range-ai] > td:first-child {
+  box-shadow: inset var(--focus-w) 0 0 var(--color-ai-edge);
+}
+/* Linked (hover or focus on a note or one of its rows): a fill, a darker border, a thicker line. */
+tr[data-linked="true"] > td {
+  background-color: var(--color-diff-highlight-bg);
+}
+[data-note][data-linked="true"] {
+  border-color: var(--color-ink);
+}
+svg[data-leaders] path {
+  fill: none;
+  stroke: var(--color-ink-rule);
+  stroke-width: var(--rule-hair);
+}
+svg[data-leaders] path[data-linked="true"] {
+  stroke: var(--color-ink);
+  stroke-width: var(--focus-w);
+}
+@media (forced-colors: active) {
+  svg[data-leaders] path {
+    stroke: CanvasText;
+  }
+}
+
+/* From 1024px, in the unified layout, a file with notes reserves the margin and each note is lifted
+   into it. Before any script runs, a lifted note is level with its line when the line does not wrap:
+   its static position is the bottom of the code row, so it is pulled up by one line. */
+@media (min-width: 64rem) {
+  [data-margin="on"][data-has-notes] {
+    padding-right: calc(var(--note-w) + var(--leader-w));
+  }
+  [data-margin="on"][data-has-notes] .note-lift {
+    position: absolute;
+    right: 0;
+    width: var(--note-w);
+    margin-top: calc(-1 * var(--line-code));
+    /* The box can be taller than its note (a range); only the note takes the pointer. */
+    pointer-events: none;
+  }
+  [data-margin="on"][data-has-notes] .note-lift > [data-note] {
+    pointer-events: auto;
+  }
+  /* The Viewed checkbox belongs to the file's card, which ends where the margin begins. */
+  [data-margin="on"][data-has-notes] [data-viewed-slot] {
+    right: calc(var(--note-w) + var(--leader-w) + var(--space-3));
+  }
+  [data-margin="on"][data-has-notes] .note-stack {
+    position: static;
+    padding: 0;
+  }
+  [data-margin="on"][data-has-notes] tr.note-row > td {
+    height: 0;
+    padding: 0;
+    background: none;
+  }
+}
+
+/* A range taller than its note: the lift box spans the whole range and the note stays in view inside
+   it while any part of the range is on screen (spec FR-025). The offset clears the sticky tab row. */
+@media (min-width: 64rem) {
+  [data-margin="on"][data-has-notes] .note-lift > [data-note] {
+    position: sticky;
+    top: var(--space-10);
   }
 }

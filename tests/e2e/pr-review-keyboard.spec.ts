@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openThreadStrip } from "./helpers/files";
 import { fixtureAction, resetStack } from "./helpers/stack";
 
 // Feature 007, User Story 8: the review from the keyboard. On PR F2, with a draft of three comments.
@@ -115,6 +116,7 @@ test.describe("@stateful", () => {
     await expect(first.getByRole("button", { name: "Delete" })).toBeVisible();
     await first.getByRole("button", { name: "Delete" }).click();
     await first.getByRole("button", { name: "Skip" }).click();
+    await openThreadStrip(page);
     const deleted = page.locator('[data-testid="deleted-list"]:visible');
     await deleted.locator("summary").click();
     await expect(

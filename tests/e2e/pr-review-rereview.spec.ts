@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { oid } from "../support/search-nodes";
+import { openThreadStrip } from "./helpers/files";
 import {
   fixtureAction,
   resetStack,
@@ -103,6 +104,7 @@ test.describe("@stateful", () => {
       .locator("main article[data-source]:visible")
       .count();
     expect(count).toBe(3);
+    await openThreadStrip(page);
     await expect(
       page.locator('[data-testid="possibly-stale"]:visible').first(),
     ).toBeVisible();
@@ -114,6 +116,7 @@ test.describe("@stateful", () => {
     await fixtureAction({ name: "seedReviewDraft" });
     await fixtureAction({ name: "seedBlockedComment" });
     await page.goto(F2);
+    await openThreadStrip(page);
     const note = page.locator('[data-testid="not-anchored"]:visible');
     await expect(note).toBeVisible();
     await expect(page.locator("main article[data-source]:visible")).toHaveCount(
