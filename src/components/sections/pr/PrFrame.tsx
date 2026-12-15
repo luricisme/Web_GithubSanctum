@@ -186,9 +186,7 @@ export function PrFrame({ views, initialTab, panel }: Props) {
         onKeyDown={onKeyDown}
         data-pr-frame=""
         ref={markHydrated}
-        // The panel spans both rows; with two auto rows its extra height would be split between them and
-        // open a gap under the tabs (growing with every draft comment). 1fr takes all of it instead.
-        className="gap-3 lg:grid lg:grid-cols-4 lg:grid-rows-[auto_1fr] lg:gap-x-6"
+        className="gap-3 lg:grid lg:grid-cols-4 lg:gap-x-6"
       >
         {/* Sticky, so a person deep in one view can switch without scrolling up first. */}
         <div className="sticky top-0 z-20 bg-paper py-2 lg:col-span-3">
@@ -201,8 +199,14 @@ export function PrFrame({ views, initialTab, panel }: Props) {
           </TabsList>
         </div>
         {panel ? (
-          <div className="min-w-0 lg:sticky lg:top-4 lg:col-start-4 lg:row-span-2 lg:row-start-1 lg:max-h-screen lg:self-start lg:overflow-y-auto">
-            {panel}
+          // The panel spans both rows, so its height must not count toward them: with two auto rows the extra
+          // would be split and open a gap under the tabs (growing with every draft comment). `contain: size`
+          // makes the wrapper as tall as the rows, and the sticky panel scrolls inside it. (A `1fr` row does
+          // the same but pushed INP with a large draft over 200 ms.)
+          <div className="min-w-0 lg:col-start-4 lg:row-span-2 lg:row-start-1 lg:[contain:size]">
+            <div className="lg:sticky lg:top-4 lg:max-h-screen lg:overflow-y-auto">
+              {panel}
+            </div>
           </div>
         ) : null}
         {views.map((view) => (
