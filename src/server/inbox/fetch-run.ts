@@ -13,6 +13,7 @@ import {
   type GithubClient,
 } from "@/server/github";
 import { logSafe } from "@/server/log";
+import { purgeClosedDrafts, reconcileDrafts } from "@/server/review/lifecycle";
 import {
   getNotifier,
   notifyCounts,
@@ -201,7 +202,7 @@ async function fetchAndStore(
   const at = deps.now();
   const db = getDb();
 
-  return db.transaction(async (tx) => {
+  const outcome: RunOutcome = await db.transaction(async (tx) => {
     // The run must still be ours: a deadline may already have failed it.
     const [locked] = await tx
       .select({ status: fetchRuns.status })
@@ -249,6 +250,14 @@ async function fetchAndStore(
       );
     return { status, errorCode, retryAt: null, newCounts };
   });
+
+  // Feature 007: drafts of PRs that ended since the last fetch, and the old read-only ones. Both are
+  // best effort and never fail the fetch.
+  await reconcileDrafts(client, at);
+  await purgeClosedDrafts(at).catch((error) =>
+    logSafe("old drafts of closed pull requests were not purged", error),
+  );
+  return outcome;
 
   function failed(code: ErrorCode): RunOutcome {
     return {

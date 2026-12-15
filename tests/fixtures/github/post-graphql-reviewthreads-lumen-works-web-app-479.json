@@ -1,0 +1,36 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/graphql",
+    "operation": "ReviewThreads",
+    "variables": {
+      "owner": "lumen-works",
+      "name": "web-app",
+      "number": 479,
+      "after": null
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "data": {
+        "repository": {
+          "pullRequest": {
+            "reviewThreads": {
+              "pageInfo": {
+                "hasNextPage": false,
+                "endCursor": null
+              },
+              "nodes": []
+            }
+          }
+        }
+      }
+    }
+  },
+  "recordedAt": "2026-12-11",
+  "note": "ReviewThreads for lumen-works/web-app#479 (fictional)."
+}

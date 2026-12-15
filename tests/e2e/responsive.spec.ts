@@ -1,4 +1,5 @@
 import { expect, test } from "./helpers/hydrated";
+import { fixtureAction, resetStack } from "./helpers/stack";
 import { PR_VIEWS, VIEWS } from "./helpers/views";
 
 const WIDTHS = [320, 375, 768, 1280];
@@ -65,5 +66,63 @@ test("no horizontal scroll with the thread panel open, before and after a jump",
     expect(await overflow(), `after a jump at ${width}px`).toBeLessThanOrEqual(
       0,
     );
+  }
+});
+
+// Feature 007: the run panel, the draft boxes, the composer and both dialogs fit at every width: nothing
+// scrolls sideways (the code area scrolls inside its own box) and the dialogs stay inside the viewport.
+test.describe("@stateful the review at every width", () => {
+  test.beforeEach(async () => {
+    await resetStack();
+    await fixtureAction({ name: "seedReviewSetup" });
+    await fixtureAction({ name: "seedReviewDraft" });
+  });
+  test.afterEach(async () => {
+    await resetStack();
+  });
+
+  for (const width of [375, 768, 1280]) {
+    test(`the panel, a draft and the dialogs fit at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      const overflow = () =>
+        page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        );
+      await page.goto("/pr/lumen-works/web-app/1207?tab=files");
+      await expect(page.getByTestId("ai-run-panel")).toHaveAttribute(
+        "data-state",
+        "ready",
+      );
+      await expect(
+        page.locator("main article[data-source]").first(),
+      ).toBeVisible();
+      expect(await overflow()).toBeLessThanOrEqual(0);
+
+      await page.getByTestId("submit-review").click();
+      const dialog = page.getByTestId("submit-dialog");
+      await expect(dialog.getByText(/Comments to post/)).toBeVisible();
+      const box = await dialog.boundingBox();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+      expect(box!.y).toBeGreaterThanOrEqual(0);
+      expect(await overflow()).toBeLessThanOrEqual(0);
+      await page.keyboard.press("Escape");
+
+      await page.getByTestId("shortcut-help").click();
+      const list = await page.getByTestId("shortcut-list").boundingBox();
+      expect(list!.x + list!.width).toBeLessThanOrEqual(width);
+      await page.keyboard.press("Escape");
+
+      await page
+        .getByRole("region", { name: "Changes in src/checkout/schema.ts" })
+        .getByRole("button", { name: "Add a comment on line 3" })
+        .click();
+      await expect(page.getByTestId("composer")).toBeVisible();
+      expect(await overflow()).toBeLessThanOrEqual(0);
+    });
   }
 });

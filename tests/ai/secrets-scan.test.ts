@@ -136,3 +136,38 @@ describe("a full fake run", () => {
     }
   });
 });
+
+// Feature 007: the files of the review flow and its fixtures hold no token, no home-directory path and no
+// repository name other than the invented ones of the fixture set or the draft test repository.
+describe("the review flow's files hold no secrets", () => {
+  const roots = [
+    "src/server/review",
+    "src/lib/review",
+    "src/components/sections/review",
+    "tests/fixtures/github",
+  ];
+  const list = (dir: string): string[] =>
+    readdirSync(join(process.cwd(), dir), { withFileTypes: true }).flatMap(
+      (entry) =>
+        entry.isDirectory()
+          ? list(join(dir, entry.name))
+          : [join(dir, entry.name)],
+    );
+
+  it("has no token-shaped text and no home-directory path", () => {
+    const found: string[] = [];
+    for (const root of roots)
+      for (const file of list(root).filter((f) => /\.(ts|tsx|json)$/.test(f))) {
+        const text = readFileSync(join(process.cwd(), file), "utf8");
+        // The word `github_pat_` or `ghp_` in a regular expression or a test string is not a token.
+        const cleaned = text.replace(
+          /gh[pousr]_\[|github_pat_\[|\/gh\[|github_pat_\{/g,
+          "",
+        );
+        if (redactText(cleaned, cleaned.length + 10) !== cleaned)
+          found.push(`${file}: token-shaped text`);
+        if (HOME_PATH.test(text)) found.push(`${file}: home-directory path`);
+      }
+    expect(found).toEqual([]);
+  });
+});

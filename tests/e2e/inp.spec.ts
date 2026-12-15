@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { expect, test } from "./helpers/hydrated";
-import { resetStack } from "./helpers/stack";
+import { fixtureAction, resetStack } from "./helpers/stack";
 
 // Lighthouse CI's navigation mode has no INP (research section 8), so INP is measured here.
 const webVitalsPath = resolve(
@@ -93,6 +93,77 @@ test.describe("@stateful PR Files changed", () => {
     await closed.scrollIntoViewIfNeeded();
     await closed.locator("summary").first().click();
     await expect(closed).toHaveAttribute("open", "");
+
+    await expect
+      .poll(() => page.evaluate(() => window.__inp.length), {
+        message: "no INP value was observed",
+      })
+      .toBeGreaterThan(0);
+    const inp = Math.max(...(await page.evaluate(() => window.__inp)));
+    expect(inp, `INP was ${inp} ms`).toBeLessThan(200);
+  });
+});
+
+// Feature 007: a file of 460 diff lines with a draft of 50 comments. Opening it, adding a comment, editing
+// and deleting one are the heavy interactions of the review; each must stay under 200 ms (constitution VII).
+test.describe("@stateful PR Files changed with a draft", () => {
+  test.beforeEach(async () => {
+    await resetStack();
+    await fixtureAction({ name: "seedReviewSetup" });
+    await fixtureAction({ name: "seedLargeDraft" });
+  });
+  test.afterEach(async () => {
+    await resetStack();
+  });
+
+  test("INP stays under 200 ms when opening the file, adding, editing and deleting a comment", async ({
+    page,
+  }) => {
+    await page.goto("/pr/harbor-co/atlas/5000?tab=files");
+    await page.addScriptTag({ path: webVitalsPath });
+    await page.evaluate(() => {
+      window.__inp = [];
+      window.webVitals.onINP((metric) => window.__inp.push(metric.value), {
+        reportAllChanges: true,
+        durationThreshold: 0,
+      });
+    });
+
+    const file = page.locator(
+      'details[data-file-path="src/modules/m007/file7.ts"]',
+    );
+    await file.scrollIntoViewIfNeeded();
+    if ((await file.getAttribute("open")) === null)
+      await file.locator("summary").first().click();
+    await expect(file).toHaveAttribute("open", "");
+    await expect(file.locator("article[data-comment-id]")).toHaveCount(50);
+
+    // add one of mine
+    await file
+      .getByRole("button", { name: "Add a comment on line 80" })
+      .click();
+    await page
+      .getByTestId("composer")
+      .getByRole("textbox")
+      .first()
+      .fill("One more.");
+    await page
+      .getByTestId("composer")
+      .getByRole("button", { name: "Add comment" })
+      .click();
+    await expect(file.locator("article[data-comment-id]")).toHaveCount(51);
+
+    // edit one
+    const box = file.locator("article[data-comment-id]").first();
+    await box.getByRole("button", { name: "Edit" }).click();
+    await box.getByLabel("Comment text").fill("Edited under measurement.");
+    await box.getByRole("button", { name: "Save" }).click();
+    await expect(box).toContainText("Edited under measurement.");
+
+    // delete one
+    await box.getByRole("button", { name: "Delete" }).click();
+    await box.getByRole("button", { name: "Skip" }).click();
+    await expect(file.locator("article[data-comment-id]")).toHaveCount(50);
 
     await expect
       .poll(() => page.evaluate(() => window.__inp.length), {

@@ -22,7 +22,7 @@ export type PrView = {
 /** What the thread panel asks the frame to bring into view. */
 export type JumpTarget = {
   id: string;
-  kind: "thread" | "general";
+  kind: "thread" | "general" | "comment";
   // The id of the element to jump to, and the view that holds it.
   target: string;
   tab: string;
@@ -60,11 +60,13 @@ const isShown = (element: Element) => element.getClientRects().length > 0;
 
 function findTarget(entry: JumpTarget): HTMLElement | null {
   const candidates =
-    entry.kind === "thread"
+    entry.kind === "thread" || entry.kind === "comment"
       ? // A split diff keeps a second, unified copy for narrow screens: take the one on show.
         Array.from(
           document.querySelectorAll<HTMLElement>(
-            `[data-thread-id="${CSS.escape(entry.id)}"]`,
+            entry.kind === "thread"
+              ? `[data-thread-id="${CSS.escape(entry.id)}"]`
+              : `[data-comment-id="${CSS.escape(entry.target)}"]`,
           ),
         )
       : [document.getElementById(entry.target)].filter(
@@ -197,8 +199,14 @@ export function PrFrame({ views, initialTab, panel }: Props) {
           </TabsList>
         </div>
         {panel ? (
-          <div className="min-w-0 lg:sticky lg:top-4 lg:col-start-4 lg:row-span-2 lg:row-start-1 lg:max-h-screen lg:self-start lg:overflow-y-auto">
-            {panel}
+          // The panel spans both rows, so its height must not count toward them: with two auto rows the extra
+          // would be split and open a gap under the tabs (growing with every draft comment). `contain: size`
+          // makes the wrapper as tall as the rows, and the sticky panel scrolls inside it. (A `1fr` row does
+          // the same but pushed INP with a large draft over 200 ms.)
+          <div className="min-w-0 lg:col-start-4 lg:row-span-2 lg:row-start-1 lg:[contain:size]">
+            <div className="lg:sticky lg:top-4 lg:max-h-screen lg:overflow-y-auto">
+              {panel}
+            </div>
           </div>
         ) : null}
         {views.map((view) => (

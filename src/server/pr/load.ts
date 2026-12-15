@@ -19,6 +19,7 @@ import {
 } from "@/server/github";
 import { logSafe } from "@/server/log";
 import { deleteForRef, readCache, writeCache, type Db } from "./cache";
+import { closeDraftForRef } from "@/server/review/lifecycle";
 import { pruneDone, pruneViewed, readMarks, readMarksSince } from "./marks";
 
 // What the PR page is built from (contracts/pr-detail-data-and-states.md, "Loader"). The loader
@@ -157,6 +158,12 @@ export async function loadPrPage(
 
   if (live.kind === "ended") {
     if (db) {
+      try {
+        // Unsent draft comments are kept read-only for a while (feature 007, research R11).
+        await closeDraftForRef(ref, deps.now(), db);
+      } catch (error) {
+        logSafe("the draft of an ended pull request was not closed", error);
+      }
       try {
         await deleteForRef(db, ref);
       } catch (error) {

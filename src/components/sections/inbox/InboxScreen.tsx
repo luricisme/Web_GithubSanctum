@@ -29,9 +29,12 @@ const TABS: { value: Tab; label: string }[] = [
 export function InboxScreen({
   view,
   initialQuery = defaultQuery,
+  closedDrafts = 0,
 }: {
   view: InboxView;
   initialQuery?: InboxQuery;
+  /** Drafts kept read-only after their pull request closed (feature 007). */
+  closedDrafts?: number;
 }) {
   const [query, setQuery] = useState<InboxQuery>(() => ({
     ...initialQuery,
@@ -142,6 +145,7 @@ export function InboxScreen({
             view.notice?.kind === "rate_limited" ? view.notice.retryInMs : null
           }
           connectionsHref={view.links.connections}
+          closedDrafts={closedDrafts}
         />
         <FetchNotice
           notice={state === "ready" ? view.notice : null}

@@ -17,7 +17,7 @@ import {
   commandFor,
   type CopilotCommand,
 } from "@/server/ai/copilot-check";
-import type { Anchors } from "@/lib/ai/anchor";
+import type { Anchors, PartitionOptions } from "@/lib/ai/anchor";
 import { extractAnswer, validateAnswer } from "@/server/ai/answer";
 import { computeAnchors } from "@/server/ai/diff";
 import { git } from "@/server/ai/git";
@@ -49,6 +49,8 @@ export type StartRunInput = {
   configText?: string | null;
   /** The thread or finding ids sent in the prompt; a fix answer may only answer these. */
   refs?: string[];
+  /** A review of the changes since my last review keeps only findings on lines changed since (feature 007). */
+  partition?: PartitionOptions;
 };
 
 export type RunHandle = { cancel(): Promise<void>; done: Promise<AiRunResult> };
@@ -351,6 +353,7 @@ async function execute(
             anchors,
             filesChanged,
             refs: input.refs,
+            partition: input.partition,
           });
           if (validated.ok) output = validated.value;
           else

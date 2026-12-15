@@ -62,6 +62,16 @@ try {
     ...SETUP_EXTRA_PAGES,
     ...PR_PAGES,
   ]) {
+    // The PR pages are judged with the review set up and a draft on F2 (feature 007), so the AI run
+    // panel and the draft boxes are part of what is checked.
+    if (page === PR_PAGES[0]) {
+      for (const name of ["seedReviewSetup", "seedReviewDraft"]) {
+        await fetch("http://127.0.0.1:4010/__action", {
+          method: "POST",
+          body: JSON.stringify({ name }),
+        });
+      }
+    }
     const run = spawnSync(
       process.execPath,
       [

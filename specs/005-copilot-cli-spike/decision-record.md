@@ -51,13 +51,39 @@ explains the fields.
 - **The model's answer** is the `data.content` of the **last `assistant.message` that has content** (earlier messages only
   carry `toolRequests`); the model returns one JSON object, no fence, in 5 of 5 real answers, but a fenced block is
   accepted and prose around it is not (`stripFence`).
-- **Validation rejects the whole answer on the first bad item** (never part of it): schema, then a safe relative path
+- **Validation rejects the whole answer on the first bad *structure* item** (see "Amendment (feature 007)" below for
+  findings that cannot be placed on the diff): schema, then a safe relative path
   (backslash normalised; absolute, drive, UNC, `..`, NUL refused; a symlink out of the worktree refused), then the line
   or whole range in one hunk of the `git diff --unified=3 --find-renames <base>...<head>`. Control characters are
   removed from every accepted string. A reason names the field and the rule, never the model's text.
 - **Real consequence:** the model commented on `src/cart.js` line 6 though the PR changed lines 9 to 15; the check turned
   that into `invalid_output`. 007 must put the diff in the prompt and say "comment only on changed lines".
   Evidence: "US3 offline", "L0 to L2".
+
+## Amendment (feature 007): findings that cannot be placed are dropped one by one
+
+Decided on 2026-12-14 in the clarification of `specs/007-ai-review-line-comments/spec.md` (FR-010) and recorded in its
+`research.md` R4. The rule above stays for **structure**: unknown keys, wrong types, a bad severity, `startLine > line`, a
+suggestion on `LEFT`, an answer that is not one JSON object. Any of those still rejects the whole answer as
+`invalid_output`.
+
+What changes is the **anchoring** of a review finding. `checkReviewAnchors` is replaced by `partitionReviewAnchors`
+(`src/lib/ai/anchor.ts`): each finding is checked in this order and the first failing check drops that finding with its
+reason, and the next finding is still checked.
+
+| Reason | Meaning |
+|--------|---------|
+| `path_unsafe` | absolute, drive letter, UNC, `..`, NUL or empty |
+| `path_not_in_pr` | a safe path the PR did not change on that side |
+| `line_not_in_diff` | the line (or the whole range, in one hunk) is not in the diff |
+| `since_range` | only in a "since my last review" run: not a RIGHT line changed since that review |
+| `outside_worktree` | the file resolves outside the worktree (a symlink out) |
+
+`validateAnswer("review", ...)` now returns a `ReviewAnswer`: `{ findings, summary?, dropped }`, where `dropped` is
+`[{ path, line, side, reason }]` and never carries the model's text (an unsafe path is shown as `(unsafe path)`). It is not a
+failure when some or all findings are dropped; the caller decides. Feature 007 reports "nothing usable" when no finding was
+kept and at least one was dropped. `startRun` takes an optional `partition` (`sinceRight`) for the since-last-review run.
+Tests: `tests/ai/answer.test.ts`, `output-schema.test.ts`, `answer-run.test.ts` and `tests/unit/review/partition-anchors.test.ts`.
 
 ## Time, idle and output limits
 

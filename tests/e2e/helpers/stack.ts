@@ -71,11 +71,49 @@ export async function fixtureLog(): Promise<LoggedRequest[]> {
  * `openAll` records every stored PR as opened a day before the fixed clock.
  */
 export async function fixtureAction(
-  action: { name: "ageOpenState"; minutes: number } | { name: "openAll" },
+  action:
+    | { name: "ageOpenState"; minutes: number }
+    | { name: "openAll" }
+    | { name: "seedReviewSetup" }
+    | { name: "seedHostileDraft" }
+    | { name: "seedReviewDraft"; stale?: boolean }
+    | { name: "seedClosedDraft" }
+    | { name: "seedEndedPrDraft" }
+    | { name: "seedBlockedComment" }
+    | { name: "seedLargeDraft" },
 ): Promise<void> {
   const response = await fetch(`${FIXTURE}/__action`, {
     method: "POST",
     body: JSON.stringify(action),
   });
   if (!response.ok) throw new Error(`Could not run ${action.name}`);
+}
+
+/** Gives me a pending review on a PR of the fixture GitHub (or removes it with `null`), as github.com would. */
+export async function setFixturePendingReview(
+  key: string,
+  review: {
+    id: number;
+    body: string;
+    comments: Record<string, unknown>[];
+  } | null,
+): Promise<void> {
+  const response = await fetch(`${FIXTURE}/__control`, {
+    method: "POST",
+    body: JSON.stringify({ pending: { key, review } }),
+  });
+  if (!response.ok) throw new Error("Could not set the pending review");
+}
+
+/** Gives me an already submitted review on a PR (on an earlier commit), and sets what `compare` answers. */
+export async function setFixturePriorReview(
+  key: string,
+  commitId: string,
+  compare: "ahead" | "diverged" | "gone" = "ahead",
+): Promise<void> {
+  const response = await fetch(`${FIXTURE}/__control`, {
+    method: "POST",
+    body: JSON.stringify({ prior: { key, commit_id: commitId }, compare }),
+  });
+  if (!response.ok) throw new Error("Could not set the prior review");
 }

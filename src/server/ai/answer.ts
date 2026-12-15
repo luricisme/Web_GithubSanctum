@@ -1,4 +1,10 @@
-import { checkReviewAnchors, pathsInDiff, type Anchors } from "@/lib/ai/anchor";
+import {
+  partitionReviewAnchors,
+  pathsInDiff,
+  type Anchors,
+  type DroppedFinding,
+  type PartitionOptions,
+} from "@/lib/ai/anchor";
 import { safeRelativePath } from "@/lib/ai/anchor-paths";
 import type { RunEvent } from "@/lib/ai/classify";
 import { err, fail, ok, type Result } from "@/lib/ai/failures";
@@ -6,14 +12,16 @@ import {
   parseRunOutput,
   sanitiseStrings,
   type FixOutput,
+  type ReviewAnswer,
   type ReviewOutput,
 } from "@/lib/ai/output-schema";
 import type { RunKind, Worktree } from "@/lib/ai/types";
 import { resolveInsideWorktree } from "@/server/ai/worktree";
 
 // From the stream of events to a validated answer (specs/005-copilot-cli-spike/contracts/
-// run-output-schema.md). Nothing leaves here that was not checked, and the whole answer is rejected on
-// the first error.
+// run-output-schema.md). Nothing leaves here that was not checked. A structurally bad answer is rejected
+// whole; since feature 007 a review finding that cannot be placed on the diff is dropped on its own and
+// listed (specs/007-ai-review-line-comments/research.md R4), while the rest is kept.
 
 /** Confirmed by live proof L1: the event that carries the model's text, with its text in `data.content`. */
 export const ANSWER_EVENT = "assistant.message";
@@ -36,6 +44,8 @@ export type AnswerContext = {
   worktree: Pick<Worktree, "path">;
   /** Needed for a review answer. */
   anchors?: Anchors;
+  /** A since-last-review run: findings must end on a line changed since (research R6). */
+  partition?: PartitionOptions;
   /** The files the run changed in the worktree, forward slashes (a fix answer's diff must match them). */
   filesChanged: string[];
   /** The thread or finding ids the caller sent (a fix answer may only answer these). */
@@ -48,7 +58,7 @@ export async function validateAnswer(
   kind: "review",
   text: string,
   context: AnswerContext,
-): Promise<Result<ReviewOutput>>;
+): Promise<Result<ReviewAnswer>>;
 export async function validateAnswer(
   kind: "fix",
   text: string,
@@ -58,12 +68,12 @@ export async function validateAnswer(
   kind: RunKind,
   text: string,
   context: AnswerContext,
-): Promise<Result<ReviewOutput | FixOutput>>;
+): Promise<Result<ReviewAnswer | FixOutput>>;
 export async function validateAnswer(
   kind: RunKind,
   text: string,
   context: AnswerContext,
-): Promise<Result<ReviewOutput | FixOutput>> {
+): Promise<Result<ReviewAnswer | FixOutput>> {
   const parsed = parseRunOutput(kind, text);
   if (!parsed.ok) return parsed;
 
@@ -71,29 +81,38 @@ export async function validateAnswer(
     const output = parsed.value as ReviewOutput;
     if (!context.anchors)
       return err(fail("internal", "no anchors for a review answer"));
-    const anchored = checkReviewAnchors(output, context.anchors);
-    if (anchored) return err(anchored);
-    for (const [index, finding] of output.findings.entries()) {
+    const { kept, dropped } = partitionReviewAnchors(
+      output,
+      context.anchors,
+      context.partition,
+    );
+    const placed: typeof kept = [];
+    const all: DroppedFinding[] = [...dropped];
+    for (const finding of kept) {
       // The path is a changed file of the PR already; a deleted file (LEFT) is not on disk.
       if (finding.side === "RIGHT") {
         const inside = await resolveInsideWorktree(
           context.worktree,
           finding.path,
         );
-        if (!inside.ok)
-          return invalid(
-            `findings.${index}.path: ${inside.failure.detail ?? "leaves the worktree"}`,
-          );
+        if (!inside.ok) {
+          all.push({
+            path: finding.path,
+            line: finding.line,
+            side: finding.side,
+            reason: "outside_worktree",
+          });
+          continue;
+        }
       }
+      placed.push(finding);
     }
-    const normalised: ReviewOutput = {
-      ...output,
-      findings: output.findings.map((f) => ({
-        ...f,
-        path: safeRelativePath(f.path) ?? f.path,
-      })),
+    const answer: ReviewAnswer = {
+      findings: placed,
+      ...(output.summary !== undefined ? { summary: output.summary } : {}),
+      dropped: all,
     };
-    return ok(sanitiseStrings(normalised));
+    return ok(sanitiseStrings(answer));
   }
 
   const output = parsed.value as FixOutput;

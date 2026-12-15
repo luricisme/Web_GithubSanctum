@@ -1,0 +1,31 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/graphql",
+    "operation": "InboxSearch",
+    "variables": {
+      "q": "is:pr is:open assignee:octo-dev -author:octo-dev",
+      "after": null
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "data": {
+        "search": {
+          "issueCount": 0,
+          "pageInfo": {
+            "hasNextPage": false,
+            "endCursor": null
+          },
+          "nodes": []
+        }
+      }
+    }
+  },
+  "recordedAt": "2026-12-10",
+  "note": "PRs I reviewed: one has new commits since (kept), one is unchanged (dropped), one is also requested again (requested wins)."
+}

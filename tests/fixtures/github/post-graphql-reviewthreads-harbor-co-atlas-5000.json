@@ -1,0 +1,381 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/graphql",
+    "operation": "ReviewThreads",
+    "variables": {
+      "owner": "harbor-co",
+      "name": "atlas",
+      "number": 5000,
+      "after": null
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "data": {
+        "repository": {
+          "pullRequest": {
+            "reviewThreads": {
+              "pageInfo": {
+                "hasNextPage": false,
+                "endCursor": null
+              },
+              "nodes": [
+                {
+                  "id": "PRT_f6_0",
+                  "isResolved": true,
+                  "isOutdated": false,
+                  "path": "src/modules/m000/file0.ts",
+                  "line": 3,
+                  "startLine": null,
+                  "originalLine": 3,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": {
+                    "login": "priya-nair"
+                  },
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f6_0",
+                        "body": "Thread 0: is this module needed?",
+                        "createdAt": "2026-12-09T14:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f6_0",
+                        "diffHunk": "@@ -0,0 +1,3 @@\n+  const value0 = compute(0, 0);\n+  const value1 = compute(0, 1);\n+  const value2 = compute(0, 2);",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f6_1",
+                  "isResolved": false,
+                  "isOutdated": false,
+                  "path": "src/modules/m020/file20.ts",
+                  "line": 3,
+                  "startLine": null,
+                  "originalLine": 3,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": null,
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f6_1",
+                        "body": "Thread 1: is this module needed?",
+                        "createdAt": "2026-12-09T14:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f6_1",
+                        "diffHunk": "@@ -0,0 +1,3 @@\n+  const value0 = compute(0, 0);\n+  const value1 = compute(0, 1);\n+  const value2 = compute(0, 2);",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f6_2",
+                  "isResolved": false,
+                  "isOutdated": false,
+                  "path": "src/modules/m040/file40.ts",
+                  "line": 3,
+                  "startLine": null,
+                  "originalLine": 3,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": null,
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f6_2",
+                        "body": "Thread 2: is this module needed?",
+                        "createdAt": "2026-12-09T14:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f6_2",
+                        "diffHunk": "@@ -0,0 +1,3 @@\n+  const value0 = compute(0, 0);\n+  const value1 = compute(0, 1);\n+  const value2 = compute(0, 2);",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f6_3",
+                  "isResolved": true,
+                  "isOutdated": false,
+                  "path": "src/modules/m060/file60.ts",
+                  "line": 3,
+                  "startLine": null,
+                  "originalLine": 3,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": {
+                    "login": "priya-nair"
+                  },
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f6_3",
+                        "body": "Thread 3: is this module needed?",
+                        "createdAt": "2026-12-09T14:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f6_3",
+                        "diffHunk": "@@ -0,0 +1,3 @@\n+  const value0 = compute(0, 0);\n+  const value1 = compute(0, 1);\n+  const value2 = compute(0, 2);",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f6_4",
+                  "isResolved": false,
+                  "isOutdated": false,
+                  "path": "src/modules/m080/file80.ts",
+                  "line": 3,
+                  "startLine": null,
+                  "originalLine": 3,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": null,
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f6_4",
+                        "body": "Thread 4: is this module needed?",
+                        "createdAt": "2026-12-09T14:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f6_4",
+                        "diffHunk": "@@ -0,0 +1,3 @@\n+  const value0 = compute(0, 0);\n+  const value1 = compute(0, 1);\n+  const value2 = compute(0, 2);",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f6_5",
+                  "isResolved": false,
+                  "isOutdated": false,
+                  "path": "src/modules/m100/file100.ts",
+                  "line": 3,
+                  "startLine": null,
+                  "originalLine": 3,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": null,
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f6_5",
+                        "body": "Thread 5: is this module needed?",
+                        "createdAt": "2026-12-09T14:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f6_5",
+                        "diffHunk": "@@ -0,0 +1,3 @@\n+  const value0 = compute(0, 0);\n+  const value1 = compute(0, 1);\n+  const value2 = compute(0, 2);",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f6_6",
+                  "isResolved": true,
+                  "isOutdated": false,
+                  "path": "src/modules/m120/file120.ts",
+                  "line": 3,
+                  "startLine": null,
+                  "originalLine": 3,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": {
+                    "login": "priya-nair"
+                  },
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f6_6",
+                        "body": "Thread 6: is this module needed?",
+                        "createdAt": "2026-12-09T14:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f6_6",
+                        "diffHunk": "@@ -0,0 +1,3 @@\n+  const value0 = compute(0, 0);\n+  const value1 = compute(0, 1);\n+  const value2 = compute(0, 2);",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f6_7",
+                  "isResolved": false,
+                  "isOutdated": false,
+                  "path": "src/modules/m140/file140.ts",
+                  "line": 3,
+                  "startLine": null,
+                  "originalLine": 3,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": null,
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f6_7",
+                        "body": "Thread 7: is this module needed?",
+                        "createdAt": "2026-12-09T14:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f6_7",
+                        "diffHunk": "@@ -0,0 +1,3 @@\n+  const value0 = compute(0, 0);\n+  const value1 = compute(0, 1);\n+  const value2 = compute(0, 2);",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f6_8",
+                  "isResolved": false,
+                  "isOutdated": false,
+                  "path": "src/modules/m160/file160.ts",
+                  "line": 3,
+                  "startLine": null,
+                  "originalLine": 3,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": null,
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f6_8",
+                        "body": "Thread 8: is this module needed?",
+                        "createdAt": "2026-12-09T14:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f6_8",
+                        "diffHunk": "@@ -0,0 +1,3 @@\n+  const value0 = compute(0, 0);\n+  const value1 = compute(0, 1);\n+  const value2 = compute(0, 2);",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f6_9",
+                  "isResolved": true,
+                  "isOutdated": false,
+                  "path": "src/modules/m180/file180.ts",
+                  "line": 3,
+                  "startLine": null,
+                  "originalLine": 3,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": {
+                    "login": "priya-nair"
+                  },
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f6_9",
+                        "body": "Thread 9: is this module needed?",
+                        "createdAt": "2026-12-09T14:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f6_9",
+                        "diffHunk": "@@ -0,0 +1,3 @@\n+  const value0 = compute(0, 0);\n+  const value1 = compute(0, 1);\n+  const value2 = compute(0, 2);",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f6_10",
+                  "isResolved": false,
+                  "isOutdated": false,
+                  "path": "src/modules/m200/file200.ts",
+                  "line": 3,
+                  "startLine": null,
+                  "originalLine": 3,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": null,
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f6_10",
+                        "body": "Thread 10: is this module needed?",
+                        "createdAt": "2026-12-09T14:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f6_10",
+                        "diffHunk": "@@ -0,0 +1,3 @@\n+  const value0 = compute(0, 0);\n+  const value1 = compute(0, 1);\n+  const value2 = compute(0, 2);",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "PRT_f6_11",
+                  "isResolved": false,
+                  "isOutdated": false,
+                  "path": "src/modules/m220/file220.ts",
+                  "line": 3,
+                  "startLine": null,
+                  "originalLine": 3,
+                  "originalStartLine": null,
+                  "diffSide": "RIGHT",
+                  "startDiffSide": null,
+                  "resolvedBy": null,
+                  "comments": {
+                    "totalCount": 1,
+                    "nodes": [
+                      {
+                        "id": "TC_f6_11",
+                        "body": "Thread 11: is this module needed?",
+                        "createdAt": "2026-12-09T14:00:00Z",
+                        "url": "https://github.com/example/threadcomment/TC_f6_11",
+                        "diffHunk": "@@ -0,0 +1,3 @@\n+  const value0 = compute(0, 0);\n+  const value1 = compute(0, 1);\n+  const value2 = compute(0, 2);",
+                        "author": {
+                          "login": "tomas-berg"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "recordedAt": "2026-12-11",
+  "note": "ReviewThreads for harbor-co/atlas#5000 (fictional)."
+}

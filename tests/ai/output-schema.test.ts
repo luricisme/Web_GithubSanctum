@@ -330,85 +330,94 @@ describe("validateAnswer against a real PR diff (O3, O4)", () => {
     expect(windows.ok && windows.value.findings[0].path).toBe("b.txt");
   });
 
-  it("O4 rejects an unsafe path, a file the PR did not change, and a line that is not in the diff", async () => {
-    const cases: [string, unknown, RegExp][] = [
-      [
-        "absolute",
-        finding({ path: "/etc/passwd" }),
-        /path: not a safe relative path/,
-      ],
+  it("O4 drops an unsafe path, a file the PR did not change, and a line that is not in the diff (feature 007)", async () => {
+    const cases: [string, unknown, string][] = [
+      ["absolute", finding({ path: "/etc/passwd" }), "path_unsafe"],
       [
         "drive letter",
         finding({ path: "C:\\Windows\\win.ini" }),
-        /path: not a safe relative path/,
+        "path_unsafe",
       ],
-      [
-        "dot dot",
-        finding({ path: "../x.txt" }),
-        /path: not a safe relative path/,
-      ],
-      [
-        "NUL",
-        finding({ path: "a.txt\u0000x" }),
-        /path: not a safe relative path/,
-      ],
-      [
-        "UNC",
-        finding({ path: "\\\\server\\share\\x" }),
-        /path: not a safe relative path/,
-      ],
+      ["dot dot", finding({ path: "../x.txt" }), "path_unsafe"],
+      ["NUL", finding({ path: "a.txt\u0000x" }), "path_unsafe"],
+      ["UNC", finding({ path: "\\\\server\\share\\x" }), "path_unsafe"],
       [
         "untouched file",
         finding({ path: "README.md", line: 1 }),
-        /not a file the pull request changed/,
+        "path_not_in_pr",
       ],
       [
         "line outside the diff",
         finding({ path: "a.txt", line: 50 }),
-        /anchor: findings\.0 \(RIGHT line 50\) is not in the diff/,
-      ],
-      [
-        "range leaving the diff",
-        finding({ path: "a.txt", line: 2, startLine: 1 }),
-        /^$/,
+        "line_not_in_diff",
       ],
       [
         "wrong side",
         finding({ path: "b.txt", line: 1, side: "LEFT" }),
-        /not a file the pull request changed/,
+        "path_not_in_pr",
       ],
     ];
-    for (const [name, f, rule] of cases) {
+    for (const [name, f, why] of cases) {
       const result = await check([f]);
-      if (name === "range leaving the diff") {
-        // lines 1 and 2 of a.txt are both in one hunk: accepted (context line 1, added line 2)
-        expect(result.ok, name).toBe(true);
-        continue;
-      }
-      expect(result.ok, name).toBe(false);
-      if (!result.ok) {
-        expect(result.failure.reason, name).toBe("invalid_output");
-        expect(result.failure.detail, name).toMatch(rule);
+      expect(result.ok, name).toBe(true);
+      if (result.ok) {
+        expect(result.value.findings, name).toEqual([]);
+        expect(
+          result.value.dropped.map((d) => d.reason),
+          name,
+        ).toEqual([why]);
       }
     }
+    // lines 1 and 2 of a.txt are both in one hunk: a range over them is kept
+    const range = await check([
+      finding({ path: "a.txt", line: 2, startLine: 1 }),
+    ]);
+    expect(range.ok && range.value.findings).toHaveLength(1);
     const spans = await check([
       finding({ path: "b.txt", line: 1, startLine: 1 }),
       finding({ path: "a.txt", line: 3, startLine: 1 }),
     ]);
-    expect(spans.ok === false && spans.failure.detail).toMatch(/findings\.1/);
+    expect(spans.ok && spans.value.findings).toHaveLength(1);
+    expect(spans.ok && spans.value.dropped).toEqual([
+      { path: "a.txt", line: 3, side: "RIGHT", reason: "line_not_in_diff" },
+    ]);
   });
 
-  it("rejects the whole answer on the first bad finding, even when others are fine", async () => {
+  it("a dropped entry never carries the model's text, and an unsafe path is not echoed", async () => {
+    const result = await check([
+      finding({
+        path: "../../secret ghp_abcdefghijklmnopqrstuvwxyz",
+        comment: "SECRET",
+      }),
+    ]);
+    expect(JSON.stringify(result.ok && result.value.dropped)).not.toMatch(
+      /secret|SECRET|ghp_/,
+    );
+  });
+
+  it("drops only the bad finding, even among good ones, and keeps their order", async () => {
+    const result = await check([
+      finding({ path: "b.txt", line: 1, comment: "first" }),
+      finding({ line: 99 }),
+      finding({ path: "b.txt", line: 1, comment: "third" }),
+    ]);
+    expect(result.ok && result.value.findings.map((f) => f.comment)).toEqual([
+      "first",
+      "third",
+    ]);
+    expect(result.ok && result.value.dropped).toHaveLength(1);
+  });
+
+  it("still rejects the whole answer when one finding has a structure error", async () => {
     const result = await check([
       finding({ path: "b.txt", line: 1 }),
-      finding({ line: 99 }),
-      finding({ path: "b.txt", line: 1 }),
+      finding({ severity: "huge" }),
     ]);
     expect(result.ok).toBe(false);
-    expect(result.ok === false && result.failure.detail).toMatch(/findings\.1/);
+    expect(result.ok === false && result.failure.reason).toBe("invalid_output");
   });
 
-  it("O4 refuses a path whose file is a symbolic link leaving the worktree", async () => {
+  it("O4 drops a path whose file is a symbolic link leaving the worktree", async () => {
     const outside = join(world.root, "secret.txt");
     writeFileSync(outside, "secret");
     mkdirSync(join(worktree.path, "x"), { recursive: true });
@@ -432,9 +441,10 @@ describe("validateAnswer against a real PR diff (O3, O4)", () => {
         filesChanged: [],
       },
     );
-    expect(result.ok === false && result.failure.detail).toMatch(
-      /leaves the worktree/,
-    );
+    expect(result.ok && result.value.findings).toEqual([]);
+    expect(result.ok && result.value.dropped.map((d) => d.reason)).toEqual([
+      "outside_worktree",
+    ]);
   });
 
   it("a review answer needs anchors", async () => {

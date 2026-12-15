@@ -1,0 +1,51 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/graphql",
+    "operation": "ReviewTarget",
+    "variables": {
+      "owner": "lumen-works",
+      "name": "billing-api",
+      "number": 482
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "data": {
+        "repository": {
+          "pullRequest": {
+            "id": "PR_mine-01",
+            "state": "OPEN",
+            "isDraft": false,
+            "title": "Add proration for mid-cycle plan changes",
+            "body": "Adds proration for plan changes in the middle of a billing cycle.\n\n- Charges the remaining days\n- Credits half of the unused amount\n\n| Case | Result |\n|------|--------|\n| upgrade | charge |\n| downgrade | credit |\n\n- [x] tests\n- [ ] docs",
+            "headRefName": "feature/mine-01",
+            "headRefOid": "c0000000000000000000000000000000000001e2",
+            "baseRefName": "main",
+            "baseRefOid": "c000000000000000000000000000000000018882",
+            "isCrossRepository": false,
+            "headRepository": {
+              "nameWithOwner": "lumen-works/billing-api"
+            },
+            "baseRepository": {
+              "nameWithOwner": "lumen-works/billing-api",
+              "url": "https://github.com/lumen-works/billing-api"
+            },
+            "author": {
+              "login": "alex-rivera"
+            }
+          }
+        },
+        "viewer": {
+          "login": "alex-rivera"
+        }
+      }
+    }
+  },
+  "recordedAt": "2026-12-11",
+  "note": "ReviewTarget for lumen-works/billing-api#482 (fictional)."
+}

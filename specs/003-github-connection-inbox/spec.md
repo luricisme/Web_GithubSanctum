@@ -31,7 +31,7 @@ As the developer, after I put my GitHub token where the app reads it (server sid
 **Acceptance Scenarios**:
 
 1. **Given** a valid token and open PRs I authored, **When** I open the home page after a fetch, **Then** **My PRs** lists exactly those PRs, each with repository, PR number and title, branch, draft state, CI status, review state, number of unresolved threads and last updated time.
-2. **Given** open PRs where my review, or a team I belong to, is requested, **When** I open **Awaiting my review**, **Then** each row shows repository, PR number and title, author, branch, draft state, CI status, review state, files changed, lines added and removed, and last updated time.
+2. **Given** open PRs where my review, or a team I belong to, is requested, or that are assigned to me and not authored by me, **When** I open **Awaiting my review**, **Then** each row shows repository, PR number and title, author, branch, draft state, CI status, review state, files changed, lines added and removed, and last updated time.
 3. **Given** I already reviewed a PR and it received commits after my review, and the setting **Keep reviewed PRs with new changes** is on, **When** I open **Awaiting my review**, **Then** that PR is listed with the label **New changes since my review**; with the setting off it is not listed.
 4. **Given** a draft PR, **When** I read its row, **Then** it shows the **Draft** label, and the existing "hide drafts" control removes draft rows.
 5. **Given** the inbox, **When** I filter by repository, search by title or number, or sort by last updated, **Then** the rows update; sorting by last updated, newest first, is the default.
@@ -190,7 +190,7 @@ As the developer, every non-default inbox state from feature 002 now reflects re
 
 **PR inbox data**
 
-- **FR-005**: The app MUST obtain **My PRs** as the open PRs I authored, and **Awaiting my review** as the open PRs where my review, or a team I belong to, is requested, plus, when **Keep reviewed PRs with new changes** is on (default on), PRs I already reviewed that received commits after my last review, labelled **New changes since my review**.
+- **FR-005**: The app MUST obtain **My PRs** as the open PRs I authored, and **Awaiting my review** as the open PRs where my review, or a team I belong to, is requested or that are assigned to me (and not authored by me), plus, when **Keep reviewed PRs with new changes** is on (default on), PRs I already reviewed that received commits after my last review, labelled **New changes since my review**.
 - **FR-006**: Each row MUST show the fields in product brief 6.1 for its tab: repository, PR number and title, author (review list), branch, draft state, CI status, review state (approved, changes requested, pending), unresolved thread count (My PRs) or files changed and lines added and removed (review list), and last updated time. The **new since I last opened** badge is not part of this feature (feature 004); rows show no new badge.
 - **FR-007**: Draft PRs MUST show a **Draft** label, and the hide-drafts control MUST remove them from view.
 - **FR-008**: Filter by repository, search by title or number and sort by last updated MUST work on real data; the default order is last updated, newest first.

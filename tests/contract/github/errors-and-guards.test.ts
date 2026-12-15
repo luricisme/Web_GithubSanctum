@@ -11,6 +11,7 @@ import {
   classifyResponse,
   retryTime,
   toGithubError,
+  toWriteError,
 } from "@/server/github/errors";
 import { isReadOnlyGraphql } from "../../support/fixtures";
 import { useFixtures } from "../../support/msw-server";
@@ -250,5 +251,56 @@ describe("transport adapter", () => {
     const [url, init] = send.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("http://127.0.0.1:4010/user?x=1");
     expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+});
+
+describe("toWriteError (feature 007, contracts/github-review-operations.md)", () => {
+  const withStatus = (
+    status: number,
+    headers: Record<string, string> = {},
+  ) => ({
+    status,
+    message: "GitHub's own text, a URL https://x.test and a token ghp_secret",
+    response: { headers },
+  });
+
+  it.each([
+    [401, {}, "token_rejected"],
+    [404, {}, "pr_not_found"],
+    [422, {}, "review_rejected"],
+    [403, { "x-github-sso": "required; url=https://x.test" }, "sso_required"],
+    [403, { "x-ratelimit-remaining": "0" }, "rate_limited"],
+    [429, { "retry-after": "30" }, "rate_limited"],
+    [403, {}, "access_denied"],
+    [502, {}, "github_unavailable"],
+  ])("maps %s %j to %s", (status, headers, code) => {
+    const error = toWriteError(withStatus(status, headers), NOW);
+    expect(error.code).toBe(code);
+  });
+
+  it("keeps the retry time of a rate limit", () => {
+    const error = toWriteError(withStatus(429, { "retry-after": "30" }), NOW);
+    expect(error.retryAt?.toISOString()).toBe("2026-12-10T01:00:30.000Z");
+  });
+
+  it("calls a write that never got an answer outcome_unknown, not network", () => {
+    expect(toWriteError(new Error("socket hang up"), NOW).code).toBe(
+      "outcome_unknown",
+    );
+    // Octokit reports a request that never completed as status 500 with no response.
+    expect(toWriteError({ status: 500 }, NOW).code).toBe("outcome_unknown");
+    expect(toGithubError(new Error("socket hang up"), NOW).code).toBe(
+      "network",
+    );
+  });
+
+  it("keeps a GithubError as it is and never copies GitHub's text, URL or a token", () => {
+    const kept = new GithubError("review_rejected");
+    expect(toWriteError(kept, NOW)).toBe(kept);
+    for (const status of [401, 403, 404, 422, 500]) {
+      const error = toWriteError(withStatus(status), NOW);
+      expect(error.message).toBe(`GitHub request failed: ${error.code}`);
+      expect(JSON.stringify(error)).not.toMatch(/ghp_|x\.test/);
+    }
   });
 });

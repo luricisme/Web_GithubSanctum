@@ -200,7 +200,8 @@ test("a PR with 300 files starts its large files closed, and offers no marks whe
   await expect(panel(page)).toContainText(
     "This pull request is not in your inbox, so marks are not saved.",
   );
-  await expect(page.getByRole("checkbox")).toHaveCount(0);
+  // No Viewed checkbox in the view; the AI run panel above it has its own controls (feature 007).
+  await expect(panel(page).getByRole("checkbox")).toHaveCount(0);
   const sections = panel(page).locator("details[data-file-path]");
   expect(await sections.count()).toBe(300);
   const closed = await sections.evaluateAll(
@@ -218,18 +219,35 @@ test("a PR with 300 files starts its large files closed, and offers no marks whe
 test("switching between Conversation and Files changed keeps each view's scroll position (FR-003)", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1280, height: 400 });
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(F1);
-  await page.evaluate(() => window.scrollTo(0, 150));
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(150);
+  await expect(page.getByTestId("ai-run-panel")).toHaveAttribute(
+    "data-state",
+    "ready",
+  );
+  // A tab can only be clicked while it is on screen, and focusing it scrolls it into view, so both positions
+  // are chosen around the tab bar wherever the page above it puts it.
+  const bar = await page.evaluate(
+    () =>
+      document.querySelector('[role="tablist"]')!.getBoundingClientRect().top +
+      window.scrollY,
+  );
+  const conversation = Math.max(1, Math.round(bar) - 120);
+  const files = Math.round(bar) + 60;
+  await page.evaluate((y) => window.scrollTo(0, y), conversation);
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBe(conversation);
   await filesTab(page).click();
-  await page.evaluate(() => window.scrollTo(0, 700));
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(700);
+  await page.evaluate((y) => window.scrollTo(0, y), files);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(files);
 
   await page.getByRole("tab", { name: "Conversation" }).click();
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(150);
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBe(conversation);
   await filesTab(page).click();
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(700);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(files);
 });
 
 test("the fixture GitHub saw reads only", async ({ page }) => {

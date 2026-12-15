@@ -59,18 +59,26 @@ export function RuleForm({
   ruleSetId,
   rule,
   onDone,
+  prefill,
+  onSaved,
 }: {
   ruleSetId: number;
   rule: RuleView | null;
   onDone: () => void;
+  /** Starting values of a NEW rule (feature 007, Save as rule); ignored when editing. */
+  prefill?: Partial<Fields>;
+  /** Called after a successful save, before `onDone`. */
+  onSaved?: () => void;
 }) {
   const id = useId();
-  const [fields, setFields] = useState<Fields>(() => fieldsOf(rule));
+  const start = (): Fields =>
+    rule ? fieldsOf(rule) : { ...EMPTY, ...prefill };
+  const [fields, setFields] = useState<Fields>(start);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const summary = useRef<HTMLDivElement>(null);
-  const [initial, setInitial] = useState<Fields>(() => fieldsOf(rule));
+  const [initial, setInitial] = useState<Fields>(start);
   const dirty = JSON.stringify(fields) !== JSON.stringify(initial);
 
   useEffect(() => {
@@ -113,6 +121,7 @@ export function RuleForm({
         setInitial(fields);
         setErrors({});
         setMessage(null);
+        onSaved?.();
         onDone();
         return;
       }

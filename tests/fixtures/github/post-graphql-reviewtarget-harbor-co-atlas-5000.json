@@ -1,0 +1,51 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/graphql",
+    "operation": "ReviewTarget",
+    "variables": {
+      "owner": "harbor-co",
+      "name": "atlas",
+      "number": 5000
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "data": {
+        "repository": {
+          "pullRequest": {
+            "id": "PR_big-5000",
+            "state": "OPEN",
+            "isDraft": false,
+            "title": "Split the atlas modules",
+            "body": "Splits the modules. A very large change.",
+            "headRefName": "feature/big-5000",
+            "headRefOid": "c000000000000000000000000000000000001388",
+            "baseRefName": "main",
+            "baseRefOid": "c000000000000000000000000000000000019a28",
+            "isCrossRepository": false,
+            "headRepository": {
+              "nameWithOwner": "harbor-co/atlas"
+            },
+            "baseRepository": {
+              "nameWithOwner": "harbor-co/atlas",
+              "url": "https://github.com/harbor-co/atlas"
+            },
+            "author": {
+              "login": "someone-else"
+            }
+          }
+        },
+        "viewer": {
+          "login": "alex-rivera"
+        }
+      }
+    }
+  },
+  "recordedAt": "2026-12-11",
+  "note": "ReviewTarget for harbor-co/atlas#5000 (fictional)."
+}

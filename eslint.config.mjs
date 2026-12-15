@@ -6,7 +6,7 @@ const serverOnlyPatterns = [
   {
     group: ["@/server", "@/server/*", "**/server/db/*", "**/server/github/*"],
     message:
-      "Server code is imported only by page.tsx, layout.tsx, actions.ts and route.ts under src/app.",
+      "Server code is imported only by page.tsx, layout.tsx, actions.ts, *-actions.ts and route.ts under src/app.",
   },
 ];
 
@@ -26,6 +26,8 @@ const eslintConfig = defineConfig([
       "src/app/**/page.tsx",
       "src/app/**/layout.tsx",
       "src/app/**/actions.ts",
+      // Feature 007: a second "use server" file beside the PR page (src/app/pr/review-actions.ts).
+      "src/app/**/*-actions.ts",
       "src/app/**/route.ts",
     ],
     rules: {
