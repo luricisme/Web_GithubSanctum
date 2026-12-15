@@ -262,6 +262,11 @@ export function buildSampleFixtures(now: Date): Fixture[] {
       requestedNodes.length,
     ),
     ...searchPages(
+      `is:pr is:open assignee:${SAMPLE_LOGIN} -author:${SAMPLE_LOGIN}`,
+      [],
+      0,
+    ),
+    ...searchPages(
       `is:pr is:open reviewed-by:${SAMPLE_LOGIN} -author:${SAMPLE_LOGIN}`,
       reviewedNodes,
       reviewedNodes.length,

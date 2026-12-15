@@ -11,8 +11,8 @@ could not be proven offline are marked **verify**; each has a task in `tasks.md`
 
 ## R1. Fetch everything, filter when showing
 
-- **Decision**: Every fetch asks GitHub for three searches with no repository qualifiers: PRs I
-  authored, PRs where my review (or my team's) is requested, and PRs I reviewed. The hidden list,
+- **Decision**: Every fetch asks GitHub for four searches with no repository qualifiers: PRs I
+  authored, PRs where my review (or my team's) is requested, PRs assigned to me (not authored by me), and PRs I reviewed. The hidden list,
   the selected list, the scope mode and "keep reviewed PRs with new changes" are applied when the
   inbox is read and when notification counts are made.
 - **Rationale**: GitHub issue and PR search takes a query of at most 256 characters with at most
@@ -99,11 +99,12 @@ could not be proven offline are marked **verify**; each has a task in `tasks.md`
 
 ## R5. What is asked of GitHub
 
-- **Decision**: One GraphQL document, `InboxSearch`, used with three search strings, 50 PRs per
+- **Decision**: One GraphQL document, `InboxSearch`, used with four search strings, 50 PRs per
   page, cursor paging until `hasNextPage` is false. Search strings use the viewer's login (from
   `GET /user`), not `@me`, so the same code runs against fixtures:
   `is:pr is:open author:<login>`, `is:pr is:open review-requested:<login>`,
-  `is:pr is:open reviewed-by:<login> -author:<login>`. Fields per PR: node id, number, title, URL,
+  `is:pr is:open assignee:<login> -author:<login>` (added 2026-12-15, D21; merged with the requested
+  list and stored with reason `requested`), `is:pr is:open reviewed-by:<login> -author:<login>`. Fields per PR: node id, number, title, URL,
   `isDraft`, `updatedAt`, repository `nameWithOwner`, author login, base and head ref names,
   `changedFiles`, `additions`, `deletions`, `reviewDecision`, `latestOpinionatedReviews`, last
   commit's `oid` and `statusCheckRollup.state`, `viewerLatestReview` (commit oid), `reviewThreads`

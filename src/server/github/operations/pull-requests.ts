@@ -288,6 +288,14 @@ export async function fetchInboxPullRequests(
     collected,
     capped,
   );
+  // Assigned to me by someone else counts as awaiting my review too (same "requested" reason).
+  const assignedFound = await searchAll(
+    client,
+    viewerLogin,
+    `is:pr is:open assignee:${viewerLogin} -author:${viewerLogin}`,
+    collected,
+    capped,
+  );
   const reviewedFound = await searchAll(
     client,
     viewerLogin,
@@ -298,7 +306,7 @@ export async function fetchInboxPullRequests(
 
   const mine = unique(mineFound.map((item) => item.record));
   const requested: ReviewRecord[] = unique(
-    requestedFound.map((item) => item.record),
+    [...requestedFound, ...assignedFound].map((item) => item.record),
   ).map((record) => ({ ...record, reviewReason: "requested" as const }));
   const requestedIds = new Set(requested.map((record) => record.nodeId));
   const reviewed: ReviewRecord[] = unique(

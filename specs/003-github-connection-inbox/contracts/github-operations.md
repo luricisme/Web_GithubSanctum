@@ -18,7 +18,7 @@ and this is that spec).
 | `hasGithubToken()` | function | True when a token is set; never exposes it. |
 | `getViewer(client)` | operation | `GET /user` → `{ login, scopes, tokenKind }`. |
 | `listAccessibleRepositories(client)` | operation | `GET /user/repos` all pages → `{ repositories, ssoOrganizations }`. |
-| `fetchInboxPullRequests(client, viewerLogin)` | operation | Three searches → `{ mine, review, ssoOrganizations, capped }`. |
+| `fetchInboxPullRequests(client, viewerLogin)` | operation | Four searches → `{ mine, review, ssoOrganizations, capped }`. |
 | `GithubError`, `GithubErrorCode` | class, type | The closed error set below. |
 
 No other module imports Octokit or `fetch` for GitHub. `getGithubToken()` (in `src/lib/env.ts`)
@@ -54,13 +54,14 @@ the ids are returned in `ssoOrganizations` (ids only; no URL from the header is 
 
 ### `fetchInboxPullRequests`
 
-Three searches with GraphQL operation name `InboxSearch`, 50 per page, until `hasNextPage` is false or
+Four searches with GraphQL operation name `InboxSearch`, 50 per page, until `hasNextPage` is false or
 1,000 results (then `capped: true`):
 
 | List | Search string |
 |------|---------------|
 | `mine` | `is:pr is:open author:<login>` |
 | `review` (requested) | `is:pr is:open review-requested:<login>` |
+| `review` (assigned) | `is:pr is:open assignee:<login> -author:<login>` |
 | `review` (reviewed) | `is:pr is:open reviewed-by:<login> -author:<login>` |
 
 `<login>` is validated against the GitHub login pattern before it is placed in a search string.
