@@ -43,6 +43,7 @@ import {
   getConfiguredClient,
   GithubError,
 } from "@/server/github";
+import { linkedIssuesLine } from "@/server/issues/panel-line";
 import { logSafe } from "@/server/log";
 import { loadModelSettings } from "@/server/models/store";
 import { listRuleSets } from "@/server/rules/store";
@@ -180,6 +181,11 @@ export async function getRunPanel(
       sinceLast,
       runningRunId: last?.status === "running" ? last.id : null,
       lastRunId: last && last.status !== "running" ? last.id : null,
+      linkedIssues: await linkedIssuesLine(client, parsed.data, {
+        headRefName: target.target.headRefName,
+        title: target.title,
+        body: target.body,
+      }),
     };
     return { ok: true, panel };
   } catch (error) {

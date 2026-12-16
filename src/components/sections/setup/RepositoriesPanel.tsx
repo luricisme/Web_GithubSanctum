@@ -29,6 +29,7 @@ export function RepositoriesPanel({ page }: { page: RepositoriesPage }) {
           rules={page.rules}
           mode={page.settings.repoScope}
           listedAt={page.listedAt}
+          linkedIssues={page.linkedIssues}
         />
       </div>
       <div className="flex flex-col gap-2">

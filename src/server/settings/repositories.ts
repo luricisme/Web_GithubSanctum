@@ -7,21 +7,25 @@ import {
 import { getDb } from "@/server/db/client";
 import { knownRepositories } from "@/server/db/schema";
 import { readKnownRepositories, readRows } from "@/server/inbox/store";
+import { jiraBaseUrl } from "@/server/issues/ready";
+import { readLinkedIssueRepos } from "./linked-issues";
 import { getSettings, listRules } from "./store";
 
 export type { RepositoriesPage };
 
 /** Everything the Repositories section shows (contracts/setup-page.md). */
 export async function loadRepositoriesPage(): Promise<RepositoriesPage> {
-  const [{ settings }, rules, known, rows, listed] = await Promise.all([
-    getSettings(),
-    listRules(),
-    readKnownRepositories(),
-    readRows(),
-    getDb()
-      .select({ at: max(knownRepositories.lastSeenAt) })
-      .from(knownRepositories),
-  ]);
+  const [{ settings }, rules, known, rows, listed, linkedOn] =
+    await Promise.all([
+      getSettings(),
+      listRules(),
+      readKnownRepositories(),
+      readRows(),
+      getDb()
+        .select({ at: max(knownRepositories.lastSeenAt) })
+        .from(knownRepositories),
+      readLinkedIssueRepos(),
+    ]);
   return {
     settings: {
       repoScope: settings.repoScope,
@@ -41,5 +45,10 @@ export async function loadRepositoriesPage(): Promise<RepositoriesPage> {
       countOpenPrs(rows),
     ),
     listedAt: listed[0]?.at?.toISOString() ?? null,
+    linkedIssues: {
+      // Values present, not "accepted by Jira": the Connections page shows that (spec FR-003).
+      ready: jiraBaseUrl() !== null,
+      on: linkedOn,
+    },
   };
 }

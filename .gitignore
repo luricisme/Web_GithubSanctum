@@ -42,3 +42,5 @@ next-env.d.ts
 
 # Test-only override of the canned tool results (tests/e2e/helpers/stack.ts)
 tests/support/fixture-tools.override.json
+# Test-only switch of the canned Jira answers (tests/e2e/helpers/stack.ts)
+tests/support/fixture-jira.override.json

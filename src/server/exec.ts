@@ -34,6 +34,16 @@ const TOKEN_VARIABLES = new Set([
   "COPILOT_GITHUB_TOKEN",
   "COPILOT_PROVIDER_API_KEY",
   "COPILOT_PROVIDER_BEARER_TOKEN",
+  // Feature 011: the read-only Jira and Zephyr values (constitution XIII 1.5.0), and the two aliases the
+  // Jira credentials may be read from, are server-only like the GitHub token.
+  "JIRA_BASE_URL",
+  "JIRA_EMAIL",
+  "JIRA_API_TOKEN",
+  "EMAIL",
+  "API_TOKEN",
+  "ZEPHYR_ACCESS_KEY",
+  "ZEPHYR_SECRET_KEY",
+  "ZEPHYR_BASE_URL",
 ]);
 
 const MAX_OUTPUT = 4096;

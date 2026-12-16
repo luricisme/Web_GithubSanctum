@@ -56,3 +56,20 @@ it("blocks the PR components and any client file from importing server code", as
     await lint("src/app/pr/Client.tsx", `"use client";\n${importDb}`),
   ).not.toHaveLength(0);
 });
+
+// Feature 011: the one Jira and Zephyr module is server-only like the GitHub module (constitution XIV).
+const importIssues =
+  'import { checkJira } from "@/server/issues";\nvoid checkJira;\n';
+
+it("blocks client code from importing the Jira module", async () => {
+  for (const file of [
+    "src/components/sections/review/LinkedIssues.tsx",
+    "src/lib/x.ts",
+    "src/app/loading.tsx",
+  ])
+    expect(await lint(file, importIssues)).not.toHaveLength(0);
+});
+
+it("allows a server action to import the Jira module", async () => {
+  expect(await lint("src/app/setup/actions.ts", importIssues)).toHaveLength(0);
+});

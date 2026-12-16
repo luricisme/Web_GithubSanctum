@@ -35,7 +35,7 @@ const chrome =
   require("playwright-core").chromium.executablePath();
 // The app runs through the fixture stack (a local fixture GitHub server and a database of its own),
 // which serves on port 3000 and needs no token (specs/003, contracts/ci-checks.md).
-const origin = "http://127.0.0.1:3000";
+const origin = `http://127.0.0.1:${process.env.E2E_PORT ?? 3000}`;
 const tsxCli = require.resolve("tsx/cli");
 const server = spawn(process.execPath, [tsxCli, "scripts/fixture-stack.ts"], {
   stdio: "ignore",
@@ -65,7 +65,12 @@ try {
     // The PR pages are judged with the review set up and a draft on F2 (feature 007), so the AI run
     // panel and the draft boxes are part of what is checked.
     if (page === PR_PAGES[0]) {
-      for (const name of ["seedReviewSetup", "seedReviewDraft"]) {
+      for (const name of [
+        "seedReviewSetup",
+        "seedReviewDraft",
+        // feature 011: the keys line of the run panel is part of what is judged
+        "seedLinkedIssues",
+      ]) {
         await fetch("http://127.0.0.1:4010/__action", {
           method: "POST",
           body: JSON.stringify({ name }),

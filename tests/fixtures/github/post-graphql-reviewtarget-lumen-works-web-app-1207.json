@@ -22,7 +22,7 @@
             "state": "OPEN",
             "isDraft": false,
             "title": "Migrate the checkout form to the new validation library",
-            "body": "Moves checkout validation to `validation-lib`.\n\nSee the [RFC](https://github.com/lumen-works/rfcs/pull/12).",
+            "body": "Moves checkout validation to `validation-lib`.\n\nSee the [RFC](https://github.com/lumen-works/rfcs/pull/12).\n\nTracked in https://tracker.example.invalid/browse/ABC-7, https://tracker.example.invalid/browse/GHO-1 and https://tracker.example.invalid/browse/FOR-2.",
             "headRefName": "feature/review-01",
             "headRefOid": "c0000000000000000000000000000000000004b7",
             "baseRefName": "main",

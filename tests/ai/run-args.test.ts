@@ -117,3 +117,17 @@ describe("buildRunArgs (R2)", () => {
       expect(buildRunArgs("review", base).args).toContain(flag);
   });
 });
+
+describe("feature 011: linked-issue files do not change the command line", () => {
+  it("buildRunArgs takes no file input, so the arguments are the same whatever files are written", () => {
+    expect(buildRunArgs("review", base)).toEqual(
+      buildRunArgs("review", {
+        ...base,
+        files: [{ name: "issues/ABC-7.md" }],
+      } as never),
+    );
+    expect(buildRunArgs("review", base).args.join(" ")).not.toMatch(
+      /issues|jira/i,
+    );
+  });
+});

@@ -42,6 +42,92 @@ export function getGithubToken(
   return token ? token : undefined;
 }
 
+/** An `https://` origin with no path, query or credentials; loopback `http` only for the fixture stack. */
+function parseOrigin(
+  value: string | undefined,
+  allowLoopback: boolean,
+): string | undefined {
+  if (!value) return undefined;
+  if (allowLoopback) {
+    const loopback = parseLoopbackUrl(value);
+    if (loopback) return loopback;
+  }
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || !url.hostname) return undefined;
+    if (url.pathname !== "/" || url.search || url.hash) return undefined;
+    if (url.username || url.password) return undefined;
+    return url.origin;
+  } catch {
+    return undefined;
+  }
+}
+
+const trimmed = (value: string | undefined) => {
+  const text = value?.trim();
+  return text ? text : undefined;
+};
+
+export type JiraCredentials = {
+  baseUrl: string;
+  email: string;
+  apiToken: string;
+  /** The variable names actually read, so the Setup row can say which ones (never a value). */
+  usedNames: string[];
+};
+
+/**
+ * The Jira values from the gitignored .env (feature 011, constitution XIII), or the NAMES that are missing.
+ * `EMAIL` and `API_TOKEN` are read only when the `JIRA_*` name is absent. Imported only by
+ * src/server/issues; no value goes to the browser, the database, a log or a child process.
+ */
+export function getJiraCredentials(
+  env: EnvLike = processEnv(),
+): JiraCredentials | { missing: string[] } {
+  const loopbackOk = env.SANCTUM_BACKGROUND === "off";
+  const baseUrl = parseOrigin(trimmed(env.JIRA_BASE_URL), loopbackOk);
+  const primaryEmail = trimmed(env.JIRA_EMAIL);
+  const primaryToken = trimmed(env.JIRA_API_TOKEN);
+  const email = primaryEmail ?? trimmed(env.EMAIL);
+  const apiToken = primaryToken ?? trimmed(env.API_TOKEN);
+  const missing = [
+    ...(baseUrl ? [] : ["JIRA_BASE_URL"]),
+    ...(email ? [] : ["JIRA_EMAIL"]),
+    ...(apiToken ? [] : ["JIRA_API_TOKEN"]),
+  ];
+  if (!baseUrl || !email || !apiToken) return { missing };
+  return {
+    baseUrl,
+    email,
+    apiToken,
+    usedNames: [
+      "JIRA_BASE_URL",
+      primaryEmail ? "JIRA_EMAIL" : "EMAIL",
+      primaryToken ? "JIRA_API_TOKEN" : "API_TOKEN",
+    ],
+  };
+}
+
+export type ZephyrCredentials = {
+  baseUrl: string;
+  accessKey: string;
+  secretKey: string;
+};
+
+/** Both Zephyr keys and a base URL, or null (Zephyr only ever adds test steps). */
+export function getZephyrCredentials(
+  env: EnvLike = processEnv(),
+): ZephyrCredentials | null {
+  const accessKey = trimmed(env.ZEPHYR_ACCESS_KEY);
+  const secretKey = trimmed(env.ZEPHYR_SECRET_KEY);
+  const baseUrl = parseOrigin(
+    trimmed(env.ZEPHYR_BASE_URL),
+    env.SANCTUM_BACKGROUND === "off",
+  );
+  if (!accessKey || !secretKey || !baseUrl) return null;
+  return { baseUrl, accessKey, secretKey };
+}
+
 export type RuntimeConfig = {
   /** Loopback-only override of the GitHub API base URL, for the fixture stack. */
   githubApiBaseUrl: string | undefined;

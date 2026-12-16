@@ -20,7 +20,7 @@ import { buildSampleFixtures } from "../tests/support/seed-from-sample";
 import { startFixtureServer } from "../tests/support/github-fixture-server";
 import { ensureDatabase } from "../tests/support/test-database";
 
-const APP_PORT = 3000;
+const APP_PORT = Number(process.env.E2E_PORT ?? 3000);
 const FIXTURE_PORT = 4010;
 const DATABASE = "sanctum_e2e";
 
@@ -50,7 +50,7 @@ async function main() {
 
   async function seed({ empty = false }: { empty?: boolean } = {}) {
     await drizzle(client).execute(
-      sql`truncate fetch_runs, pull_requests, known_repositories, scope_rules, settings, pr_detail_cache, pr_open_state, pr_viewed_files, pr_done_items, rule_sets, rule_set_repos, rules, model_settings, review_drafts, review_runs, finding_outcomes, activity_entries restart identity cascade`,
+      sql`truncate fetch_runs, pull_requests, known_repositories, scope_rules, settings, pr_detail_cache, pr_open_state, pr_viewed_files, pr_done_items, rule_sets, rule_set_repos, rules, model_settings, review_drafts, review_runs, finding_outcomes, activity_entries, linked_issue_repos restart identity cascade`,
     );
     if (empty) return;
     const deps = defaultDeps();
@@ -277,6 +277,12 @@ async function main() {
           sql`insert into draft_comments (node_id, source, path, side, line, anchored_oid, severity, rule_title, rule_set_name, explanation, body, suggestion)
               values ('PR_mine-02', 'ai', ${path}, 'RIGHT', 1, ${"0".repeat(40)}, 'major', '<b>rule</b> <script>1</script>', '<i>set</i>',
                       ${"<style>*{display:none}</style> because " + hostile}, ${hostile}, '<script>window.__pwned=1</script>')`,
+        );
+      } else if (action.name === "seedLinkedIssues") {
+        // "Fetch linked Jira issues" on for F2's repository (feature 011); F2's review target names ABC-7,
+        // GHO-1 and FOR-2 in its body.
+        await db.execute(
+          sql`insert into linked_issue_repos (owner, name) values ('lumen-works', 'web-app') on conflict do nothing`,
         );
       } else {
         throw new Error(`unknown action ${action.name}`);

@@ -1,12 +1,20 @@
 "use client";
 
 import { useId, useMemo, useState, useTransition } from "react";
-import { removeRule, setOwnerShown, setRepoShown } from "@/app/setup/actions";
+import Link from "next/link";
+import {
+  removeRule,
+  setLinkedIssues,
+  setOwnerShown,
+  setRepoShown,
+} from "@/app/setup/actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { repoLock } from "@/lib/issues/status";
 import type { PickerOwner } from "@/lib/settings/repositories";
 import type { ScopeRule } from "@/lib/settings/scope";
 import { AddByName } from "./AddByName";
@@ -17,6 +25,8 @@ type Props = {
   rules: ScopeRule[];
   mode: "all_except_hidden" | "only_selected";
   listedAt: string | null;
+  /** Feature 011: Jira values present, and the repositories (`owner/name`, lower case) that are on. */
+  linkedIssues: { ready: boolean; on: string[] };
 };
 
 const matches = (text: string, term: string) =>
@@ -25,8 +35,17 @@ const matches = (text: string, term: string) =>
 // Every repository the token can access, grouped by owner, with one "Shown in inbox" switch per
 // owner and per repository (contracts/setup-page.md). Owners start collapsed and render their
 // rows only when open, so a list of hundreds of repositories stays light.
-export function RepoPicker({ groups, rules, mode, listedAt }: Props) {
+export function RepoPicker({
+  groups,
+  rules,
+  mode,
+  listedAt,
+  linkedIssues,
+}: Props) {
   const id = useId();
+  const linkedOn = useMemo(() => new Set(linkedIssues.on), [linkedIssues.on]);
+  const lock = repoLock(linkedIssues.ready);
+  const lockId = `${id}-jira-lock`;
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(
@@ -154,12 +173,26 @@ export function RepoPicker({ groups, rules, mode, listedAt }: Props) {
                 {isOpen ? (
                   <ul
                     id={`${id}-rows-${group.owner}`}
-                    className="m-0 mt-2 grid list-none gap-1 pl-8"
+                    className="m-0 mt-2 grid list-none gap-4 pl-8 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] sm:gap-x-3 sm:gap-y-1"
                   >
+                    {lock ? (
+                      <li
+                        id={`${lockId}-${group.owner}`}
+                        className="text-xs text-muted sm:col-span-full"
+                      >
+                        {lock}{" "}
+                        <Link
+                          href="/setup/connections"
+                          className="text-ink underline underline-offset-4"
+                        >
+                          Open Connections
+                        </Link>
+                      </li>
+                    ) : null}
                     {repos.map((repo) => (
                       <li
                         key={repo.name}
-                        className="flex flex-wrap items-center gap-3"
+                        className="flex flex-wrap items-center gap-3 sm:col-span-full sm:grid sm:grid-cols-subgrid"
                       >
                         <Switch
                           aria-label={`${group.owner}/${repo.name} shown in inbox`}
@@ -175,17 +208,46 @@ export function RepoPicker({ groups, rules, mode, listedAt }: Props) {
                             )
                           }
                         />
-                        <span className="min-w-0 text-sm break-all">
-                          {repo.name}
+                        <span className="flex min-w-0 flex-wrap items-center gap-3">
+                          <span className="min-w-0 text-sm break-all">
+                            {repo.name}
+                          </span>
+                          {repo.isPrivate ? (
+                            <Badge variant="outline">Private</Badge>
+                          ) : null}
+                          {repo.isArchived ? (
+                            <Badge variant="outline">Archived</Badge>
+                          ) : null}
                         </span>
-                        {repo.isPrivate ? (
-                          <Badge variant="outline">Private</Badge>
-                        ) : null}
-                        {repo.isArchived ? (
-                          <Badge variant="outline">Archived</Badge>
-                        ) : null}
-                        <span className="text-xs text-muted">
+                        <span className="text-xs text-muted sm:text-right">
                           {repo.openPrs} open PR{repo.openPrs === 1 ? "" : "s"}
+                        </span>
+                        <span className="flex basis-full items-center gap-2 sm:basis-auto sm:justify-self-start">
+                          <Checkbox
+                            id={`${id}-jira-${group.owner}-${repo.name}`}
+                            checked={linkedOn.has(
+                              `${group.owner}/${repo.name}`.toLowerCase(),
+                            )}
+                            disabled={pending || !linkedIssues.ready}
+                            aria-describedby={
+                              lock ? `${lockId}-${group.owner}` : undefined
+                            }
+                            onCheckedChange={(checked) =>
+                              run(() =>
+                                setLinkedIssues({
+                                  owner: group.owner,
+                                  name: repo.name,
+                                  on: checked === true,
+                                }),
+                              )
+                            }
+                          />
+                          <Label
+                            htmlFor={`${id}-jira-${group.owner}-${repo.name}`}
+                            className="text-xs text-ink-2"
+                          >
+                            Fetch linked Jira issues
+                          </Label>
                         </span>
                       </li>
                     ))}

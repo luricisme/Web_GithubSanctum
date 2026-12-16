@@ -5,6 +5,7 @@ import { sinceKey } from "@/lib/ai/anchor";
 import { parsePatch } from "@/lib/pr/patch";
 import type { RestFileItem } from "@/server/github/schemas";
 import type { RunHandle, StartRunInput } from "@/server/ai/copilot-run";
+import { cannedFetchIssues, cannedJiraReady } from "@/server/issues/canned";
 import type { ReviewDeps } from "./run";
 
 // The review run of the FIXTURE STACK (end-to-end tests, Lighthouse, the Hallmark gate): GitHub is the
@@ -57,7 +58,11 @@ function answerFor(
       rule: index === 0 ? rule : null,
       explanation:
         "A canned finding for the fixture stack: this line was added in the pull request.",
-      comment: `Canned review comment ${index + 1}: please check this added line.`,
+      // Feature 011: when the prompt lists a linked issue, the first finding names its key like a real one would.
+      comment:
+        index === 0 && prompt.includes("issues/ABC-7.md")
+          ? "ABC-7: canned review comment 1, please check this added line against the issue."
+          : `Canned review comment ${index + 1}: please check this added line.`,
       ...(index === 0 ? { suggestion: "const checked = true;" } : {}),
     });
   }
@@ -91,6 +96,10 @@ export function cannedReviewDeps(base: ReviewDeps): ReviewDeps {
   return {
     ...base,
     batchDiffChars: BATCH_CHARS,
+    // Feature 011: the issues come from canned data; whether the repository is ticked is the real setting.
+    fetchIssues: cannedFetchIssues,
+    jiraBaseUrl: () =>
+      cannedJiraReady() ? "https://jira.example.invalid" : null,
     async fetchFiles(ref) {
       const result = await base.fetchFiles(ref);
       seen = result.files;

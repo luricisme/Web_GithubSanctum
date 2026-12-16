@@ -1,7 +1,10 @@
 import { expect, test } from "./helpers/hydrated";
 import {
+  clearFixtureJira,
   clearFixtureTools,
+  fixtureAction,
   resetStack,
+  setFixtureJira,
   setFixtureTools,
 } from "./helpers/stack";
 
@@ -14,6 +17,7 @@ test.beforeEach(async () => {
 });
 test.afterAll(async () => {
   clearFixtureTools();
+  clearFixtureJira();
   await resetStack();
 });
 
@@ -117,5 +121,59 @@ test(
       page.getByRole("button", { name: "Read again" }),
     ).toBeEnabled();
     await shot(page, "models-failure");
+  },
+);
+
+// Feature 011: the Jira row of Connections (connected and not configured) and an opened owner of
+// Repositories with its "Fetch linked Jira issues" checkboxes, one ticked.
+test(
+  "connections with the Jira row connected matches the approved baseline",
+  { tag: "@visual" },
+  async ({ page }) => {
+    await resetStack();
+    clearFixtureJira();
+    await page.goto("/setup/connections");
+    await expect(
+      page.getByRole("region", { name: "Jira", exact: true }),
+    ).toContainText("Connected as Test Reviewer");
+    await shot(page, "connections-jira-connected");
+  },
+);
+
+test(
+  "connections with the Jira row not configured matches the approved baseline",
+  { tag: "@visual" },
+  async ({ page }) => {
+    await resetStack();
+    setFixtureJira("not_configured");
+    await page.goto("/setup/connections");
+    await expect(
+      page.getByRole("region", { name: "Jira", exact: true }),
+    ).toContainText("Not connected");
+    // The path of the .env file depends on where the checkout is, and its length changes the line
+    // wrapping, so the screenshot swaps in a fixed path instead of masking it.
+    await page.evaluate(() => {
+      const path = document.querySelector("li code.font-mono");
+      if (path) path.textContent = "C:\\checkout\\.env";
+    });
+    await page.evaluate(() => document.fonts.ready);
+    await shot(page, "connections-jira-not-configured");
+    clearFixtureJira();
+  },
+);
+
+test(
+  "repositories with the linked-issues checkboxes matches the approved baseline",
+  { tag: "@visual" },
+  async ({ page }) => {
+    await resetStack();
+    clearFixtureJira();
+    await fixtureAction({ name: "seedLinkedIssues" });
+    await page.goto("/setup/repositories");
+    await page.getByRole("button", { name: "lumen-works" }).click();
+    await expect(
+      page.getByRole("checkbox", { name: "Fetch linked Jira issues" }).first(),
+    ).toBeVisible();
+    await shot(page, "repositories-linked-issues");
   },
 );

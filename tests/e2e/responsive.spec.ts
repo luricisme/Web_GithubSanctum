@@ -126,3 +126,52 @@ test.describe("@stateful the review at every width", () => {
     });
   }
 });
+
+// Feature 011: the keys line, the result of a run and the Setup rows of the Jira feature never make the page
+// scroll sideways.
+test.describe("@stateful linked issues at every width", () => {
+  test.beforeEach(async () => {
+    await resetStack();
+    await fixtureAction({ name: "seedReviewSetup" });
+    await fixtureAction({ name: "seedLinkedIssues" });
+  });
+  test.afterEach(async () => {
+    await resetStack();
+  });
+
+  for (const width of WIDTHS) {
+    test(`no horizontal scroll at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      const overflow = () =>
+        page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        );
+      await page.goto("/setup/connections");
+      expect(await overflow(), `connections at ${width}px`).toBeLessThanOrEqual(
+        0,
+      );
+      await page.goto("/setup/repositories");
+      await page.getByRole("button", { name: "lumen-works" }).click();
+      expect(
+        await overflow(),
+        `repositories at ${width}px`,
+      ).toBeLessThanOrEqual(0);
+
+      await page.goto("/pr/lumen-works/web-app/1207?tab=files");
+      await expect(page.getByTestId("linked-issues-line")).toBeVisible();
+      expect(await overflow(), `keys line at ${width}px`).toBeLessThanOrEqual(
+        0,
+      );
+      await page
+        .getByTestId("ai-run-panel")
+        .getByRole("button", { name: "Review with AI" })
+        .click();
+      await expect(page.getByTestId("linked-issues-result")).toBeVisible({
+        timeout: 20_000,
+      });
+      expect(await overflow(), `result at ${width}px`).toBeLessThanOrEqual(0);
+    });
+  }
+});

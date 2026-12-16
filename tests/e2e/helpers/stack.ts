@@ -15,6 +15,19 @@ export function setFixtureTools(table: Record<string, CannedTool>): void {
   writeFileSync(TOOLS_OVERRIDE, JSON.stringify(table));
 }
 
+const JIRA_OVERRIDE = resolve("tests/support/fixture-jira.override.json");
+
+/** Switches the canned Jira answers (feature 011) until `clearFixtureJira`. */
+export function setFixtureJira(
+  mode: "connected" | "not_configured" | "unauthorized",
+): void {
+  writeFileSync(JIRA_OVERRIDE, JSON.stringify({ mode }));
+}
+
+export function clearFixtureJira(): void {
+  rmSync(JIRA_OVERRIDE, { force: true });
+}
+
 export function clearFixtureTools(): void {
   rmSync(TOOLS_OVERRIDE, { force: true });
 }
@@ -80,7 +93,8 @@ export async function fixtureAction(
     | { name: "seedClosedDraft" }
     | { name: "seedEndedPrDraft" }
     | { name: "seedBlockedComment" }
-    | { name: "seedLargeDraft" },
+    | { name: "seedLargeDraft" }
+    | { name: "seedLinkedIssues" },
 ): Promise<void> {
   const response = await fetch(`${FIXTURE}/__action`, {
     method: "POST",

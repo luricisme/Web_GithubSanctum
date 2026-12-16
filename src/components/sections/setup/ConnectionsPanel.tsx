@@ -44,3 +44,26 @@ export function TokenSteps({ envPath }: { envPath: string }) {
     </ol>
   );
 }
+
+// How to connect Jira (feature 011): the names to put in the project's .env. There is deliberately no field
+// to type a value into, and no value is ever shown.
+export function JiraSteps({ envPath }: { envPath: string }) {
+  return (
+    <ol className="m-0 flex list-decimal flex-col gap-1 pl-5 text-sm text-ink-2">
+      <li>
+        In Jira, create an API token for a read-only account (Atlassian account
+        settings, Security).
+      </li>
+      <li>
+        Put these in the file{" "}
+        <code className="font-mono break-all">{envPath}</code>:{" "}
+        <code>JIRA_BASE_URL=</code> (your site, such as{" "}
+        <code>https://your-site.atlassian.net</code>), <code>JIRA_EMAIL=</code>{" "}
+        and <code>JIRA_API_TOKEN=</code>. Optional, for Zephyr test steps:{" "}
+        <code>ZEPHYR_ACCESS_KEY=</code>, <code>ZEPHYR_SECRET_KEY=</code> and{" "}
+        <code>ZEPHYR_BASE_URL=</code>.
+      </li>
+      <li>Restart the app, then press Check again.</li>
+    </ol>
+  );
+}

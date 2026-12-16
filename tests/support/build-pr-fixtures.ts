@@ -1387,7 +1387,12 @@ function deriveReviewFixtures(items: NamedFixture[]): NamedFixture[] {
       state: pr.state,
       isDraft: pr.isDraft,
       title: pr.title,
-      body: pr.body,
+      // Feature 011: the body of lumen-works/web-app#1207 names three invented issues, only in what a
+      // review run reads (the PR page's own body, and so its screenshots, stay as they were).
+      body:
+        owner === "lumen-works" && name === "web-app" && number === 1207
+          ? `${pr.body}\n\nTracked in https://tracker.example.invalid/browse/ABC-7, https://tracker.example.invalid/browse/GHO-1 and https://tracker.example.invalid/browse/FOR-2.`
+          : pr.body,
       headRefName: pr.headRefName,
       headRefOid: pr.headRefOid,
       baseRefName: pr.baseRefName,

@@ -11,6 +11,7 @@ import {
   describe,
   expect,
   it,
+  vi,
 } from "vitest";
 import { startRun } from "@/server/ai/copilot-run";
 import {
@@ -690,5 +691,333 @@ describe("a self-review", () => {
       isLiveRun,
     );
     expect(refused).toMatchObject({ ok: false, code: "invalid_input" });
+  });
+});
+
+// ---- Feature 011: the issues stage (specs/011-linked-issues/contracts/run-and-prompt.md) ----
+
+import { issueSnapshotSchema, type LoadedIssue } from "@/lib/issues/schema";
+import { issueToMarkdown } from "@/lib/issues/markdown";
+import type { StartRunInput } from "@/server/ai/copilot-run";
+import { fetchLinkedIssues } from "@/server/issues";
+import {
+  fixtureCredentials,
+  startJiraFixtureServer,
+  type JiraFixtureServer,
+} from "../support/jira-fixture-server";
+
+describe("the issues stage", () => {
+  const issueRecord = (
+    key: string,
+    over: Partial<LoadedIssue> = {},
+  ): LoadedIssue => {
+    const issue: LoadedIssue = {
+      key,
+      origin: "found",
+      linkedFrom: null,
+      type: "Test",
+      status: "Open",
+      resolution: null,
+      summary: `Summary of ${key}`,
+      labels: [],
+      description: "Description.",
+      comments: [],
+      links: [],
+      steps: null,
+      sourceFiles: [],
+      openDefect: false,
+      markdown: "",
+      ...over,
+    };
+    issue.markdown = issueToMarkdown(issue);
+    return issue;
+  };
+
+  const TC = file("tc/ABC-7.tc", "added", "@@ -0,0 +1 @@\n+x");
+  const OTHER = file("tc/OTH-3.tc", "added", "@@ -0,0 +1 @@\n+y");
+
+  /** Deps with the issues stage on; `calls` records what each Copilot run was given. */
+  function withIssues(
+    files: RestFileItem[],
+    load: () => Promise<{ issues: LoadedIssue[] }> = async () => ({
+      issues: [],
+    }),
+    extra: Partial<ReviewDeps> = {},
+  ) {
+    const deps = depsFor([{ answer: { findings: [] } }], files, {
+      linkedIssuesOn: async () => true,
+      jiraBaseUrl: () => "https://jira.example.invalid",
+      fetchIssues: async () => {
+        deps.issueCalls += 1;
+        const { issues } = await load();
+        return { issues, failures: [], notices: [], leftOutLinked: 0 };
+      },
+      ...extra,
+    }) as ReturnType<typeof depsFor> & {
+      issueCalls: number;
+      runs: StartRunInput[];
+    };
+    deps.issueCalls = 0;
+    deps.runs = [];
+    const inner = deps.startRun;
+    deps.startRun = (runInput) => {
+      deps.runs.push(runInput);
+      return inner(runInput);
+    };
+    return deps;
+  }
+
+  const abc = () => [
+    issueRecord("ABC-7", { sourceFiles: ["tc/ABC-7.tc"] }),
+    issueRecord("AUTO-9", {
+      origin: "linked",
+      type: "Bug",
+      openDefect: true,
+      linkedFrom: { key: "ABC-7", relation: "is blocked by" },
+      sourceFiles: ["tc/ABC-7.tc"],
+    }),
+  ];
+
+  it("loads the issues a changed file name holds, saves them on the run and hands them to Copilot as files", async () => {
+    const deps = withIssues([TC], async () => ({ issues: abc() }));
+    const { row } = await run(deps);
+    expect(row.status).toBe("done");
+    expect(deps.issueCalls).toBe(1);
+    const snapshot = issueSnapshotSchema.parse(row.linkedIssues);
+    expect(snapshot.found.map((f) => [f.key, f.sources])).toEqual([
+      ["ABC-7", ["tc/ABC-7.tc"]],
+    ]);
+    expect(snapshot.issues.map((i) => i.key)).toEqual(["ABC-7", "AUTO-9"]);
+    expect(snapshot.jiraBaseUrl).toBe("https://jira.example.invalid");
+    expect(deps.runs[0].files?.map((f) => f.name)).toEqual([
+      "issues/AUTO-9.md",
+      "issues/ABC-7.md",
+    ]);
+    expect(deps.runs[0].prompt).toContain("OPEN DEFECT");
+    expect(fake.record()!.issueFiles["issues/ABC-7.md"]).toContain(
+      "# ABC-7 · Test · Open",
+    );
+  });
+
+  it("finds a key in the title when no file name has one, and then no file is tied to it", async () => {
+    const deps = withIssues(
+      [A],
+      async () => ({ issues: [issueRecord("TTL-5")] }),
+      {
+        fetchTarget: async () => ({
+          kind: "open",
+          target: targetFor(world),
+          nodeId: NODE,
+          authorLogin: "dev",
+          viewerLogin: "me",
+          isDraft: false,
+          title: "Maintain (TTL-5): things",
+          body: "B",
+        }),
+      },
+    );
+    const { row } = await run(deps);
+    expect(issueSnapshotSchema.parse(row.linkedIssues).found[0]).toMatchObject({
+      key: "TTL-5",
+      sources: ["title"],
+    });
+    expect(deps.runs[0].files?.map((f) => f.name)).toEqual(["issues/TTL-5.md"]);
+  });
+
+  it("gives each batch only the issues tied to its files plus those tied to none", async () => {
+    const deps = withIssues(
+      [TC, OTHER],
+      async () => ({
+        issues: [
+          ...abc(),
+          issueRecord("OTH-3", { sourceFiles: ["tc/OTH-3.tc"] }),
+          issueRecord("UNT-1"),
+        ],
+      }),
+      { batchDiffChars: 1 },
+    );
+    const { row } = await run(deps);
+    expect(row.batches).toBe(2);
+    expect(deps.runs.map((r) => r.files?.map((f) => f.name).sort())).toEqual([
+      ["issues/ABC-7.md", "issues/AUTO-9.md", "issues/UNT-1.md"],
+      ["issues/OTH-3.md", "issues/UNT-1.md"],
+    ]);
+  });
+
+  it("does not search or call Jira on a repository where the feature is off", async () => {
+    const deps = withIssues([TC], async () => ({ issues: abc() }), {
+      linkedIssuesOn: async () => false,
+    });
+    const { row } = await run(deps);
+    expect(row.status).toBe("done");
+    expect(deps.issueCalls).toBe(0);
+    expect(row.linkedIssues).toBeNull();
+    expect(deps.runs[0].files).toBeUndefined();
+  });
+
+  it("does nothing when Jira is not set up, even on a ticked repository", async () => {
+    const deps = withIssues([TC], async () => ({ issues: abc() }), {
+      jiraBaseUrl: () => null,
+    });
+    const { row } = await run(deps);
+    expect(deps.issueCalls).toBe(0);
+    expect(row.linkedIssues).toBeNull();
+  });
+
+  it("saves an empty snapshot and never calls Jira when no key is found", async () => {
+    const deps = withIssues([A], async () => ({ issues: abc() }));
+    const { row } = await run(deps);
+    expect(deps.issueCalls).toBe(0);
+    expect(issueSnapshotSchema.parse(row.linkedIssues)).toMatchObject({
+      found: [],
+      issues: [],
+    });
+  });
+
+  it("a retry copies the parent's issues as stored and never calls Jira, also when the parent stored none", async () => {
+    const first = withIssues([TC], async () => ({ issues: abc() }));
+    const parent = await run(first);
+    expect(first.issueCalls).toBe(1);
+
+    const again = withIssues([TC], async () => ({ issues: [] }));
+    const retried = await run(again, { retryOf: parent.runId });
+    expect(again.issueCalls).toBe(0);
+    expect(retried.row.linkedIssues).toEqual(parent.row.linkedIssues);
+    expect(again.runs[0].files?.map((f) => f.name).sort()).toEqual([
+      "issues/ABC-7.md",
+      "issues/AUTO-9.md",
+    ]);
+
+    const none = await run(
+      withIssues([TC], async () => ({ issues: abc() }), {
+        linkedIssuesOn: async () => false,
+      }),
+    );
+    const retriedNone = withIssues([TC], async () => ({ issues: abc() }));
+    const second = await run(retriedNone, { retryOf: none.runId });
+    expect(retriedNone.issueCalls).toBe(0);
+    expect(second.row.linkedIssues).toBeNull();
+  });
+
+  describe("when Jira misbehaves the review still runs", () => {
+    let jira: JiraFixtureServer;
+    beforeAll(async () => {
+      jira = await startJiraFixtureServer();
+    });
+    afterAll(() => jira.close());
+    afterEach(() => {
+      jira.mode = "ok";
+      jira.delays.length = 0;
+      jira.requests.length = 0;
+    });
+
+    const realLoad = (budgetMs?: number) => ({
+      fetchIssues: ({
+        found,
+        signal,
+      }: {
+        found: Parameters<typeof fetchLinkedIssues>[0]["found"];
+        signal: AbortSignal;
+      }) =>
+        fetchLinkedIssues(
+          { found: [...found], signal, budgetMs },
+          { credentials: fixtureCredentials(jira.url) },
+        ),
+    });
+
+    it("goes on after the budget when Jira is too slow, keeping nothing it did not get", async () => {
+      jira.delays.push({ match: /./, ms: 3000 });
+      const deps = withIssues(
+        [file("tc/ABC-7.tc", "added", "@@ -0,0 +1 @@\n+x")],
+        undefined,
+        realLoad(300),
+      );
+      const started = Date.now();
+      const { row } = await run(deps);
+      expect(Date.now() - started).toBeLessThan(15_000);
+      expect(row.status).toBe("done");
+      const snapshot = issueSnapshotSchema.parse(row.linkedIssues);
+      expect(snapshot.issues).toEqual([]);
+      expect(snapshot.failures).toMatchObject([
+        { key: "ABC-7", reason: "timed_out" },
+      ]);
+      expect(snapshot.notices).toEqual(["timed_out"]);
+      expect(deps.calls).toBeGreaterThan(0); // Copilot ran
+    });
+
+    it("loads what Jira knows when one key is unknown, hides that key, and stores no credential anywhere", async () => {
+      const logged: string[] = [];
+      const spies = (["log", "error", "warn"] as const).map((level) =>
+        vi.spyOn(console, level).mockImplementation((...args) => {
+          logged.push(JSON.stringify(args));
+        }),
+      );
+      const ghost = file("tc/GHO-1.tc", "added", "@@ -0,0 +1 @@\n+z");
+      const deps = withIssues([TC, ghost], undefined, realLoad());
+      const { runId, row } = await run(deps);
+      spies.forEach((spy) => spy.mockRestore());
+      expect(row.status).toBe("done");
+      const snapshot = issueSnapshotSchema.parse(row.linkedIssues);
+      expect(snapshot.issues.map((i) => i.key)).toEqual([
+        "ABC-7",
+        "AUTO-9",
+        "DEF-12",
+      ]);
+      expect(snapshot.failures).toEqual([
+        { key: "GHO-1", reason: "not_found", origin: "found", silent: true },
+      ]);
+      expect(deps.runs[0].files?.map((f) => f.name).sort()).toEqual([
+        "issues/ABC-7.md",
+        "issues/AUTO-9.md",
+        "issues/DEF-12.md",
+      ]);
+      const status = await readRunStatus(runId, db, () => false);
+      expect(status?.issues?.failed).toEqual([]); // the unknown key is not shown (FR-009)
+      const everything = JSON.stringify([row, status]) + logged.join("\n");
+      expect(everything).not.toContain("fixture-token-not-a-secret");
+      expect(everything).not.toContain("reviewer@example.invalid");
+    });
+
+    it("goes on with one notice when Jira rejects the login", async () => {
+      jira.mode = "unauthorized";
+      const deps = withIssues([TC], undefined, realLoad());
+      const { row } = await run(deps);
+      expect(row.status).toBe("done");
+      expect(issueSnapshotSchema.parse(row.linkedIssues).notices).toEqual([
+        "unauthorized",
+      ]);
+      expect(deps.runs[0].files).toBeUndefined();
+    });
+
+    it("goes on, with no issues saved, when fetchIssues throws", async () => {
+      const deps = withIssues([TC], undefined, {
+        fetchIssues: async () => {
+          throw new Error("boom with secret-value");
+        },
+      });
+      const { row } = await run(deps);
+      expect(row.status).toBe("done");
+      expect(row.linkedIssues).toBeNull();
+    });
+
+    it("ends the run as cancelled when it is cancelled in the issues stage, before Copilot starts", async () => {
+      jira.delays.push({ match: /./, ms: 5000 });
+      const deps = withIssues([TC], undefined, realLoad());
+      const started = (await startReviewJob(
+        input(),
+        deps,
+        db,
+        isLiveRun,
+      )) as StartedJob;
+      await new Promise((r) => setTimeout(r, 400));
+      await cancelActiveRun(started.runId);
+      await started.done;
+      const [row] = await db
+        .select()
+        .from(reviewRuns)
+        .where(eq(reviewRuns.id, started.runId));
+      expect(row.status).toBe("cancelled");
+      expect(deps.calls).toBe(0);
+    });
   });
 });
