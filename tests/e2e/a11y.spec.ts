@@ -8,8 +8,10 @@ import {
   showStoredCopy,
 } from "./helpers/pr-states";
 import {
+  clearFixtureJira,
   fixtureAction,
   resetStack,
+  setFixtureJira,
   setFixturePendingReview,
   setFixturePriorReview,
 } from "./helpers/stack";
@@ -394,6 +396,69 @@ for (const colorScheme of SCHEMES) {
 
       await page.getByTestId("shortcut-help").click();
       await expect(page.getByTestId("shortcut-list")).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+    });
+  });
+}
+
+// Feature 011: the Jira row, the per-repository checkbox (enabled and locked), and the run panel with the
+// keys line and the result of a run.
+for (const colorScheme of SCHEMES) {
+  test.describe(`@stateful ${colorScheme} theme, linked issues`, () => {
+    test.use({ colorScheme });
+    test.beforeEach(async () => {
+      await resetStack();
+      clearFixtureJira();
+    });
+    test.afterAll(async () => {
+      await resetStack();
+      clearFixtureJira();
+    });
+
+    for (const mode of ["connected", "not_configured"] as const) {
+      test(`Connections and Repositories with Jira ${mode} have no WCAG 2.2 AA violations`, async ({
+        page,
+      }) => {
+        setFixtureJira(mode);
+        await page.goto("/setup/connections");
+        await expect(
+          page.getByRole("region", { name: "Jira", exact: true }),
+        ).toContainText(
+          mode === "connected" ? "Connected as" : "Not connected",
+        );
+        expect(await violations(page)).toEqual([]);
+
+        await page.goto("/setup/repositories");
+        await page.getByRole("button", { name: "lumen-works" }).click();
+        const box = page
+          .getByRole("checkbox", { name: "Fetch linked Jira issues" })
+          .first();
+        await expect(box).toBeVisible();
+        if (mode === "not_configured") await expect(box).toBeDisabled();
+        expect(await violations(page)).toEqual([]);
+        // the box is reachable and shows a visible focus ring when enabled
+        if (mode === "connected") {
+          await box.focus();
+          await expect(box).toBeFocused();
+        }
+      });
+    }
+
+    test("the run panel with the keys line and the result of a run has no WCAG 2.2 AA violations", async ({
+      page,
+    }) => {
+      await fixtureAction({ name: "seedReviewSetup" });
+      await fixtureAction({ name: "seedLinkedIssues" });
+      await page.goto("/pr/lumen-works/web-app/1207?tab=files");
+      await expect(page.getByTestId("linked-issues-line")).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+      await page
+        .getByTestId("ai-run-panel")
+        .getByRole("button", { name: "Review with AI" })
+        .click();
+      await expect(page.getByTestId("linked-issues-result")).toBeVisible({
+        timeout: 20_000,
+      });
       expect(await violations(page)).toEqual([]);
     });
   });

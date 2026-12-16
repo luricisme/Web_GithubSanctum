@@ -30,6 +30,8 @@ export const getRunPanelInput = z
   })
   .strict();
 
+import type { LinkedIssuesLine } from "@/lib/issues/schema";
+
 /** What the run panel shows (contracts/review-actions.md, `getRunPanel`). */
 export type RunPanelData = {
   nodeId: string;
@@ -57,6 +59,8 @@ export type RunPanelData = {
   runningRunId: number | null;
   /** The last run of this PR that has ended, for the notices of the panel. */
   lastRunId: number | null;
+  /** Feature 011: the keys the run would load, null when the feature is off or Jira is not set up. */
+  linkedIssues: LinkedIssuesLine;
 };
 
 const prRef = z

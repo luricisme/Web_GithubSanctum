@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import type { RunStatusView } from "@/lib/review/schema";
 
 const STAGE: Record<string, string> = {
+  issues: "Loading linked issues",
   worktree: "Preparing a separate copy of the pull request",
   clone: "Cloning the repository into your repos folder",
   reviewing: "Copilot is reviewing",

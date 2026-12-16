@@ -11,6 +11,7 @@ import {
 import { fail, type AiFailure } from "@/lib/ai/failures";
 import { clampLimits, QUICK_MS, type Limits } from "@/lib/ai/limits";
 import { PROMPT_FILE_NAME, buildRunArgs } from "@/lib/ai/run-args";
+import { isSafeIssueFileName } from "@/lib/issues/markdown";
 import type { AiRunMeta, AiRunResult, RunKind, Worktree } from "@/lib/ai/types";
 import {
   checkCopilot,
@@ -51,7 +52,15 @@ export type StartRunInput = {
   refs?: string[];
   /** A review of the changes since my last review keeps only findings on lines changed since (feature 007). */
   partition?: PartitionOptions;
+  /**
+   * Feature 011: the linked-issue files written beside `prompt.md` in the run's own folder (deleted with it).
+   * A name must be `issues/<KEY>.md`; the command line does not change.
+   */
+  files?: { name: string; text: string }[];
 };
+
+const MAX_RUN_FILES = 70;
+const MAX_RUN_FILE_BYTES = 2 * 1024 * 1024;
 
 export type RunHandle = { cancel(): Promise<void>; done: Promise<AiRunResult> };
 
@@ -173,6 +182,14 @@ async function execute(
 
     let runArgs;
     try {
+      const extra = input.files ?? [];
+      if (
+        extra.length > MAX_RUN_FILES ||
+        extra.reduce((n, f) => n + Buffer.byteLength(f.text), 0) >
+          MAX_RUN_FILE_BYTES ||
+        !extra.every((f) => isSafeIssueFileName(f.name))
+      )
+        throw new Error("the linked-issue files are not usable");
       const promptFile = join(promptDir, PROMPT_FILE_NAME);
       runArgs = buildRunArgs(input.kind, {
         promptDir,
@@ -181,6 +198,11 @@ async function execute(
       });
       await mkdir(promptDir, { recursive: true });
       await writeFile(promptFile, input.prompt, "utf8");
+      if (extra.length > 0) {
+        await mkdir(join(promptDir, "issues"), { recursive: true });
+        for (const file of extra)
+          await writeFile(join(promptDir, file.name), file.text, "utf8");
+      }
     } catch (error) {
       return finish(fail("internal", String(error)));
     }

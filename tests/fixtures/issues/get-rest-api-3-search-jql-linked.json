@@ -1,0 +1,72 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/rest/api/3/search/jql",
+    "query": { "jql": "key in (AUTO-9,DEF-12)" }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "issues": [
+        {
+          "key": "AUTO-9",
+          "fields": {
+            "summary": "Card total is wrong after a coupon",
+            "status": { "name": "Open" },
+            "issuetype": { "name": "Bug" },
+            "resolution": null,
+            "description": {
+              "type": "doc",
+              "version": 1,
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    { "type": "text", "text": "The total ignores the coupon." }
+                  ]
+                }
+              ]
+            },
+            "comment": {
+              "comments": [
+                {
+                  "author": { "displayName": "Ann Example" },
+                  "created": "2026-11-05T09:00:00.000+0000",
+                  "body": {
+                    "type": "doc",
+                    "version": 1,
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          { "type": "text", "text": "Reproduced on step 3." }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "issuelinks": [
+              {
+                "type": { "inward": "relates to", "outward": "relates to" },
+                "outwardIssue": { "key": "ZZZ-1" }
+              }
+            ]
+          }
+        },
+        {
+          "key": "DEF-12",
+          "fields": {
+            "summary": "Receipt wording",
+            "status": { "name": "Done" },
+            "issuetype": { "name": "Story" },
+            "resolution": { "name": "Done" },
+            "description": null,
+            "comment": { "comments": [] }
+          }
+        }
+      ]
+    }
+  }
+}

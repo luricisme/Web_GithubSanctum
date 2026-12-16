@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { setLinkedIssuesInput } from "@/lib/issues/actions";
 import { planOwnerToggle, planRepoToggle } from "@/lib/settings/repositories";
 import {
   ownerSchema,
@@ -19,7 +20,9 @@ import {
   sendTestToast,
 } from "@/server/background/notifier";
 import { readKnownRepositories, readRows } from "@/server/inbox/store";
+import { jiraBaseUrl } from "@/server/issues/ready";
 import { logSafe } from "@/server/log";
+import { setLinkedIssueRepo } from "@/server/settings/linked-issues";
 import {
   applyRuleChange,
   getSettings,
@@ -338,5 +341,22 @@ export async function addRuleByName(input: unknown): Promise<ActionResult> {
           ? `${target.name ? `${target.owner}/${target.name}` : target.owner} is now selected.`
           : `${target.name ? `${target.owner}/${target.name}` : target.owner} is now hidden.`,
     };
+  });
+}
+
+/** Feature 011: turn "Fetch linked Jira issues" on or off for one repository. */
+export async function setLinkedIssues(input: unknown): Promise<ActionResult> {
+  const parsed = setLinkedIssuesInput.safeParse(input);
+  if (!parsed.success) return INVALID;
+  const { owner, name, on } = parsed.data;
+  if (on && jiraBaseUrl() === null)
+    return {
+      ok: false,
+      message: "Connect Jira in Setup, Connections before turning this on.",
+    };
+  return guarded("setLinkedIssues", async () => {
+    await setLinkedIssueRepo(owner, name, on);
+    refresh("/setup/repositories");
+    return { ok: true };
   });
 }

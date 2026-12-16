@@ -74,6 +74,10 @@ beforeAll(() => {
       const request = (frame.data as { request?: Request }).request;
       if (!request) return defaults.error();
       const url = new URL(request.url);
+      // Feature 011: a test may start its own loopback fixture server (tests/support/jira-fixture-server.ts);
+      // nothing that leaves the machine is let through.
+      if (url.protocol === "http:" && url.hostname === "127.0.0.1" && url.port)
+        return;
       const message =
         url.origin === githubOrigin
           ? `No recorded fixture for ${request.method} ${url.pathname}${url.search}. Record one (see tests/fixtures/github/README.md).`

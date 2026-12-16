@@ -1,0 +1,11 @@
+{
+  "request": { "method": "GET", "path": "/rest/api/2/myself" },
+  "response": {
+    "status": 200,
+    "body": {
+      "accountId": "acct-0001",
+      "displayName": "Test Reviewer",
+      "active": true
+    }
+  }
+}

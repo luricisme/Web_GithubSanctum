@@ -1,0 +1,46 @@
+{
+  "request": { "method": "GET", "path": "/rest/api/2/issue/ABC-7" },
+  "response": {
+    "status": 200,
+    "body": {
+      "key": "ABC-7",
+      "fields": {
+        "summary": "Pay with a saved card",
+        "status": { "name": "In Progress" },
+        "issuetype": { "name": "Test" },
+        "resolution": null,
+        "labels": ["payments"],
+        "description": "h2. Goal\n* The *saved* card is offered\n* Totals match",
+        "comment": {
+          "comments": [
+            {
+              "author": { "displayName": "Ann Example" },
+              "created": "2026-11-01T09:00:00.000+0000",
+              "body": "First check the total."
+            },
+            {
+              "author": { "displayName": "Bo Example" },
+              "created": "2026-11-02T09:00:00.000+0000",
+              "body": "{color:red}Workaround{color} agreed for AUTO-9."
+            },
+            {
+              "author": { "displayName": "Cy Example" },
+              "created": "2026-11-03T09:00:00.000+0000",
+              "body": "Please also check [~accountid:abc] note."
+            }
+          ]
+        },
+        "issuelinks": [
+          {
+            "type": { "inward": "is blocked by", "outward": "blocks" },
+            "inwardIssue": { "key": "AUTO-9" }
+          },
+          {
+            "type": { "inward": "relates to", "outward": "relates to" },
+            "outwardIssue": { "key": "DEF-12" }
+          }
+        ]
+      }
+    }
+  }
+}

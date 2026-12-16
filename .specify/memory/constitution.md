@@ -1,5 +1,28 @@
 <!--
 Sync Impact Report
+Version change: 1.4.0 → 1.5.0 (MINOR: expanded guidance in XIII and XIV; no principle added, removed
+  or renamed)
+Modified principles:
+  - XIII. Local-First Data and Credentials: the app may also hold read-only Jira and Zephyr
+    credentials (feature 011, D24), read by the server from the gitignored env file, never sent to
+    the browser, database, logs or any child process, and scrubbed from every child environment.
+    The rationale no longer says the app holds one secret.
+  - XIV. GitHub Integration Contracts: Jira and Zephyr access goes through its own single typed
+    module with fixture contract tests; end-to-end tests never call real Jira.
+Added sections: none
+Removed sections: none
+Bump rationale: new MUSTs for a second set of credentials and a second integration module expand
+  existing guidance; nothing was removed or weakened.
+Source: docs/product.md D24, feature 011 Linked issues.
+Templates needing follow-up: none outstanding. Updated with this amendment:
+  - .specify/templates/plan-template.md (XIII and XIV Constitution Check items).
+  - .claude/CLAUDE.md and .github/copilot-instructions.md (Local-first credentials and GitHub
+    contracts lines, identical in both files).
+Follow-up TODOs: none.
+-->
+
+<!--
+Sync Impact Report (previous)
 Version change: 1.3.0 → 1.4.0 (MINOR: materially expanded guidance in XII, XIII and XV; no principle
   added, removed or renamed)
 Modified principles:
@@ -355,6 +378,10 @@ makes a run reproducible and stops a shell from re-interpreting its arguments.
   Copilot's own credential variables (`COPILOT_GITHUB_TOKEN` and the custom-provider variables
   such as `COPILOT_PROVIDER_API_KEY` and `COPILOT_PROVIDER_BEARER_TOKEN`), because Copilot prefers
   them over its own sign-in and a child would otherwise run on the app's token.
+- MUST: Jira and Zephyr access (feature 011) uses read-only credentials that the server reads from
+  the gitignored env file. They are never sent to the browser or written to the database, logs or
+  repository, and every child process gets an environment scrubbed of them. Only a read-only
+  account or token is used; the app never writes to Jira or Zephyr.
 - MUST: Personal rules and app state are stored in
   a local PostgreSQL database run from a `compose.yaml` with Podman (`podman compose`), accessed
   through Drizzle ORM, with a
@@ -365,8 +392,9 @@ makes a run reproducible and stops a shell from re-interpreting its arguments.
 
 **Rationale**: Credentials and personal review data have no reason to leave the machine, and a
 fixed, documented scope list keeps the blast radius of a leaked token as small as a classic token
-allows. Reusing the machine's own git and Copilot sign-ins means the app holds one secret, not
-three; a child process that inherited the app's token would break that rule. Versioned
+allows. Reusing the machine's own git and Copilot sign-ins keeps the secrets the app holds to the
+GitHub token and the read-only Jira and Zephyr values; a child process that inherited any of them
+would break that rule. Versioned
 migrations make the local schema reproducible across machines and reviewable in PRs.
 
 ### XIV. GitHub Integration Contracts
@@ -374,6 +402,8 @@ migrations make the local schema reproducible across machines and reviewable in 
   contract tests against recorded fixtures. End-to-end tests never hit the real GitHub API.
 - MUST: Line comments are submitted as a single review, with path/line/side validated against
   the PR diff before sending.
+- MUST: Jira and Zephyr access goes through its own single typed integration module, with
+  contract tests against hand-written fixtures. End-to-end tests never call real Jira or Zephyr.
 - SHOULD: Rate limits and stale diffs (PR updated since analysis) are handled explicitly,
   prompting the user to re-run.
 
@@ -434,4 +464,4 @@ TypeScript (strict) · Tailwind CSS v4 · shadcn/ui · npm · Playwright · Ligh
 - `plan.md` and code review MUST verify constitution compliance; any violation MUST be
   justified in the "Complexity Tracking" section of `plan.md`.
 
-**Version**: 1.4.0 | **Ratified**: 2026-12-10 | **Last Amended**: 2026-12-13
+**Version**: 1.5.0 | **Ratified**: 2026-12-10 | **Last Amended**: 2026-12-16

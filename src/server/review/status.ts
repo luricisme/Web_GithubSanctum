@@ -4,6 +4,8 @@ import {
   type AiFailureReason,
   AI_FAILURE_REASONS,
 } from "@/lib/ai/failures";
+import { issuesResultOf } from "@/lib/issues/result";
+import { issueSnapshotSchema } from "@/lib/issues/schema";
 import { failureView } from "@/lib/review/run-status";
 import type { RunStatusView } from "@/lib/review/schema";
 import { now as clockNow } from "@/server/clock";
@@ -63,5 +65,13 @@ export async function readRunStatus(
     partialFiles: row.partialFiles,
     failedBatches: row.failedBatches,
     retryOf: row.retryOf,
+    issues: snapshotOf(row.linkedIssues),
   };
+}
+
+/** The panel's view of a run's issues; an invalid stored value is the same as none (never fails the status). */
+function snapshotOf(value: unknown): RunStatusView["issues"] {
+  if (value === null || value === undefined) return null;
+  const parsed = issueSnapshotSchema.safeParse(value);
+  return parsed.success ? issuesResultOf(parsed.data) : null;
 }

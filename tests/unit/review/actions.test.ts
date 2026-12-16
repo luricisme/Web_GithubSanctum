@@ -85,3 +85,22 @@ it("answers with one plain sentence per code and never a raw error", () => {
   expect(result.message).toBe(messageFor("head_moved"));
   expect(result.message).not.toMatch(/Error|stack|undefined/);
 });
+
+// Feature 011, FR-008: the browser never supplies issue keys; the strict input refuses them.
+it("refuses issue keys sent with a run request", () => {
+  const ok = {
+    ref: { owner: "acme", repo: "web", number: 1 },
+    nodeId: "PR_node_1",
+    mode: "review",
+    model: "m",
+    ruleSetIds: [],
+    range: "whole",
+  };
+  expect(startReviewRunInput.safeParse(ok).success).toBe(true);
+  expect(
+    startReviewRunInput.safeParse({ ...ok, keys: ["ABC-1"] }).success,
+  ).toBe(false);
+  expect(
+    startReviewRunInput.safeParse({ ...ok, linkedKeys: ["ABC-1"] }).success,
+  ).toBe(false);
+});

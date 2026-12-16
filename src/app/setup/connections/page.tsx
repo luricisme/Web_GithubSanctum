@@ -7,9 +7,11 @@ import {
 } from "@/components/sections/setup/ConnectionRow";
 import {
   ConnectionsPanel,
+  JiraSteps,
   TokenSteps,
 } from "@/components/sections/setup/ConnectionsPanel";
 import { extraScopesLine, githubText } from "@/lib/connections/github-status";
+import { jiraText } from "@/lib/issues/status";
 import {
   copilotText,
   COPILOT_HELP_URL,
@@ -18,6 +20,7 @@ import {
 import { copilotStatus } from "@/server/connections/copilot-status";
 import { checkGit } from "@/server/connections/git";
 import { checkGithub } from "@/server/connections/github";
+import { checkJira } from "@/server/connections/jira";
 import { readRows } from "@/server/inbox/store";
 
 // Each row runs its own read-only check inside its own Suspense boundary (contracts/setup-page.md).
@@ -73,6 +76,18 @@ async function CopilotRow() {
   );
 }
 
+async function JiraRow() {
+  await connection();
+  const status = await checkJira();
+  return (
+    <ConnectionRow title="Jira" text={jiraText(status)}>
+      {status.kind === "not_configured" || status.kind === "rejected" ? (
+        <JiraSteps envPath={join(process.cwd(), ".env")} />
+      ) : null}
+    </ConnectionRow>
+  );
+}
+
 export default function ConnectionsPage() {
   return (
     <ConnectionsPanel>
@@ -84,6 +99,9 @@ export default function ConnectionsPage() {
       </Suspense>
       <Suspense fallback={<ConnectionSkeleton title="Copilot CLI" />}>
         <CopilotRow />
+      </Suspense>
+      <Suspense fallback={<ConnectionSkeleton title="Jira" />}>
+        <JiraRow />
       </Suspense>
     </ConnectionsPanel>
   );

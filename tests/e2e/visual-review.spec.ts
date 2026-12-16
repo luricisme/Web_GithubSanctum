@@ -74,3 +74,34 @@ for (const scheme of ["light", "dark"] as const) {
     );
   });
 }
+
+// Feature 011: the AI toolbar with the "Linked issues" line, and with the result of a run (loaded issues,
+// the open defect, a key that was not permitted). Light theme.
+test.describe("linked issues in the AI panel", () => {
+  test.beforeEach(async () => {
+    await resetStack();
+    await fixtureAction({ name: "seedReviewSetup" });
+    await fixtureAction({ name: "seedLinkedIssues" });
+  });
+  test.afterEach(async () => {
+    await resetStack();
+  });
+
+  test(
+    "the keys line and the result match the approved baseline",
+    { tag: "@visual" },
+    async ({ page }) => {
+      await page.goto(PAGE);
+      const panel = page.getByTestId("ai-run-panel");
+      await expect(page.getByTestId("linked-issues-line")).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      await expect(panel).toHaveScreenshot("ai-toolbar-linked-issues.png");
+      await panel.getByRole("button", { name: "Review with AI" }).click();
+      await expect(page.getByTestId("linked-issues-result")).toBeVisible({
+        timeout: 20_000,
+      });
+      await page.evaluate(() => document.fonts.ready);
+      await expect(panel).toHaveScreenshot("ai-panel-linked-issues-result.png");
+    },
+  );
+});

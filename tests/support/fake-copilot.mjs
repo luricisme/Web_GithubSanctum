@@ -5,7 +5,7 @@
 // replaces with the real one.
 
 import { spawn } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const argv = process.argv.slice(2);
 const scenario = process.env.FAKE_COPILOT_SCENARIO ?? "answer";
@@ -81,6 +81,15 @@ const TOKEN_NAMES = [
   "COPILOT_GITHUB_TOKEN",
   "COPILOT_PROVIDER_API_KEY",
   "COPILOT_PROVIDER_BEARER_TOKEN",
+  // feature 011: the Jira and Zephyr values must not reach a child either
+  "JIRA_BASE_URL",
+  "JIRA_EMAIL",
+  "JIRA_API_TOKEN",
+  "EMAIL",
+  "API_TOKEN",
+  "ZEPHYR_ACCESS_KEY",
+  "ZEPHYR_SECRET_KEY",
+  "ZEPHYR_BASE_URL",
 ];
 
 const record = {
@@ -103,6 +112,19 @@ if (record.addDir) {
     record.promptFile = readFileSync(`${record.addDir}/prompt.md`, "utf8");
   } catch {
     record.promptFile = null;
+  }
+}
+// Feature 011: the linked-issue files beside the prompt, as name -> text, while the run is alive.
+record.issueFiles = {};
+if (record.addDir) {
+  try {
+    for (const name of readdirSync(`${record.addDir}/issues`))
+      record.issueFiles[`issues/${name}`] = readFileSync(
+        `${record.addDir}/issues/${name}`,
+        "utf8",
+      );
+  } catch {
+    // no issues folder
   }
 }
 const save = () => outFile && writeFileSync(outFile, JSON.stringify(record));

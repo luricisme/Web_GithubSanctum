@@ -17,8 +17,9 @@ import {
 // The documented schema is specs/003-github-connection-inbox/data-model.md and, for the PR detail
 // tables and columns, specs/004-pr-detail-readonly/data-model.md, and for the rule set and model
 // tables, specs/006-setup-rules-models/data-model.md, and for the review draft tables,
-// specs/007-ai-review-line-comments/data-model.md (constitution XIII).
-// The GitHub token is never stored here.
+// specs/007-ai-review-line-comments/data-model.md, and for the linked-issues setting and the run's
+// issues snapshot, specs/011-linked-issues/data-model.md (constitution XIII).
+// The GitHub token and the Jira and Zephyr values are never stored here.
 
 /** Baseline table: proves setup and repeatable migrations (data-model.md). */
 export const appMeta = pgTable("app_meta", {
@@ -388,6 +389,8 @@ export const reviewRuns = pgTable(
       .notNull()
       .default([]),
     retryOf: integer("retry_of"),
+    /** Feature 011: the issues loaded for this run (an IssueSnapshot, src/lib/issues/schema.ts); null = none. */
+    linkedIssues: jsonb("linked_issues").$type<unknown>(),
     cliVersion: text("cli_version"),
     cliPath: text("cli_path"),
     startedAt: timestamp("started_at", { withTimezone: true })
@@ -592,5 +595,23 @@ export const activityEntries = pgTable(
       sql`${t.kind} in ('review_submitted', 'pending_review_deleted', 'worktree_prepared', 'clone')`,
     ),
     index("activity_entries_at").on(t.at.desc()),
+  ],
+);
+
+/**
+ * Feature 011 (specs/011-linked-issues/data-model.md): a row means "Fetch linked Jira issues" is on for the
+ * repository. No foreign key: `known_repositories` is rebuilt on every fetch, so a flag there would be lost.
+ */
+export const linkedIssueRepos = pgTable(
+  "linked_issue_repos",
+  {
+    owner: text("owner").notNull(),
+    name: text("name").notNull(),
+  },
+  (t) => [
+    uniqueIndex("linked_issue_repos_unique").on(
+      sql`lower(${t.owner})`,
+      sql`lower(${t.name})`,
+    ),
   ],
 );

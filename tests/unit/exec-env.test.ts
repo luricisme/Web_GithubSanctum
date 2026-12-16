@@ -29,6 +29,29 @@ describe("childEnv (constitution XIII: the app never passes a token to a CLI)", 
     expect(JSON.stringify(env)).not.toMatch(/"a"|"b"|"c"/);
   });
 
+  it("also removes the Jira and Zephyr values and the two Jira aliases, in any case (feature 011)", () => {
+    const names = [
+      "JIRA_BASE_URL",
+      "JIRA_EMAIL",
+      "EMAIL",
+      "JIRA_API_TOKEN",
+      "API_TOKEN",
+      "ZEPHYR_ACCESS_KEY",
+      "ZEPHYR_SECRET_KEY",
+      "ZEPHYR_BASE_URL",
+    ];
+    for (const name of names) {
+      for (const spelled of [name, name.toLowerCase()]) {
+        const env = childEnv({ PATH: "p", [spelled]: "secret-value" });
+        expect(Object.keys(env).map((k) => k.toUpperCase())).not.toContain(
+          name,
+        );
+        expect(JSON.stringify(env)).not.toContain("secret-value");
+        expect(env.PATH).toBe("p");
+      }
+    }
+  });
+
   it("also removes the Copilot token and bring-your-own-key variables (feature 005)", () => {
     const names = [
       "GITHUB_TOKEN",

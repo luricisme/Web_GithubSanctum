@@ -425,3 +425,49 @@ describe("credentials", () => {
     expect(JSON.stringify(result)).not.toMatch(/secret-for-/);
   });
 });
+
+describe("feature 011: linked-issue files", () => {
+  const files = [
+    { name: "issues/ABC-7.md", text: "# ABC-7 · Test · Open\n" },
+    { name: "issues/AUTO-9.md", text: "# AUTO-9 · Bug · Open\n" },
+  ];
+
+  it("writes the files beside prompt.md while the run is alive, with the same arguments, and removes them", async () => {
+    await run().done;
+    const plainArgs = fake.record()!.argv;
+    const result = await run({ files }).done;
+    expect(result.ok).toBe(true);
+    const record = fake.record()!;
+    expect(record.issueFiles).toEqual({
+      "issues/ABC-7.md": files[0].text,
+      "issues/AUTO-9.md": files[1].text,
+    });
+    // the prompt folder differs between runs; every other argument is the same
+    const strip = (argv: string[]) =>
+      argv.map((a) => (a.includes(".sanctum-prompts") ? "<dir>" : a));
+    expect(strip(record.argv)).toEqual(strip(plainArgs));
+    const root = join(world.reposFolder, ".sanctum-prompts");
+    expect(existsSync(root) ? readdirSync(root) : []).toEqual([]);
+  });
+
+  it("fails as internal, before writing anything, for a name outside issues/<KEY>.md", async () => {
+    for (const name of ["issues/../x.md", "x.md", "issues/abc-7.md"]) {
+      const result = await run({ files: [{ name, text: "x" }] }).done;
+      expect(reason(result)).toBe("internal");
+      expect(fake.record()).toBeNull();
+    }
+  });
+
+  it("fails as internal for more than 70 files or more than 2 MB", async () => {
+    const tooMany = Array.from({ length: 71 }, (_, i) => ({
+      name: `issues/ABC-${i + 1}.md`,
+      text: "x",
+    }));
+    expect(reason(await run({ files: tooMany }).done)).toBe("internal");
+    const tooBig = [
+      { name: "issues/ABC-1.md", text: "x".repeat(2 * 1024 * 1024 + 1) },
+    ];
+    expect(reason(await run({ files: tooBig }).done)).toBe("internal");
+    expect(fake.record()).toBeNull();
+  });
+});

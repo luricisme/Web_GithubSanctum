@@ -1,0 +1,19 @@
+{
+  "request": { "method": "GET", "path": "/rest/api/2/issue/AUTO-9" },
+  "response": {
+    "status": 200,
+    "body": {
+      "key": "AUTO-9",
+      "fields": {
+        "summary": "Card total is wrong after a coupon",
+        "status": { "name": "Open" },
+        "issuetype": { "name": "Bug" },
+        "resolution": null,
+        "labels": [],
+        "description": "The total ignores the coupon.",
+        "comment": { "comments": [] },
+        "issuelinks": []
+      }
+    }
+  }
+}

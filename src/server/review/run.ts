@@ -1,7 +1,19 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import type { PrRef } from "@/lib/pr/address";
 import type { ReviewThread } from "@/lib/pr/schema";
-import { buildReviewPrompt, type PromptRule } from "@/lib/ai/review-prompt";
+import {
+  buildReviewPrompt,
+  type PromptIssue,
+  type PromptRule,
+} from "@/lib/ai/review-prompt";
+import { issuesForBatch } from "@/lib/issues/batch";
+import { findKeys } from "@/lib/issues/keys";
+import { safeIssueFileName } from "@/lib/issues/markdown";
+import {
+  issueSnapshotSchema,
+  type FoundKey,
+  type IssueSnapshot,
+} from "@/lib/issues/schema";
 import type { DroppedFinding } from "@/lib/ai/anchor";
 import type { PartitionOptions } from "@/lib/ai/anchor";
 import { addedLinesSince } from "@/lib/review/since-range";
@@ -41,6 +53,9 @@ import {
   type StartRunInput,
 } from "@/server/ai/copilot-run";
 import { ensureWorktree } from "@/server/ai/worktree";
+import { fetchLinkedIssues, type LoadResult } from "@/server/issues";
+import { jiraBaseUrl } from "@/server/issues/ready";
+import { linkedIssuesOn as readLinkedIssuesOn } from "@/server/settings/linked-issues";
 import { listRuleSets } from "@/server/rules/store";
 import { getRuntimeConfig } from "@/lib/env";
 import { recordActivity } from "./activity";
@@ -86,6 +101,17 @@ export type ReviewDeps = {
   batchDiffChars?: number;
   /** Tests only: forwarded to `startRun` (a stand-in Copilot command and its config). */
   runOverrides?: Partial<StartRunInput>;
+  // Feature 011 (specs/011-linked-issues/contracts/run-and-prompt.md). Absent means the feature is off, so a
+  // caller that does not know about it behaves exactly as before.
+  /** Loads the issues named by the PR; the real one is `fetchLinkedIssues`. */
+  fetchIssues?: (input: {
+    found: FoundKey[];
+    signal: AbortSignal;
+  }) => Promise<LoadResult>;
+  /** Is "Fetch linked Jira issues" on for this repository? */
+  linkedIssuesOn?: (owner: string, repo: string) => Promise<boolean>;
+  /** The Jira site (an origin) when the Jira values are present, else null; no network call. */
+  jiraBaseUrl?: () => string | null;
 };
 
 function githubClient() {
@@ -141,6 +167,9 @@ export function defaultReviewDeps(): ReviewDeps {
     ensureWorktree: (folder, target, onProgress) =>
       ensureWorktree(folder, target, onProgress),
     startRun,
+    fetchIssues: ({ found, signal }) => fetchLinkedIssues({ found, signal }),
+    linkedIssuesOn: readLinkedIssuesOn,
+    jiraBaseUrl,
   };
   // The fixture stack answers from canned data; a real install never sets SANCTUM_FIXTURE_TOOLS.
   return getRuntimeConfig().fixtureToolsPath ? cannedReviewDeps(real) : real;
@@ -364,10 +393,15 @@ export async function startReviewJob(
     })
     .returning();
 
-  const cancel = { requested: false, handle: null as RunHandle | null };
+  const cancel = {
+    requested: false,
+    handle: null as RunHandle | null,
+    abort: new AbortController(),
+  };
   registerRun(row.id, {
     async cancel() {
       cancel.requested = true;
+      cancel.abort.abort(); // the issues stage (feature 011) stops with it
       await cancel.handle?.cancel();
     },
   });
@@ -392,7 +426,11 @@ async function executeRun(
   open: OpenTarget,
   deps: ReviewDeps,
   db: Db,
-  cancel: { requested: boolean; handle: RunHandle | null },
+  cancel: {
+    requested: boolean;
+    handle: RunHandle | null;
+    abort: AbortController;
+  },
 ): Promise<void> {
   const { target } = open;
   const started = Date.now();
@@ -419,8 +457,10 @@ async function executeRun(
   // 1. what to review, the rules, the threads of others
   await patchRun(db, row.id, { stage: "worktree" });
   let batchFiles: BatchFile[];
+  let allFiles: RestFileItem[];
   try {
     const { files } = await deps.fetchFiles(input.ref);
+    allFiles = files;
     batchFiles = batchFilesOf(files, input.files);
   } catch {
     return finish("failed", "preflight");
@@ -433,6 +473,10 @@ async function executeRun(
   );
   const { rules, applied } = promptRulesOf(sets);
   await patchRun(db, row.id, { noRules: rules.length === 0 });
+
+  // 1b. the issues the PR names (feature 011); before the worktree, so a slow Jira holds no lock
+  const issues = await issuesStage(row, open, allFiles, deps, db, cancel);
+  if (cancel.requested) return finish("cancelled", "cancelled");
 
   // 2. the worktree (005): the repository is found or cloned, then a detached worktree at the head
   let cloned = false;
@@ -519,6 +563,12 @@ async function executeRun(
   for (const [index, entries] of batches.entries()) {
     if (cancel.requested) break;
     await patchRun(db, row.id, { stage: "reviewing", batch: index + 1 });
+    const batchIssues = issues
+      ? issuesForBatch(
+          issues.issues,
+          entries.map((e) => e.file.path),
+        )
+      : [];
     const prompt = buildReviewPrompt({
       pr: {
         owner: target.owner,
@@ -533,6 +583,7 @@ async function executeRun(
       instruction: input.instruction,
       entries,
       sinceRight: partition?.sinceRight,
+      issues: batchIssues.map(toPromptIssue),
     });
     const handle = deps.startRun({
       kind: "review",
@@ -540,6 +591,14 @@ async function executeRun(
       prompt: prompt.text,
       model: input.model,
       partition,
+      ...(batchIssues.length > 0
+        ? {
+            files: batchIssues.map((issue) => ({
+              name: safeIssueFileName(issue.key),
+              text: issue.markdown,
+            })),
+          }
+        : {}),
       ...deps.runOverrides,
     });
     cancel.handle = handle;
@@ -604,6 +663,84 @@ async function executeRun(
   if (kept === 0 && droppedTotal > 0)
     return finish("failed", "nothing_usable", extra);
   return finish("done", null, extra);
+}
+
+type IssueRecord = IssueSnapshot["issues"][number];
+
+const toPromptIssue = (issue: IssueRecord): PromptIssue => ({
+  key: issue.key,
+  type: issue.type,
+  status: issue.status,
+  resolution: issue.resolution,
+  origin: issue.origin,
+  linkedFrom: issue.linkedFrom,
+  sourceFiles: issue.sourceFiles,
+  openDefect: issue.openDefect,
+  file: safeIssueFileName(issue.key),
+});
+
+/**
+ * Step 1b of a run (specs/011-linked-issues/contracts/run-and-prompt.md): a retry copies its parent's issues
+ * as stored and never calls Jira; otherwise, on a repository where the feature is on and Jira is set up, the
+ * keys are found on this server and the issues loaded (bounded and cancellable inside `fetchLinkedIssues`).
+ * Whatever goes wrong here is logged and means "no issues": the review always goes on.
+ */
+async function issuesStage(
+  row: RunRow,
+  open: OpenTarget,
+  files: RestFileItem[],
+  deps: ReviewDeps,
+  db: Db,
+  cancel: { abort: AbortController },
+): Promise<IssueSnapshot | null> {
+  try {
+    if (row.retryOf) {
+      const [parent] = await db
+        .select({ value: reviewRuns.linkedIssues })
+        .from(reviewRuns)
+        .where(eq(reviewRuns.id, row.retryOf));
+      const parsed =
+        parent?.value == null
+          ? null
+          : issueSnapshotSchema.safeParse(parent.value);
+      const copy = parsed?.success ? parsed.data : null;
+      await patchRun(db, row.id, { linkedIssues: copy });
+      return copy;
+    }
+    const base = deps.jiraBaseUrl?.() ?? null;
+    if (
+      !deps.fetchIssues ||
+      !base ||
+      !deps.linkedIssuesOn ||
+      !(await deps.linkedIssuesOn(open.target.owner, open.target.repo))
+    )
+      return null;
+    await patchRun(db, row.id, { stage: "issues" });
+    const { keys, leftOut } = findKeys({
+      files: files.map((f) => ({ path: f.filename, patch: f.patch ?? null })),
+      branch: open.target.headRefName,
+      title: open.title,
+      body: open.body,
+    });
+    const loaded =
+      keys.length > 0
+        ? await deps.fetchIssues({ found: keys, signal: cancel.abort.signal })
+        : { issues: [], failures: [], notices: [], leftOutLinked: 0 };
+    const snapshot = issueSnapshotSchema.parse({
+      version: 1,
+      loadedAt: deps.now().toISOString(),
+      jiraBaseUrl: base,
+      found: keys,
+      ...loaded,
+      leftOutKeys: leftOut,
+    });
+    await patchRun(db, row.id, { linkedIssues: snapshot });
+    return snapshot;
+  } catch (error) {
+    logSafe("the linked issues could not be loaded; the review goes on", error);
+    await patchRun(db, row.id, { linkedIssues: null }).catch(() => undefined);
+    return null;
+  }
 }
 
 /** The findings of one batch into the draft; returns how many were added (not skipped as duplicates). */

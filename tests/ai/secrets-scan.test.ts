@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -169,5 +170,35 @@ describe("the review flow's files hold no secrets", () => {
         if (HOME_PATH.test(text)) found.push(`${file}: home-directory path`);
       }
     expect(found).toEqual([]);
+  });
+});
+
+// Feature 011: the Jira and Zephyr variables may appear in committed files (docs, .env.example) only with an
+// empty value, never with a value next to them.
+describe("Jira and Zephyr values are never committed (constitution XIII, 1.5.0)", () => {
+  const NAMES =
+    /^\s*(?:export\s+)?(JIRA_BASE_URL|JIRA_EMAIL|JIRA_API_TOKEN|EMAIL|API_TOKEN|ZEPHYR_ACCESS_KEY|ZEPHYR_SECRET_KEY|ZEPHYR_BASE_URL)\s*=\s*(\S+)/;
+  it("no tracked file sets one of them to a value", () => {
+    const files = execFileSync("git", ["ls-files", "-z"], {
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+    })
+      .split("\0")
+      .filter((f) => f && !/\.(png|jpg|jpeg|gif|woff2?|ico|lock)$/i.test(f))
+      .filter((f) => f !== "tests/ai/secrets-scan.test.ts");
+    const hits: string[] = [];
+    for (const file of files) {
+      let text: string;
+      try {
+        text = readFileSync(join(process.cwd(), file), "utf8");
+      } catch {
+        continue; // deleted in the working tree
+      }
+      text.split(/\r?\n/).forEach((line, index) => {
+        const match = NAMES.exec(line);
+        if (match && !/^[#<]/.test(match[2])) hits.push(`${file}:${index + 1}`);
+      });
+    }
+    expect(hits).toEqual([]);
   });
 });

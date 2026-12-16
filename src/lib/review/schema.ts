@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { safeRelativePath } from "@/lib/ai/anchor-paths";
+import { issuesResultSchema } from "@/lib/issues/schema";
 import { SEVERITIES } from "@/lib/rules/limits";
 import {
   COMMENT_SOURCES,
@@ -115,6 +116,8 @@ export const runStatusSchema = z.object({
     }),
   ),
   retryOf: z.number().int().positive().nullable(),
+  /** Feature 011: the issues loaded for this run, or null (feature off, nothing loaded). */
+  issues: issuesResultSchema.nullable(),
 });
 export type RunStatusView = z.infer<typeof runStatusSchema>;
 

@@ -84,11 +84,13 @@ justified in Complexity Tracking below.
   no token from the app; personal rules/app state in local PostgreSQL (`compose.yaml` run with Podman) via Drizzle with a documented
   schema, changed only through versioned migrations; `DATABASE_URL` from gitignored `.env`,
   `.env.example` committed with a placeholder; child-process environments scrubbed of GitHub and
-  Copilot credential variables.
+  Copilot credential variables; Jira/Zephyr credentials (if used) are read-only, server-side from
+  the gitignored env file, and scrubbed from child environments.
 - [ ] **XIV. GitHub integration contracts** *(N/A if no GitHub access)*: all GitHub access
   through the single typed module; contract tests on recorded fixtures; e2e never hits real
   GitHub; line comments sent as one review with path/line/side validated against the diff; rate
-  limits and stale diffs handled (SHOULD).
+  limits and stale diffs handled (SHOULD); Jira/Zephyr (if used) through their own single typed
+  module with fixture contract tests and no real Jira in e2e.
 - [ ] **XV. Test data isolation**: live tests, proofs, probes and agent experiments use only the
   draft test repository in `docs/test-repository.md`; automated tests use recorded fixtures and
   local temporary repositories, never the real GitHub API or real data reached through the user's

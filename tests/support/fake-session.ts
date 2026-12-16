@@ -19,6 +19,8 @@ export type FakeRecord = {
   stdin: string | null;
   addDir: string | null;
   promptFile: string | null;
+  /** Feature 011: the files under `issues/` beside the prompt while the run was alive. */
+  issueFiles: Record<string, string>;
   tokenVarsPresent: string[];
 };
 

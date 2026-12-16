@@ -1,0 +1,7 @@
+{
+  "request": { "method": "GET", "path": "/rest/api/2/issue/FOR-2" },
+  "response": {
+    "status": 403,
+    "body": { "errorMessages": ["You do not have permission."] }
+  }
+}

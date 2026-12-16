@@ -19,6 +19,7 @@ import { MAX_INSTRUCTION, MAX_SCOPE_FILES, POLL_MS } from "@/lib/review/limits";
 import { runStatusSchema, type RunStatusView } from "@/lib/review/schema";
 import { StatusNote } from "../setup/StatusNote";
 import { useDraft } from "./DraftProvider";
+import { IssuesResultView, LinkedIssuesLine } from "./LinkedIssues";
 import { RunProgress } from "./RunProgress";
 
 // The AI run panel of the PR page (spec FR-001 to FR-008): model, rule sets, an optional instruction
@@ -254,16 +255,20 @@ export function AiRunPanel({
       {/* Three rows, read top to bottom and tabbed in the same order: Model beside Rule sets (the chips
           wrap and scroll when there are many), then Instruction with the run button on its right, then
           what to review, earlier findings and the file limit under a rule. */}
-      <h2
-        id={`${id}-title`}
-        className="m-0 flex items-center gap-2 text-base font-medium text-ink"
-      >
-        <span
-          aria-hidden="true"
-          className="inline-block size-3 bg-pastel-sky [clip-path:polygon(50%_0,100%_50%,50%_100%,0_50%)]"
-        />
-        AI review
-      </h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2
+          id={`${id}-title`}
+          className="m-0 flex items-center gap-2 text-base font-medium text-ink"
+        >
+          <span
+            aria-hidden="true"
+            className="inline-block size-3 bg-pastel-sky [clip-path:polygon(50%_0,100%_50%,50%_100%,0_50%)]"
+          />
+          AI review
+        </h2>
+        {/* Feature 011: what the run will load, in the heading row so the panel keeps its height. */}
+        {panel ? <LinkedIssuesLine line={panel.linkedIssues} /> : null}
+      </div>
       {panel ? (
         <>
           <div className="grid gap-x-6 gap-y-3 lg:grid-cols-[14rem_minmax(0,1fr)]">
@@ -555,6 +560,7 @@ function RunResult({
           No rules were applied: the review used general good practice.
         </StatusNote>
       ) : null}
+      <IssuesResultView issues={status.issues} />
       {status.dropped.length > 0 ? (
         <div>
           <StatusNote kind="info">

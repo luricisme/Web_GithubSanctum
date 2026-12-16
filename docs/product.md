@@ -214,6 +214,10 @@ applies → I edit, delete or add → I approve → only then is anything sent t
    based on, a short explanation, a draft comment text, and optionally a code suggestion. A code
    suggestion is posted as a GitHub ```` ```suggestion ```` block, so the PR author can apply it
    with one click; the preview shows it as GitHub's "Suggested change" diff.
+   On a repository where **Linked issues** is on (6.4), the run first loads the Jira issues named by
+   the PR, with their comments, linked issues and Zephyr test steps, as files the AI reads when a
+   rule asks for it (D24). The panel shows the keys found before the run, and afterwards what was
+   loaded, open defects and any issue that failed.
 3. Findings appear **inline in the code, the way GitHub shows review comments**: each finding is a
    comment box attached under its line (or line range) in the diff, showing severity, the rule it
    comes from, the explanation, the draft comment text (editable in place) and the optional code
@@ -301,10 +305,13 @@ ran and whether it succeeded.
   writable, and lists which repositories in my inbox already have a clone there and which would be
   cloned on first run.
 - Optional **quick check** command per repository (6.2 step 5).
+- **Fetch linked Jira issues** per repository (feature 011, D24): default off, locked while Jira is
+  not connected.
 
 **Connections** — GitHub API: connected account of the classic token and its scopes, how to
 connect when missing (D1). Git: whether clone/push credentials work (via `gh`). Copilot CLI: installed, signed in, version, link to
-setup help.
+setup help. **Jira** (feature 011): read from the env file; shows "connected as …" or what is
+missing; Zephyr values are optional and only add test steps.
 
 **Defaults** — default review verdict, whether "also resolve thread" is pre-ticked, and the
 **language** of AI-drafted comments and replies (default English, overridable per repository).
@@ -355,6 +362,7 @@ Measured locally from the activity log and draft history; no telemetry leaves th
 | 008 | Design refresh | Whole-app visual refresh (direction "Sky", chosen 2026-12-15): Figtree and JetBrains Mono at reading sizes, black and white with pastel colours, light and dark with an in-app toggle, slim top navigation, and a PR review screen with margin notes and a one-row AI toolbar. Amends the locked tokens and `design.md` (D23). | 002, 004, 007 |
 | 009 | Resolve comments flow | Resolve with AI, proposals, apply, quick check on request, one commit and push confirm, replies and resolve (6.2 flow); Fix with AI from self-review findings; Open in VS Code. | 004, 005 |
 | 010 | Activity log | Full activity log page (6.5); rule stats (6.4); earlier features already record entries. | 007, 009 |
+| 011 | Linked issues | Per repository, a Review with AI run also loads the Jira issues named by the PR (their comments, linked issues one step away and Zephyr test steps when present) as files the AI reads when a rule asks for it; Jira connection in Setup (D24). | 007 |
 
 ## 10. Decisions
 
@@ -383,6 +391,7 @@ Measured locally from the activity log and draft history; no telemetry leaves th
 | D21 | 2026-12-15 | **Awaiting my review also lists PRs assigned to me** (open, not authored by me), next to review-requested ones. Search `is:pr is:open assignee:<login> -author:<login>`; stored with the same review reason `requested` (no new reason, no migration), so they also count as new for the notification. |
 | D22 | 2026-12-15 | **A review run sends the whole diff in one Copilot run when it fits** (batch budget raised from 60,000 to 500,000 characters, about 125,000 tokens); only a PR above that is split into batches, so the AI sees every changed file together. Batches, the 40-batch cap and per-batch retry stay for large PRs. |
 | D23 | 2026-12-15 | **Design refresh (feature 008).** The all-monospace Wayfind look was hard to read, so the user chose direction **Sky** from three mockups. (1) **Type**: Figtree for reading and interface text, JetBrains Mono for code, file names and branches; comment and AI prose 18px, code 16px (long lines wrap), interface 16px, nothing under 14px, PR title 32px, weights 400 and 500. (2) **Colour**: black and white base, every other colour a pastel with black text on it; sky blue marks the AI. (3) **Theme**: light and dark with an in-app toggle that is remembered and defaults to the system setting; this replaces the system-only rule of feature 002. (4) **Layout**: a slim top navigation (Inbox, Setup), and on the PR files screen the AI controls shrink to one toolbar row and comments and AI findings sit in a margin beside their lines, a note on several lines marking the whole range. (5) **Drafts of closed PRs** stays a link in the inbox, not in the navigation. (6) The feature is inserted as 008, so Resolve comments flow becomes 009 and Activity log becomes 010; D11 and D20 are updated to match. Tokens and `design.md` are amended only by this spec (constitution III). |
+| D24 | 2026-12-16 | **Linked issues (feature 011).** (1) **On per repository** in Setup, Repositories (default off; locked while Jira is not connected); a repository that is off is reviewed exactly as before and Jira is never called. (2) **Where keys come from**, in priority order: names of the changed files (last path segment holding a key, every key in it), added or changed diff lines, then branch, title and Jira links (`/browse/KEY`) in the PR body; lowercase text in the body is not scanned. At most 20 keys. A key that Jira does not know is skipped silently. (3) **One step along links**: the issues linked to a found issue are loaded too, never the links of those, at most 50 per run. (4) **Fetched when I press Review with AI**, never ahead of time; the result is saved with the run so a retry uses the same copy. (5) **The AI reads issues as files** in the run's own folder (`issues/<KEY>.md`), listed in the prompt as data; my rules decide whether to read them and what to check. Copilot is given no Jira access: runs have no shell or URL tools and third-party MCP servers are off by policy (005). (6) **A failed issue never blocks the run**; the panel names it with the reason. (7) **The app stays generic**: Katalon- and Zephyr-specific checks live in my own rules, not in the app. (8) Credentials are read-only Jira and Zephyr values from the gitignored env file, server-side only (constitution XIII, 1.5.0). |
 
 ## 11. Open questions
 

@@ -85,6 +85,8 @@ export type RepositoriesPage = {
   groups: PickerOwner[];
   /** ISO time of the fetch that listed the repositories, or null before the first fetch. */
   listedAt: string | null;
+  /** Feature 011: are the Jira values present, and which repositories (`owner/name`, lower case) are on. */
+  linkedIssues: { ready: boolean; on: string[] };
 };
 
 export type RuleChange = {

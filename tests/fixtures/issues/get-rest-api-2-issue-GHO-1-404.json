@@ -1,0 +1,11 @@
+{
+  "request": { "method": "GET", "path": "/rest/api/2/issue/GHO-1" },
+  "response": {
+    "status": 404,
+    "body": {
+      "errorMessages": [
+        "Issue does not exist or you do not have permission to see it."
+      ]
+    }
+  }
+}

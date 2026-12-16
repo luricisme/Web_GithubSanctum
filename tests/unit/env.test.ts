@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { getGithubToken, getRuntimeConfig, parseLoopbackUrl } from "@/lib/env";
+import {
+  getGithubToken,
+  getJiraCredentials,
+  getRuntimeConfig,
+  getZephyrCredentials,
+  parseLoopbackUrl,
+} from "@/lib/env";
 
 describe("getGithubToken", () => {
   it("returns the trimmed value", () => {
@@ -89,5 +95,93 @@ describe("getRuntimeConfig", () => {
 
   it("does not throw at import or with an empty environment", () => {
     expect(() => getRuntimeConfig({})).not.toThrow();
+  });
+});
+
+describe("Jira and Zephyr credentials (feature 011)", () => {
+  const full = {
+    JIRA_BASE_URL: "https://example.invalid",
+    JIRA_EMAIL: " me@example.invalid ",
+    JIRA_API_TOKEN: "tok-123",
+  };
+
+  it("returns trimmed values and the names it used", () => {
+    expect(getJiraCredentials(full)).toEqual({
+      baseUrl: "https://example.invalid",
+      email: "me@example.invalid",
+      apiToken: "tok-123",
+      usedNames: ["JIRA_BASE_URL", "JIRA_EMAIL", "JIRA_API_TOKEN"],
+    });
+  });
+
+  it("lists the names that are missing and never a value", () => {
+    const result = getJiraCredentials({
+      JIRA_BASE_URL: "https://example.invalid",
+      JIRA_API_TOKEN: "secret-value",
+    });
+    expect(result).toEqual({ missing: ["JIRA_EMAIL"] });
+    expect(JSON.stringify(result)).not.toContain("secret-value");
+    expect(getJiraCredentials({})).toEqual({
+      missing: ["JIRA_BASE_URL", "JIRA_EMAIL", "JIRA_API_TOKEN"],
+    });
+  });
+
+  it("treats a whitespace-only value as missing", () => {
+    expect(getJiraCredentials({ ...full, JIRA_API_TOKEN: "   " })).toEqual({
+      missing: ["JIRA_API_TOKEN"],
+    });
+  });
+
+  it("reads EMAIL and API_TOKEN only when the JIRA_ name is absent", () => {
+    const aliased = getJiraCredentials({
+      JIRA_BASE_URL: "https://example.invalid",
+      EMAIL: "alias@example.invalid",
+      API_TOKEN: "alias-token",
+    });
+    expect(aliased).toMatchObject({
+      email: "alias@example.invalid",
+      usedNames: ["JIRA_BASE_URL", "EMAIL", "API_TOKEN"],
+    });
+    expect(
+      getJiraCredentials({ ...full, EMAIL: "alias@example.invalid" }),
+    ).toMatchObject({ email: "me@example.invalid" });
+  });
+
+  it("refuses a base URL with a path, credentials or a query", () => {
+    for (const bad of [
+      "https://example.invalid/jira",
+      "https://user:pass@example.invalid",
+      "https://example.invalid/?a=1",
+      "http://example.invalid",
+      "not a url",
+    ])
+      expect(getJiraCredentials({ ...full, JIRA_BASE_URL: bad })).toEqual({
+        missing: ["JIRA_BASE_URL"],
+      });
+  });
+
+  it("accepts a loopback http URL only for the fixture stack", () => {
+    const loop = { ...full, JIRA_BASE_URL: "http://127.0.0.1:4020" };
+    expect(getJiraCredentials(loop)).toEqual({ missing: ["JIRA_BASE_URL"] });
+    expect(
+      getJiraCredentials({ ...loop, SANCTUM_BACKGROUND: "off" }),
+    ).toMatchObject({ baseUrl: "http://127.0.0.1:4020" });
+  });
+
+  it("returns Zephyr values only when both keys and a URL are there", () => {
+    const zephyr = {
+      ZEPHYR_ACCESS_KEY: "ak",
+      ZEPHYR_SECRET_KEY: "sk",
+      ZEPHYR_BASE_URL: "https://zephyr.example.invalid",
+    };
+    expect(getZephyrCredentials(zephyr)).toEqual({
+      baseUrl: "https://zephyr.example.invalid",
+      accessKey: "ak",
+      secretKey: "sk",
+    });
+    expect(
+      getZephyrCredentials({ ...zephyr, ZEPHYR_SECRET_KEY: "" }),
+    ).toBeNull();
+    expect(getZephyrCredentials({ ZEPHYR_ACCESS_KEY: "ak" })).toBeNull();
   });
 });
