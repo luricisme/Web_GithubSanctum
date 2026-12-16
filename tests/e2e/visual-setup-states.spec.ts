@@ -150,12 +150,14 @@ test(
     await expect(
       page.getByRole("region", { name: "Jira", exact: true }),
     ).toContainText("Not connected");
-    // The path of the .env file depends on where the checkout is, so the screenshot hides it.
-    await page.evaluate(() => document.fonts.ready);
-    await expect(page).toHaveScreenshot("connections-jira-not-configured.png", {
-      fullPage: true,
-      mask: [page.locator("li code.font-mono").first()],
+    // The path of the .env file depends on where the checkout is, and its length changes the line
+    // wrapping, so the screenshot swaps in a fixed path instead of masking it.
+    await page.evaluate(() => {
+      const path = document.querySelector("li code.font-mono");
+      if (path) path.textContent = "C:\\checkout\\.env";
     });
+    await page.evaluate(() => document.fonts.ready);
+    await shot(page, "connections-jira-not-configured");
     clearFixtureJira();
   },
 );
