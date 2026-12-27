@@ -160,7 +160,8 @@ applies → I edit, delete or add → I approve → only then is anything sent t
    **proposal** per thread: a diff plus a one-paragraph explanation. If it thinks no code change is
    needed, it says so and drafts a reply explaining why.
 4. I review each proposal and can **approve**, **reject**, **edit the diff**, or **regenerate**
-   with extra instructions.
+   with extra instructions. A run starts only on a worktree without changes of mine; **Back to
+   proposals** takes the applied ones out again (D25).
 5. Approved proposals are applied in the worktree. The app shows the combined diff. If the
    repository has a quick check configured, a **Run quick check** button runs it in the worktree;
    failures are shown, not hidden, and do not block me.
@@ -170,7 +171,7 @@ applies → I edit, delete or add → I approve → only then is anything sent t
    push is rejected. Cancel keeps the changes in the worktree so I can come back.
 7. After a successful push, for each thread the app drafts a **reply** to the reviewer (what was
    changed, with a link to the commit). I can edit each reply and choose per thread whether to
-   **also resolve the thread**. I confirm, and the replies are posted. For a general comment the
+   **also resolve the thread** (a reply that only explains why nothing changed is never pre-ticked). I confirm, and the replies are posted. For a general comment the
    reply is posted as a new PR conversation comment that quotes the original and mentions its
    author, and the comment is marked done locally.
 8. Everything that was written to git/GitHub is recorded in the activity log.
@@ -304,7 +305,7 @@ ran and whether it succeeded.
 - The **repos folder** — a folder path on this machine; the app checks that it exists and is
   writable, and lists which repositories in my inbox already have a clone there and which would be
   cloned on first run.
-- Optional **quick check** command per repository (6.2 step 5).
+- Optional **quick check** command per repository (6.2 step 5): a program and its arguments, run with no shell, 5 minutes and 2 MiB at most, only when I press the button (D25).
 - **Fetch linked Jira issues** per repository (feature 011, D24): default off, locked while Jira is
   not connected.
 
@@ -313,7 +314,7 @@ connect when missing (D1). Git: whether clone/push credentials work (via `gh`). 
 setup help. **Jira** (feature 011): read from the env file; shows "connected as …" or what is
 missing; Zephyr values are optional and only add test steps.
 
-**Defaults** — default review verdict, whether "also resolve thread" is pre-ticked, and the
+**Defaults** — default review verdict, whether "also resolve thread" is pre-ticked (a switch in Repositories, feature 009), and the
 **language** of AI-drafted comments and replies (default English, overridable per repository).
 Posted text is only the comment itself: no footer or signature.
 
@@ -360,7 +361,7 @@ Measured locally from the activity log and draft history; no telemetry leaves th
 | 006 | Setup: rule sets + models | Setup page sections Rule sets (CRUD, per-repo scope, import/export Markdown, effective-rules preview, starter rule sets) and Models (list from Copilot CLI, defaults) (6.4). | 003, 005 |
 | 007 | AI review → line comments | Review with AI, findings shown inline on the code as a local draft review (edit / delete / add own), submit as one review (6.3 flow); re-review of changes since my last review; delete reasons; Save as rule; Self-review on my PR (findings only); keyboard shortcuts. | 004, 005, 006 |
 | 008 | Design refresh | Whole-app visual refresh (direction "Sky", chosen 2026-12-15): Figtree and JetBrains Mono at reading sizes, black and white with pastel colours, light and dark with an in-app toggle, slim top navigation, and a PR review screen with margin notes and a one-row AI toolbar. Amends the locked tokens and `design.md` (D23). | 002, 004, 007 |
-| 009 | Resolve comments flow | Resolve with AI, proposals, apply, quick check on request, one commit and push confirm, replies and resolve (6.2 flow); Fix with AI from self-review findings; Open in VS Code. | 004, 005 |
+| 009 | Resolve comments flow | Resolve with AI, proposals, apply, quick check on request, one commit and push confirm, replies and resolve (6.2 flow); Fix with AI from self-review findings; Open in VS Code. Built read-only: the AI proposes exact-text edits, the app makes the diffs, the commit and the push (D25). | 004, 005 |
 | 010 | Activity log | Full activity log page (6.5); rule stats (6.4); earlier features already record entries. | 007, 009 |
 | 011 | Linked issues | Per repository, a Review with AI run also loads the Jira issues named by the PR (their comments, linked issues one step away and Zephyr test steps when present) as files the AI reads when a rule asks for it; Jira connection in Setup (D24). | 007 |
 
@@ -392,6 +393,8 @@ Measured locally from the activity log and draft history; no telemetry leaves th
 | D22 | 2026-12-15 | **A review run sends the whole diff in one Copilot run when it fits** (batch budget raised from 60,000 to 500,000 characters, about 125,000 tokens); only a PR above that is split into batches, so the AI sees every changed file together. Batches, the 40-batch cap and per-batch retry stay for large PRs. |
 | D23 | 2026-12-15 | **Design refresh (feature 008).** The all-monospace Wayfind look was hard to read, so the user chose direction **Sky** from three mockups. (1) **Type**: Figtree for reading and interface text, JetBrains Mono for code, file names and branches; comment and AI prose 18px, code 16px (long lines wrap), interface 16px, nothing under 14px, PR title 32px, weights 400 and 500. (2) **Colour**: black and white base, every other colour a pastel with black text on it; sky blue marks the AI. (3) **Theme**: light and dark with an in-app toggle that is remembered and defaults to the system setting; this replaces the system-only rule of feature 002. (4) **Layout**: a slim top navigation (Inbox, Setup), and on the PR files screen the AI controls shrink to one toolbar row and comments and AI findings sit in a margin beside their lines, a note on several lines marking the whole range. (5) **Drafts of closed PRs** stays a link in the inbox, not in the navigation. (6) The feature is inserted as 008, so Resolve comments flow becomes 009 and Activity log becomes 010; D11 and D20 are updated to match. Tokens and `design.md` are amended only by this spec (constitution III). |
 | D24 | 2026-12-16 | **Linked issues (feature 011).** (1) **On per repository** in Setup, Repositories (default off; locked while Jira is not connected); a repository that is off is reviewed exactly as before and Jira is never called. (2) **Where keys come from**, in priority order: names of the changed files (last path segment holding a key, every key in it), added or changed diff lines, then branch, title and Jira links (`/browse/KEY`) in the PR body; lowercase text in the body is not scanned. At most 20 keys. A key that Jira does not know is skipped silently. (3) **One step along links**: the issues linked to a found issue are loaded too, never the links of those, at most 50 per run. (4) **Fetched when I press Review with AI**, never ahead of time; the result is saved with the run so a retry uses the same copy. (5) **The AI reads issues as files** in the run's own folder (`issues/<KEY>.md`), listed in the prompt as data; my rules decide whether to read them and what to check. Copilot is given no Jira access: runs have no shell or URL tools and third-party MCP servers are off by policy (005). (6) **A failed issue never blocks the run**; the panel names it with the reason. (7) **The app stays generic**: Katalon- and Zephyr-specific checks live in my own rules, not in the app. (8) Credentials are read-only Jira and Zephyr values from the gitignored env file, server-side only (constitution XIII, 1.5.0). |
+| D25 | 2026-12-17 | **Resolve comments flow (feature 009).** (1) **The fix run is read-only**: the same Copilot profile as a review (tools `view,grep,glob`, no write, shell or URL), so no editing tool name has to be proven live. It returns, per comment, exact-text edits (`find` text that occurs once, or a new file) plus an explanation and a drafted reply, or a "no change needed" answer. **The app makes the diff** of each proposal with git, one at a time against the clean head. (2) **A run needs a clean worktree**; applying happens only in the apply step and **Back to proposals** takes it out again; my own changes in the worktree must be pushed through the flow or discarded first. (3) **One commit** made with the clone's git identity, no trailer or signature, `--no-verify` (repository hooks are project commands that start only on my action), pushed with the existing normal push to the PR head branch; never forced, refused on a fork, a moved head or a moved branch, and the commit stays in the worktree. (4) **Replies and resolves go through a ledger**: a row per reply, claimed before the send, so a reply is never posted twice; an outcome that is not known is settled by reading GitHub; a general comment is answered with a PR comment that quotes it and mentions its author. (5) **Quick check** is one command per repository, run as a program with arguments (no shell syntax, no script wrapper on Windows), 5 minutes and 2 MiB, scrubbed of the app's secrets, only when I press the button. (6) **At most 20 comments** per run. (7) **Defaults**: "also resolve thread" is off until switched on, and never pre-ticked on a no-change reply. (8) Spec: `specs/009-resolve-comments-flow/`. |
+
 
 ## 11. Open questions
 

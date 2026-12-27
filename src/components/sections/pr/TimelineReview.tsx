@@ -6,6 +6,8 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { TimelineEntry } from "@/lib/pr/schema";
+import { ProposalSlot } from "../resolve/ProposalBox";
+import { TargetCheckbox } from "../resolve/TargetCheckbox";
 import { DoneToggle } from "./DoneToggle";
 import { Markdown } from "./Markdown";
 import { TimeStamp } from "./TimeStamp";
@@ -59,12 +61,21 @@ export function TimelineReview({
           <TimeStamp iso={entry.submittedAt} now={now} />
           <GithubLink href={entry.url}>Open on GitHub</GithubLink>
           {entry.body.trim() !== "" ? <DoneToggle itemId={entry.id} /> : null}
+          {entry.body.trim() !== "" ? (
+            <TargetCheckbox
+              refKey={`comment:${entry.id}`}
+              label={`the review summary by ${entry.author}`}
+            />
+          ) : null}
         </>
       }
     >
       {entry.body.trim() !== "" ? <Markdown source={entry.body} /> : null}
       {entry.bodyTruncated ? (
         <p className="text-xs text-muted">{TRUNCATED_BODY}</p>
+      ) : null}
+      {entry.body.trim() !== "" ? (
+        <ProposalSlot refKey={`comment:${entry.id}`} />
       ) : null}
       {entry.lineComments > 0 ? (
         <p className="mt-1 text-xs text-muted">

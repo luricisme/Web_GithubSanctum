@@ -40,6 +40,7 @@ const patchSchema = z
     openBrowser: z.boolean(),
     notifications: z.boolean(),
     diffLayout: diffLayoutSchema,
+    alsoResolveDefault: z.boolean(),
   })
   .partial();
 

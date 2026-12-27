@@ -64,8 +64,8 @@ export type ReviewPrompt = {
   rules: PromptRule[];
 };
 
-const BEGIN = "<<<UNTRUSTED DATA BEGIN>>>";
-const END = "<<<UNTRUSTED DATA END>>>";
+export const BEGIN = "<<<UNTRUSTED DATA BEGIN>>>";
+export const END = "<<<UNTRUSTED DATA END>>>";
 
 /** Text from a third party: control characters out, cut, and unable to close the data block early. */
 export function asData(text: string, max: number): string {
@@ -118,7 +118,7 @@ function task(hasRules: boolean, since: boolean, hasIssues: boolean): string {
   ].join("\n");
 }
 
-function rulesBlock(rules: readonly PromptRule[]): string {
+export function rulesBlock(rules: readonly PromptRule[]): string {
   if (rules.length === 0) return "# Rules\n\nNo rules apply to these files.";
   const parts = rules.map((rule, index) => {
     const lines = [

@@ -15,9 +15,8 @@ import type { RunKind } from "@/lib/ai/types";
 
 /** Tools the model may see, per kind (live proof L2: "Available tools ... are view, grep, glob"). */
 export const READ_TOOLS = ["view", "grep", "glob"] as const;
-/** TODO(L2-fix): the names of the editing tools are not confirmed yet; `edit` and `create` were listed as
- * disabled in a review run. A fix run is proven in feature 008. */
-export const WRITE_TOOLS = ["edit", "create"] as const;
+// Feature 009 (specs/009-resolve-comments-flow/contracts/fix-answer.md): a `fix` run is read-only like a review.
+// It proposes edits as text and the app builds the diffs, so no editing tool of Copilot is needed or named here.
 
 export const FORBIDDEN_FLAGS = [
   "--yolo",
@@ -80,12 +79,8 @@ export function buildRunArgs(
   ];
   if (!MODEL.test(input.model)) throw new Error("model name is not valid");
   args.push("--model", input.model);
-  const visible =
-    kind === "fix" ? [...READ_TOOLS, ...WRITE_TOOLS] : [...READ_TOOLS];
-  args.push(`--available-tools=${visible.join(",")}`);
-  args.push("--allow-tool=read");
-  if (kind === "fix") args.push("--allow-tool=write");
-  if (kind === "review") args.push("--deny-tool=write");
+  args.push(`--available-tools=${READ_TOOLS.join(",")}`);
+  args.push("--allow-tool=read", "--deny-tool=write");
   args.push("--deny-tool=shell", "--deny-tool=url");
   return { args, stdin: null };
 }

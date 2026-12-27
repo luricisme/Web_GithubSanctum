@@ -80,6 +80,8 @@ export type RepositoriesPage = {
     repoScope: ScopeSettings["repoScope"];
     keepReviewed: boolean;
     reposFolder: string | null;
+    /** Feature 009: pre-tick "also resolve thread" in the reply step. */
+    alsoResolveDefault: boolean;
   };
   rules: ScopeRule[];
   groups: PickerOwner[];
@@ -87,6 +89,8 @@ export type RepositoriesPage = {
   listedAt: string | null;
   /** Feature 011: are the Jira values present, and which repositories (`owner/name`, lower case) are on. */
   linkedIssues: { ready: boolean; on: string[] };
+  /** Feature 009: the quick check command per repository (`owner/name`, lower case, to its text). */
+  quickChecks: Record<string, string>;
 };
 
 export type RuleChange = {

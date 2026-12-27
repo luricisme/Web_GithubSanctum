@@ -62,6 +62,29 @@ export async function setFixtureVariant(
     throw new Error(`Could not set the fixture variant to ${variant}`);
 }
 
+/** Feature 009: what the fixture GitHub was asked to write (thread replies, resolves, PR comments), with variables. */
+export async function fixtureWrites(): Promise<
+  { operation: string; variables: Record<string, unknown> }[]
+> {
+  const response = await fetch(`${FIXTURE}/__writes`);
+  return (await response.json()) as {
+    operation: string;
+    variables: Record<string, unknown>;
+  }[];
+}
+
+/** Feature 009: makes the thread reply of the fixture GitHub fail (403) or lose its answer, until `resetStack`. */
+export async function setFixtureWriteMode(
+  writeMode: "ok" | "reply_403" | "reply_drop",
+): Promise<void> {
+  const response = await fetch(`${FIXTURE}/__control`, {
+    method: "POST",
+    body: JSON.stringify({ writeMode }),
+  });
+  if (!response.ok)
+    throw new Error(`Could not set the write mode to ${writeMode}`);
+}
+
 /** Clears the mode and the request log and re-seeds the database (or only clears it). */
 export async function resetStack(
   options: { empty?: boolean } = {},
@@ -94,7 +117,8 @@ export async function fixtureAction(
     | { name: "seedEndedPrDraft" }
     | { name: "seedBlockedComment" }
     | { name: "seedLargeDraft" }
-    | { name: "seedLinkedIssues" },
+    | { name: "seedLinkedIssues" }
+    | { name: "seedQuickCheck"; owner: string; repo: string; command: string },
 ): Promise<void> {
   const response = await fetch(`${FIXTURE}/__action`, {
     method: "POST",

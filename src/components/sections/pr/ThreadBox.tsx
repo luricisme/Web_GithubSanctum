@@ -2,6 +2,8 @@ import { threadState, type ReviewThread } from "@/lib/pr/schema";
 import { CURRENT_RING, threadDomId } from "@/lib/pr/dom";
 import { excerpt, visibleEscapes } from "@/lib/pr/text";
 import { cn } from "@/lib/utils";
+import { ProposalSlot } from "../resolve/ProposalBox";
+import { TargetCheckbox } from "../resolve/TargetCheckbox";
 import { ThreadComment } from "./ThreadComment";
 import { ThreadState } from "./ThreadState";
 
@@ -39,6 +41,14 @@ export function ThreadBox({
           Resolved by {visibleEscapes(thread.resolvedBy)}
         </span>
       ) : null}
+      {/* Feature 009: tick it for Resolve with AI. Not on a resolved thread, nor on the second copy of the
+          narrow split fallback (its idPrefix), so a thread has one checkbox and one proposal. */}
+      {!thread.isResolved && idPrefix === "" ? (
+        <TargetCheckbox
+          refKey={`thread:${thread.id}`}
+          label={`the thread on ${visibleEscapes(thread.path)}`}
+        />
+      ) : null}
     </span>
   );
   const body = (
@@ -73,6 +83,7 @@ export function ThreadBox({
           {missing} more {missing === 1 ? "comment" : "comments"} on GitHub
         </p>
       ) : null}
+      {idPrefix === "" ? <ProposalSlot refKey={`thread:${thread.id}`} /> : null}
     </>
   );
   const shared = {

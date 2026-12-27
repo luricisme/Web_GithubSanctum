@@ -17,6 +17,8 @@ import {
 import type { DraftCommentView } from "@/lib/review/schema";
 import { cn } from "@/lib/utils";
 import { SuggestionBlock } from "../pr/SuggestionBlock";
+import { ProposalSlot } from "../resolve/ProposalBox";
+import { TargetCheckbox } from "../resolve/TargetCheckbox";
 import { StatusNote } from "../setup/StatusNote";
 import { DeleteReasons } from "./DeleteReasons";
 import { SaveAsRuleDialog } from "./SaveAsRuleDialog";
@@ -277,6 +279,13 @@ export function DraftBox({
           {error ? <StatusNote kind="error">{error}</StatusNote> : null}
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <SaveAsRuleDialog comment={comment} />
+            {/* Feature 009: Fix with AI is only for the AI findings of my own self-review. */}
+            {draft?.mode === "self" && comment.source === "ai" ? (
+              <TargetCheckbox
+                refKey={`finding:${comment.id}`}
+                label={`the finding on ${visibleEscapes(comment.path)} line ${comment.line}`}
+              />
+            ) : null}
             {editable && mode !== "delete" ? (
               <>
                 <Button
@@ -302,6 +311,9 @@ export function DraftBox({
           </div>
           {editable && mode === "delete" ? (
             <DeleteReasons onChoose={remove} onCancel={() => setMode("view")} />
+          ) : null}
+          {draft?.mode === "self" && comment.source === "ai" ? (
+            <ProposalSlot refKey={`finding:${comment.id}`} />
           ) : null}
         </>
       )}

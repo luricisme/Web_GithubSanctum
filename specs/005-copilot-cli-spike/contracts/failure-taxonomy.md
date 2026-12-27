@@ -37,6 +37,9 @@ differs; **left_behind** = something partial remains and is named in `detail`.
 | `push_branch_moved` | remote rejected a non-fast-forward | The PR branch changed on GitHub since this worktree was made. Refresh and re-run. The app never forces a push. | nothing |
 | `push_credentials` | authentication or permission failure on push | Git is not allowed to push to this branch (no saved sign-in or no write access). | nothing |
 | `push_rejected` | protected branch or a hook declined | GitHub rejected the push: excerpt. | nothing |
+| `commit_failed` | feature 009: no git identity, or git refused the commit | The commit could not be made: set user.name and user.email for this clone, or read the git message shown. Nothing was pushed. | nothing |
+| `patch_failed` | feature 009: a proposal's diff does not apply | A proposal's change does not apply to the current files. Edit or reject it, or regenerate. | worktree |
+| `stale_head` | feature 009: the PR head moved since the worktree was prepared | The pull request changed on GitHub since this was prepared. Refresh the worktree and regenerate. | nothing |
 | `internal` | anything unexpected | Something went wrong inside the app: id. Nothing was changed. | as determined |
 
 ## Not failures (reported in the result)

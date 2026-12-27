@@ -1,6 +1,7 @@
 // The single entry point for GitHub access. Server-only: imported by src/server, server actions
 // and route handlers. Everything here is read-only except the two writes of feature 007, `createReview`
-// and `deletePendingReview`, which only a confirmed Submit calls (contracts/github-review-operations.md).
+// and `deletePendingReview`, which only a confirmed Submit calls (contracts/github-review-operations.md),
+// and the three writes of feature 009 (thread reply, resolve, PR comment), which only a confirmed reply step calls.
 export { GITHUB_API_BASE_URL, githubFetch } from "./transport";
 export {
   createGithubClient,
@@ -33,6 +34,11 @@ export type {
   ReviewContext,
 } from "./operations/review";
 export type { ReviewTargetResult } from "./operations/review";
+export {
+  addPrComment,
+  replyToThread,
+  resolveThread,
+} from "./operations/thread-writes";
 export type { PrDetailResult } from "./operations/pr-detail";
 export type { RawPrDetail } from "./map";
 export type {

@@ -23,6 +23,8 @@ export type GitOptions = {
   raw?: boolean;
   /** How many characters of each stream are kept (the tail); the default suits messages, not diffs. */
   keep?: number;
+  /** Text written to git's standard input (feature 009: a patch for `git apply`). Never a token. */
+  input?: string;
 };
 
 export type GitResult = {
@@ -114,7 +116,8 @@ export async function git(
     child.stderr?.setEncoding("utf8");
     child.stdout?.on("data", (chunk: string) => feed("out", chunk));
     child.stderr?.on("data", (chunk: string) => feed("err", chunk));
-    child.stdin?.end();
+    child.stdin?.on("error", () => undefined);
+    child.stdin?.end(options.input);
 
     const timer = setTimeout(() => {
       timedOut = true;
