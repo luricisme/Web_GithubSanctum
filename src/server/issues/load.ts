@@ -10,7 +10,7 @@ import {
   type LoadedIssue,
 } from "@/lib/issues/schema";
 import { JiraError, type JiraDeps } from "./client";
-import { getIssue, searchLinked, toLoadedIssue } from "./jira";
+import { getIssue, getMyself, searchLinked, toLoadedIssue } from "./jira";
 import { getTestSteps } from "./zephyr";
 
 // The issues stage of a review run (specs/011-linked-issues/research.md R4). Loads each found issue, then
@@ -71,6 +71,9 @@ export async function fetchLinkedIssues(
   const failures: IssueFailure[] = [];
   const notices = new Set<IssueNotice>();
   const state = { unauthorized: false };
+  const zephyr = deps?.zephyr ?? getZephyrCredentials();
+  // the Zephyr token names the Jira account; asked for once, and only when a Test issue needs it
+  let myself: ReturnType<typeof getMyself> | undefined;
   const fail = (
     key: string,
     reason: IssueFailureReason | "cancelled",
@@ -118,9 +121,20 @@ export async function fetchLinkedIssues(
             linkedFrom: null,
             sourceFiles: found.sources.filter((s) => !NOT_FILES.has(s)),
           });
-          if (issue.type.toLowerCase() === "test" && getZephyrCredentials()) {
+          if (issue.type.toLowerCase() === "test" && zephyr) {
             try {
-              issue.steps = await getTestSteps(issue);
+              const projectId = raw.fields.project?.id;
+              if (!raw.id || !projectId) throw new Error("no Jira ids");
+              myself ??= getMyself(request);
+              issue.steps = await getTestSteps(
+                {
+                  issueId: raw.id,
+                  projectId,
+                  accountId: (await myself).accountId,
+                  credentials: zephyr,
+                },
+                request,
+              );
             } catch {
               notices.add("zephyr_failed");
             }

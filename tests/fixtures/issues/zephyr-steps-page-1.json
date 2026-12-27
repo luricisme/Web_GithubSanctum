@@ -1,0 +1,29 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/public/rest/api/2.0/teststep/10007",
+    "query": {
+      "offset": "0"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "totalCount": 3,
+      "stepBeanCollection": [
+        {
+          "orderId": 2,
+          "step": "Pay with the saved card",
+          "data": "",
+          "result": "*Paid*"
+        },
+        {
+          "orderId": 1,
+          "step": "Open the cart",
+          "data": "2 items",
+          "result": "Cart is shown"
+        }
+      ]
+    }
+  }
+}

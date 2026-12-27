@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-16
 
-**Status**: Implemented except Zephyr test steps (T034, T038); pending the live try of quickstart section 6
+**Status**: Implemented; pending the live try of quickstart section 6
 
 **Roadmap**: Feature 011 from docs/product.md: Linked issues (depends on 007). Decision D24; sections 6.3 and 6.4; constitution 1.5.0 (XIII, XIV).
 

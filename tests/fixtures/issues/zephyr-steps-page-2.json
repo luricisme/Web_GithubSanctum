@@ -1,0 +1,23 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/public/rest/api/2.0/teststep/10007",
+    "query": {
+      "offset": "2"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "totalCount": 3,
+      "stepBeanCollection": [
+        {
+          "orderId": 3,
+          "step": "Read the receipt",
+          "data": null,
+          "result": "Total matches"
+        }
+      ]
+    }
+  }
+}

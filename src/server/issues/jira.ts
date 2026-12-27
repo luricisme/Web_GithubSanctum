@@ -13,7 +13,7 @@ import {
 // `{key}` is interpolated only after it matches the key pattern, and so is every key of the JQL list.
 
 const ISSUE_FIELDS =
-  "summary,description,status,issuetype,resolution,labels,comment,issuelinks";
+  "summary,description,status,issuetype,resolution,labels,comment,issuelinks,project";
 const LINKED_FIELDS =
   "summary,status,issuetype,resolution,description,comment,issuelinks";
 

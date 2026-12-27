@@ -313,17 +313,67 @@ describe("timing (SC-004)", () => {
 });
 
 describe("Zephyr", () => {
-  it("a Test issue with Zephyr values but unconfirmed paths keeps the issue and adds the notice", async () => {
-    vi.stubEnv("ZEPHYR_ACCESS_KEY", "ak");
-    vi.stubEnv("ZEPHYR_SECRET_KEY", "sk");
-    vi.stubEnv("ZEPHYR_BASE_URL", "https://zephyr.example.invalid");
-    try {
-      const result = await fetchLinkedIssues({ found: [key("ABC-7")] }, deps());
-      expect(result.issues[0].steps).toBeNull();
-      expect(result.notices).toEqual(["zephyr_failed"]);
-    } finally {
-      vi.stubEnv("ZEPHYR_ACCESS_KEY", "");
-      vi.stubEnv("ZEPHYR_SECRET_KEY", "");
-    }
+  const withZephyr = () => ({
+    ...deps(),
+    zephyr: {
+      baseUrl: server.url,
+      accessKey: "ak",
+      secretKey: "fixture-secret",
+    },
+  });
+  const stepRequests = () =>
+    server.requests.filter((r) => r.path.includes("/teststep/"));
+
+  it("a Test issue gets its steps across two pages, in order", async () => {
+    const result = await fetchLinkedIssues(
+      { found: [key("ABC-7")] },
+      withZephyr(),
+    );
+    expect(result.issues[0].steps).toEqual([
+      {
+        index: 1,
+        step: "Open the cart",
+        data: "2 items",
+        result: "Cart is shown",
+      },
+      { index: 2, step: "Pay with the saved card", data: "", result: "Paid" },
+      { index: 3, step: "Read the receipt", data: "", result: "Total matches" },
+    ]);
+    expect(result.issues[0].markdown).toContain("## Test steps");
+    expect(result.notices).toEqual([]);
+    expect(stepRequests().map((r) => [r.method, r.authorization])).toEqual([
+      ["GET", "JWT ***"],
+      ["GET", "JWT ***"],
+    ]);
+  });
+
+  it("falls back to API 1.0 when 2.0 answers 404", async () => {
+    server.custom = ({ path }) => {
+      if (path === "/public/rest/api/2.0/teststep/10007")
+        return { status: 404, body: {} };
+      if (path === "/public/rest/api/1.0/teststep/10007")
+        return { status: 200, body: [{ orderId: 1, step: "Old step" }] };
+    };
+    const { issues } = await fetchLinkedIssues(
+      { found: [key("ABC-7")] },
+      withZephyr(),
+    );
+    expect(issues[0].steps?.map((s) => s.step)).toEqual(["Old step"]);
+  });
+
+  it("keeps the issue and adds the notice when Zephyr fails", async () => {
+    server.custom = ({ path }) =>
+      path.includes("/teststep/") ? { status: 500, body: {} } : undefined;
+    const result = await fetchLinkedIssues(
+      { found: [key("ABC-7")] },
+      withZephyr(),
+    );
+    expect(result.issues[0].steps).toBeNull();
+    expect(result.notices).toEqual(["zephyr_failed"]);
+  });
+
+  it("makes no Zephyr request for another issue type", async () => {
+    await fetchLinkedIssues({ found: [key("AUTO-9")] }, withZephyr());
+    expect(stepRequests()).toEqual([]);
   });
 });

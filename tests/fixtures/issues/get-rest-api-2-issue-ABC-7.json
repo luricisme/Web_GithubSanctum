@@ -3,8 +3,10 @@
   "response": {
     "status": 200,
     "body": {
+      "id": "10007",
       "key": "ABC-7",
       "fields": {
+        "project": { "id": "20001" },
         "summary": "Pay with a saved card",
         "status": { "name": "In Progress" },
         "issuetype": { "name": "Test" },
