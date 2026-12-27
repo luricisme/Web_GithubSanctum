@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   codeExeCandidates,
@@ -7,16 +8,17 @@ import {
 
 // Feature 009 US6: the editor is found without a shell and asked to open exactly one folder.
 
+// Absolute on the platform running the test: a Windows path is relative on Linux.
 const env = {
-  LOCALAPPDATA: "C:\\Users\\me\\AppData\\Local",
-  ProgramFiles: "C:\\Program Files",
-  "ProgramFiles(x86)": "C:\\Program Files (x86)",
+  LOCALAPPDATA: resolve("/local-app-data"),
+  ProgramFiles: resolve("/program-files"),
+  "ProgramFiles(x86)": resolve("/program-files-x86"),
 };
 
 describe("findCodeExe", () => {
   it("lists the three standard places in order and skips a variable that is not an absolute path", () => {
     const list = codeExeCandidates(env);
-    expect(list).toHaveLength(win(3));
+    expect(list).toHaveLength(3);
     expect(
       codeExeCandidates({ LOCALAPPDATA: "relative", ProgramFiles: "" }),
     ).toEqual([]);
@@ -28,8 +30,6 @@ describe("findCodeExe", () => {
     expect(findCodeExe(env, () => false)).toBeNull();
   });
 });
-
-const win = (n: number) => n; // the candidates are built with join, on any platform
 
 describe("openFolderInVsCode", () => {
   const folder =

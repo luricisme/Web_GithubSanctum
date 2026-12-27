@@ -47,13 +47,8 @@ for (const { name, path, scheme } of [...SETUP_SHOTS, ...PR_SHOTS]) {
           "split falls back to unified at 375 px",
         );
         await page.goto(path);
-        // The AI run panel of a PR page asks the server what a review needs; capture it settled.
-        await page.waitForFunction(
-          () =>
-            !document.querySelector(
-              '[data-testid="ai-run-panel"][data-state="loading"]',
-            ),
-        );
+        // The AI review and Resolve cards of a PR page load from the server; capture them settled.
+        await expect(page.locator('[data-state="loading"]')).toHaveCount(0);
         await page.evaluate(() => document.fonts.ready);
         await expect(page).toHaveScreenshot(`${name}-${scheme}.png`, {
           fullPage: true,
