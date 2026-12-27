@@ -1,5 +1,6 @@
 import { toRow, type RuleSetsPage } from "@/lib/rules/rows";
 import type { RuleSetView } from "@/lib/rules/schema";
+import { loadRuleStats } from "@/server/activity/read";
 import { readKnownRepositories } from "@/server/inbox/store";
 import { getRuleSet, listRuleSets } from "@/server/rules/store";
 
@@ -13,11 +14,15 @@ async function knownNames(): Promise<string[]> {
 
 /** The sets and the repositories the preview chooser offers (known ones plus those a set names). */
 export async function loadRuleSetsPage(): Promise<RuleSetsPage> {
-  const [sets, known] = await Promise.all([listRuleSets(), knownNames()]);
+  const [sets, known, stats] = await Promise.all([
+    listRuleSets(),
+    knownNames(),
+    loadRuleStats(),
+  ]);
   const repositories = [
     ...new Set([...known, ...sets.flatMap((s) => s.repos)]),
   ].sort();
-  return { sets: sets.map(toRow), repositories };
+  return { sets: sets.map(toRow), repositories, stats };
 }
 
 /** One set with its rules and the known repositories, or null when the set does not exist. */

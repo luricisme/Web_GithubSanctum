@@ -85,4 +85,7 @@ export const PR_VIEWS: readonly PrView[] = [
   // Feature 007: drafts kept read-only after their PR closed; the seeded stack has none, so this is
   // the empty message. The page with a draft is in a11y.spec.ts and visual-review.spec.ts.
   { name: "drafts-empty", path: "/drafts", figures: 0, visual: true },
+  // Feature 010: the seeded stack has no writes, so this is the empty message. The page with entries
+  // is in activity.spec.ts.
+  { name: "activity-empty", path: "/activity", figures: 0, visual: true },
 ];

@@ -11,6 +11,7 @@ const PAGES: [string, string][] = [
   ["/", "Inbox"],
   ["/pr/lumen-works/billing-api/482", "Inbox"],
   ["/drafts", "Inbox"],
+  ["/activity", "Activity"],
   ["/setup", "Setup"],
   ["/setup/models", "Setup"],
   ["/setup/rule-sets", "Setup"],

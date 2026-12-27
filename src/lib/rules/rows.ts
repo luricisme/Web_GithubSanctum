@@ -1,3 +1,4 @@
+import type { RuleStat } from "@/lib/activity/view";
 import type { RuleSetView } from "@/lib/rules/schema";
 
 // The list rows of the Rule sets page, built from the stored sets (pure; no database).
@@ -16,6 +17,7 @@ export type RuleSetsPage = {
   sets: RuleSetRow[];
   /** Repositories the preview chooser offers, `owner/name`. */
   repositories: string[];
+  stats: RuleStat[];
 };
 
 export const toRow = (set: RuleSetView): RuleSetRow => ({

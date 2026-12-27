@@ -278,8 +278,9 @@ v1. These are the rule sets offered in the AI run panel (6.1.1).
   and starts no AI run (D19).
 - **Starter rule sets** (general, TypeScript, Groovy/Katalon, security) can be added as a starting
   point and then edited.
-- **Rule stats** (feature 010, not part of 006): per rule, how many findings it produced, how many
-  were posted and how many were deleted, by reason, so I can fix or drop noisy rules.
+- **Rule stats** (feature 010): per rule, how many findings it produced, how many were posted,
+  fixed, deleted (by reason) or not sent, so I can fix or drop noisy rules. A rule is matched by its
+  recorded set name and title.
 
 **Models** — which Copilot CLI models I can pick in the run panel.
 - The list of models comes from Copilot CLI itself (what my Copilot plan offers), read without
@@ -321,8 +322,9 @@ Posted text is only the comment itself: no footer or signature.
 ### 6.5 Activity log
 
 A chronological list of every write action: commits and pushes, posted reviews, replies, resolved
-threads. Each entry shows what, where (repo/PR/link), when, and which AI
-proposal or finding it came from. Read-only; filterable by repository and type.
+threads, plus what the app did on this machine (clone, worktree, quick check). Each entry shows what,
+where (repo/PR/link), when, and which AI proposal or run it came from. Read-only; filterable by
+repository and type, 50 at a time. It is **Activity** in the top navigation (feature 010).
 
 ## 7. Non-goals for v1
 

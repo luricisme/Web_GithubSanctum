@@ -3,7 +3,7 @@ import { getDb } from "@/server/db/client";
 import { activityEntries, findingOutcomes } from "@/server/db/schema";
 
 // The local record of every write the review flow performs (constitution XI), and of what became of
-// each AI finding (specs/007-ai-review-line-comments/data-model.md). Feature 009 adds the page that
+// each AI finding (specs/007-ai-review-line-comments/data-model.md). Feature 010 adds the page that
 // reads them. Neither table ever holds a token, a comment text or a path outside the repository.
 
 type Db = ReturnType<typeof getDb>;
