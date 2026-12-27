@@ -120,6 +120,7 @@ test("Tab reaches the scope choice, the switches and the search with a visible o
     page.getByRole("link", { name: "Repositories" }),
     page.getByRole("link", { name: "Rule sets" }),
     page.getByRole("link", { name: "Models" }),
+    page.getByRole("link", { name: "Defaults" }),
     page.getByRole("radio", { name: /All, except hidden/ }),
     page.getByRole("switch", { name: "Keep reviewed PRs with new changes" }),
     // Feature 009 adds one switch to this group.

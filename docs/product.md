@@ -366,6 +366,7 @@ Measured locally from the activity log and draft history; no telemetry leaves th
 | 009 | Resolve comments flow | Resolve with AI, proposals, apply, quick check on request, one commit and push confirm, replies and resolve (6.2 flow); Fix with AI from self-review findings; Open in VS Code. Built read-only: the AI proposes exact-text edits, the app makes the diffs, the commit and the push (D25). | 004, 005 |
 | 010 | Activity log | Full activity log page (6.5); rule stats (6.4); earlier features already record entries. | 007, 009 |
 | 011 | Linked issues | Per repository, a Review with AI run also loads the Jira issues named by the PR (their comments, linked issues one step away and Zephyr test steps when present) as files the AI reads when a rule asks for it; Jira connection in Setup (D24). | 007 |
+| 012 | Defaults and success metrics | Setup, Defaults (default verdict; language of AI drafts with a per-repository override) and the success metrics of section 8 on the Activity page. Time to clear a PR is counted from the first Resolve run; the last two metrics of section 8 cannot be computed and are not shown. | 007, 009 |
 
 ## 10. Decisions
 

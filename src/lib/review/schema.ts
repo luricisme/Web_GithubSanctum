@@ -125,6 +125,8 @@ export const submitPreviewSchema = z.object({
   comments: z.array(draftCommentSchema),
   deletedCount: z.number().int().min(0),
   verdictOptions: z.array(z.enum(VERDICTS)),
+  /** Feature 012: selected when the draft has no verdict yet. */
+  defaultVerdict: z.enum(VERDICTS),
   suggestedSummary: z.string(),
   replacesPending: z.boolean(),
   pendingDiffers: z.boolean(),

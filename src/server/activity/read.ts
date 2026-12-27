@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { successMetrics } from "@/lib/activity/metrics";
 import {
   PAGE_SIZE,
   TYPES,
@@ -11,6 +12,9 @@ import {
   activityEntries as entries,
   draftComments,
   findingOutcomes,
+  resolveReplies,
+  resolveRuns,
+  reviewRuns,
   ruleSets,
   rules,
 } from "@/server/db/schema";
@@ -61,4 +65,43 @@ export async function loadRuleStats() {
       .where(eq(draftComments.source, "ai")),
   ]);
   return ruleStats(current, outcomes, drafted);
+}
+
+export async function loadSuccessMetrics() {
+  const db = getDb();
+  const [outcomes, runs, replies] = await Promise.all([
+    db
+      .select({
+        id: findingOutcomes.id,
+        commentId: findingOutcomes.commentId,
+        outcome: findingOutcomes.outcome,
+        edited: findingOutcomes.edited,
+        ruleTitle: findingOutcomes.ruleTitle,
+      })
+      .from(findingOutcomes)
+      .innerJoin(reviewRuns, eq(findingOutcomes.runId, reviewRuns.id))
+      .where(eq(reviewRuns.mode, "review"))
+      .orderBy(asc(findingOutcomes.id)),
+    db
+      .select({ nodeId: resolveRuns.nodeId, at: resolveRuns.startedAt })
+      .from(resolveRuns)
+      .orderBy(asc(resolveRuns.startedAt)),
+    db
+      .select({ nodeId: resolveReplies.nodeId, at: resolveReplies.sentAt })
+      .from(resolveReplies)
+      .where(eq(resolveReplies.state, "sent")),
+  ]);
+  const started = new Map<string, Date>();
+  for (const run of runs)
+    if (!started.has(run.nodeId)) started.set(run.nodeId, run.at);
+  const last = new Map<string, Date>();
+  for (const { nodeId, at } of replies)
+    if (at && !(last.get(nodeId)! >= at)) last.set(nodeId, at);
+  return successMetrics(
+    outcomes,
+    [...last].flatMap(([nodeId, repliedAt]) => {
+      const startedAt = started.get(nodeId);
+      return startedAt ? [{ startedAt, repliedAt }] : [];
+    }),
+  );
 }

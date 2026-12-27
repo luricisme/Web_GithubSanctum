@@ -11,6 +11,8 @@ import {
   type RuleKind,
   type ScopeMode,
 } from "@/lib/settings/schema";
+import { languageSchema, verdictSchema } from "@/lib/settings/defaults";
+import type { Verdict } from "@/lib/review/limits";
 import type { ScopeRule } from "@/lib/settings/scope";
 import type { RuleChange } from "@/lib/settings/repositories";
 import { getDb } from "@/server/db/client";
@@ -18,9 +20,13 @@ import { scopeRules, settings } from "@/server/db/schema";
 import { z } from "zod";
 
 type SettingsRow = typeof settings.$inferSelect;
-export type Settings = Omit<SettingsRow, "repoScope" | "diffLayout"> & {
+export type Settings = Omit<
+  SettingsRow,
+  "repoScope" | "diffLayout" | "defaultVerdict"
+> & {
   repoScope: ScopeMode;
   diffLayout: DiffLayout;
+  defaultVerdict: Verdict;
 };
 
 // The columns are plain text with check constraints, so each value is always one of the known ones.
@@ -28,6 +34,7 @@ const typed = (row: SettingsRow): Settings => ({
   ...row,
   repoScope: scopeModeSchema.parse(row.repoScope),
   diffLayout: diffLayoutSchema.parse(row.diffLayout),
+  defaultVerdict: verdictSchema.parse(row.defaultVerdict),
 });
 
 const patchSchema = z
@@ -41,6 +48,8 @@ const patchSchema = z
     notifications: z.boolean(),
     diffLayout: diffLayoutSchema,
     alsoResolveDefault: z.boolean(),
+    defaultVerdict: verdictSchema,
+    draftLanguage: languageSchema,
   })
   .partial();
 

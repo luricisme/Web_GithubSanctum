@@ -8,4 +8,5 @@ export const SETUP_SECTIONS: SetupSection[] = [
   { href: "/setup/repositories", label: "Repositories" },
   { href: "/setup/rule-sets", label: "Rule sets" },
   { href: "/setup/models", label: "Models" },
+  { href: "/setup/defaults", label: "Defaults" },
 ];

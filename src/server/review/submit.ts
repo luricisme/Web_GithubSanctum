@@ -3,6 +3,7 @@ import { isAnchored } from "@/lib/ai/anchor";
 import type { PrRef } from "@/lib/pr/address";
 import type { DraftCommentView, SubmitPreview } from "@/lib/review/schema";
 import type { Verdict } from "@/lib/review/limits";
+import { getSettings } from "@/server/settings/store";
 import { draftSummary } from "@/lib/review/summary";
 import {
   blockedComments,
@@ -152,12 +153,14 @@ function previewOf(
   views: DraftCommentView[],
   live: Extract<Live, { kind: "open" }>,
   pending: PendingReview | null,
+  defaultVerdict: Verdict,
 ): SubmitPreview {
   const active = views.filter((c) => c.state === "active");
   return {
     comments: active,
     deletedCount: views.length - active.length,
     verdictOptions: verdictOptions(active.length),
+    defaultVerdict,
     suggestedSummary: draftSummary(active),
     replacesPending: pending !== null,
     pendingDiffers: pending?.differs ?? false,
@@ -193,7 +196,15 @@ export async function prepareSubmit(
       draft,
       rows,
     );
-    return { ok: true, preview: previewOf(viewsOf(rows, live), live, pending) };
+    return {
+      ok: true,
+      preview: previewOf(
+        viewsOf(rows, live),
+        live,
+        pending,
+        (await getSettings()).settings.defaultVerdict,
+      ),
+    };
   } catch (error) {
     if (error instanceof GithubError)
       return { ok: false, code: error.code, github: error };
@@ -330,7 +341,12 @@ export async function submitReview(
       return {
         ok: false,
         code: "head_moved",
-        preview: previewOf(views, live, pending),
+        preview: previewOf(
+          views,
+          live,
+          pending,
+          (await getSettings()).settings.defaultVerdict,
+        ),
       };
 
     // 2. every comment, the verdict, the summary
@@ -341,7 +357,12 @@ export async function submitReview(
         ok: false,
         code: "blocked",
         blocked,
-        preview: previewOf(views, live, pending),
+        preview: previewOf(
+          views,
+          live,
+          pending,
+          (await getSettings()).settings.defaultVerdict,
+        ),
       };
     const problem = verdictProblem(input.verdict, input.summary, active.length);
     if (problem) return { ok: false, code: "invalid_input", message: problem };

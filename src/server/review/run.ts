@@ -6,6 +6,7 @@ import {
   type PromptIssue,
   type PromptRule,
 } from "@/lib/ai/review-prompt";
+import { draftLanguageFor } from "@/server/settings/languages";
 import { issuesForBatch } from "@/lib/issues/batch";
 import { findKeys } from "@/lib/issues/keys";
 import { safeIssueFileName } from "@/lib/issues/markdown";
@@ -560,6 +561,8 @@ async function executeRun(
   let cliPath: string | null = null;
   let aborted: AiFailure | null = null;
 
+  const language = await draftLanguageFor(target.owner, target.repo);
+
   for (const [index, entries] of batches.entries()) {
     if (cancel.requested) break;
     await patchRun(db, row.id, { stage: "reviewing", batch: index + 1 });
@@ -583,6 +586,7 @@ async function executeRun(
       instruction: input.instruction,
       entries,
       sinceRight: partition?.sinceRight,
+      language,
       issues: batchIssues.map(toPromptIssue),
     });
     const handle = deps.startRun({

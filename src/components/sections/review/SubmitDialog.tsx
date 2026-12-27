@@ -103,7 +103,8 @@ export function SubmitDialog() {
       }
       const options = result.preview.verdictOptions;
       const wanted =
-        (result.draft.verdict as Verdict | null) ?? DEFAULT_VERDICT;
+        (result.draft.verdict as Verdict | null) ??
+        result.preview.defaultVerdict;
       setVerdict(options.includes(wanted) ? wanted : options[0]);
       setSummary(result.draft.summary !== "" ? result.draft.summary : "");
       setVersion(result.draft.version);

@@ -1,5 +1,7 @@
 "use server";
 
+import { languageSchema, verdictSchema } from "@/lib/settings/defaults";
+import { setRepoLanguage } from "@/server/settings/languages";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { setLinkedIssuesInput } from "@/lib/issues/actions";
@@ -395,6 +397,46 @@ export async function setQuickCheck(input: unknown): Promise<ActionResult> {
     const saved = await saveQuickCheck(owner, name, command);
     if (!saved.ok) return { ok: false, message: saved.error };
     refresh("/setup/repositories");
+    return { ok: true };
+  });
+}
+
+/** Feature 012: the Defaults section. */
+const defaultsInput = z
+  .object({
+    defaultVerdict: verdictSchema.optional(),
+    draftLanguage: languageSchema.optional(),
+  })
+  .strict();
+
+export async function saveDefaults(input: unknown): Promise<ActionResult> {
+  const parsed = defaultsInput.safeParse(input);
+  if (!parsed.success)
+    return { ok: false, message: parsed.error.issues[0].message };
+  return guarded("saveDefaults", async () => {
+    await updateSettings(parsed.data);
+    refresh("/setup/defaults");
+    return { ok: true };
+  });
+}
+
+const repoLanguageInput = z
+  .object({
+    owner: ownerSchema,
+    name: repoNameSchema,
+    /** null removes the override. */
+    language: languageSchema.nullable(),
+  })
+  .strict();
+
+export async function saveRepoLanguage(input: unknown): Promise<ActionResult> {
+  const parsed = repoLanguageInput.safeParse(input);
+  if (!parsed.success)
+    return { ok: false, message: parsed.error.issues[0].message };
+  const { owner, name, language } = parsed.data;
+  return guarded("saveRepoLanguage", async () => {
+    await setRepoLanguage(owner, name, language);
+    refresh("/setup/defaults");
     return { ok: true };
   });
 }

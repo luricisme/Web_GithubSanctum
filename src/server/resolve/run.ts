@@ -3,6 +3,7 @@ import type { FixAnswer } from "@/lib/ai/output-schema";
 import { checkPushTarget } from "@/lib/ai/push-guard";
 import type { AiRunResult, PrTarget, Worktree } from "@/lib/ai/types";
 import type { PrRef } from "@/lib/pr/address";
+import { draftLanguageFor } from "@/server/settings/languages";
 import { buildResolvePrompt, type PromptTarget } from "@/lib/resolve/prompt";
 import { MAX_TARGETS, parseRef } from "@/lib/resolve/schema";
 import { selectTargets } from "@/lib/resolve/targets";
@@ -353,6 +354,7 @@ async function executeRun(
     rules,
     instruction: input.instruction,
     targets,
+    language: await draftLanguageFor(target.owner, target.repo),
   });
   await patchRun(db, row.id, { stage: "asking" });
   const handle = deps.startRun({
