@@ -10,7 +10,14 @@ import { expect, test, type Page } from "./helpers/hydrated";
 // control still in view and reachable.
 
 const PR = "/pr/lumen-works/web-app/1207";
-const PAGES = ["/", PR, `${PR}?tab=files`, "/drafts", SETUP_PAGES[0]];
+const PAGES = [
+  "/",
+  PR,
+  `${PR}?tab=files`,
+  "/drafts",
+  "/activity",
+  SETUP_PAGES[0],
+];
 
 async function reflowProblems(page: Page) {
   return page.evaluate(() => {

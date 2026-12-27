@@ -109,6 +109,9 @@ test("Tab reaches the scope choice, the switches and the search with a visible o
   for (const stop of [
     // The top bar (feature 008) comes first.
     page.getByRole("banner").getByRole("link", { name: "Inbox", exact: true }),
+    page
+      .getByRole("banner")
+      .getByRole("link", { name: "Activity", exact: true }),
     page.getByRole("banner").getByRole("link", { name: "Setup", exact: true }),
     page.getByRole("button", { name: "Dark theme" }),
     page.getByRole("link", { name: "Back to inbox" }),

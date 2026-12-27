@@ -291,6 +291,24 @@ async function main() {
         await db.execute(
           sql`insert into linked_issue_repos (owner, name) values ('lumen-works', 'web-app') on conflict do nothing`,
         );
+      } else if (action.name === "seedActivity") {
+        // Feature 010: one write of each type (one failed), and findings of a seeded and a removed rule.
+        await db.execute(sql`delete from activity_entries`);
+        await db.execute(sql`delete from finding_outcomes`);
+        await db.execute(
+          sql`insert into activity_entries (at, kind, owner, repo, number, what, where_text, source, detail, result) values
+            ('2026-01-05T09:00:00Z', 'review_submitted', 'lumen-works', 'web-app', 1207, 'Posted a review (comment) with 2 comments', 'https://github.com/lumen-works/web-app/pull/1207#pullrequestreview-1', 'run 1, claude-sonnet-5.5', '{}', 'ok'),
+            ('2026-01-05T09:10:00Z', 'commit_pushed', 'lumen-works', 'billing-api', 482, 'Commit made but not pushed', 'lumen-works/billing-api#482', 'proposals 1', '{"reason":"push_branch_moved"}', 'failed'),
+            ('2026-01-06T10:00:00Z', 'thread_reply', 'lumen-works', 'billing-api', 482, 'Replied on a review thread', 'lumen-works/billing-api#482', 'proposals 2', '{}', 'ok'),
+            ('2026-01-06T10:01:00Z', 'thread_resolved', 'lumen-works', 'billing-api', 482, 'Resolved a review thread', 'lumen-works/billing-api#482', 'reply 1', '{}', 'ok'),
+            ('2026-01-06T11:00:00Z', 'quick_check', 'lumen-works', 'billing-api', 482, 'Ran the quick check', 'lumen-works/billing-api#482', 'user', '{"status":"passed"}', 'ok')`,
+        );
+        await db.execute(
+          sql`insert into finding_outcomes (comment_id, owner, repo, number, rule_title, rule_set_name, outcome, reason) values
+            (9001, 'lumen-works', 'web-app', 1207, 'Name things for what they hold', 'Review conventions', 'posted', null),
+            (9002, 'lumen-works', 'web-app', 1207, 'Name things for what they hold', 'Review conventions', 'deleted', 'wrong'),
+            (9003, 'lumen-works', 'web-app', 1207, 'A rule I removed', 'Review conventions', 'left_unposted', null)`,
+        );
       } else {
         throw new Error(`unknown action ${action.name}`);
       }

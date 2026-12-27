@@ -58,3 +58,10 @@ const localTimeFormat = new Intl.DateTimeFormat("en-GB", {
 export function formatLocalTime(date: Date): string {
   return localTimeFormat.format(date);
 }
+
+const localDayFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "full" });
+
+/** "Sunday, 27 December 2026" in the machine's own time zone; drawn on the server only. */
+export function formatLocalDay(date: Date): string {
+  return localDayFormat.format(date);
+}

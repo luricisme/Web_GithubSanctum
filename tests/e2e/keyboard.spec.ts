@@ -7,6 +7,7 @@ import { showRateLimitedError, showStoredCopy } from "./helpers/pr-states";
 // tabs, toolbar, then the first row.
 const STOPS: ((page: Page) => Locator)[] = [
   (page) => page.getByRole("banner").getByRole("link", { name: "Inbox" }),
+  (page) => page.getByRole("banner").getByRole("link", { name: "Activity" }),
   (page) => page.getByRole("banner").getByRole("link", { name: "Setup" }),
   (page) => page.getByRole("button", { name: "Dark theme" }),
   (page) => page.getByRole("button", { name: "Refresh" }),
@@ -122,10 +123,15 @@ test.describe("PR page", () => {
       seen.push(info.name);
     }
     // The top bar comes first (feature 008), then the page's own header, in reading order.
-    expect(seen.slice(0, 3)).toEqual(["Inbox", "Setup", "Dark theme"]);
-    expect(seen[3]).toBe("Back to inbox");
-    expect(seen[4]).toBe("Open on GitHub");
-    expect(seen.length).toBeGreaterThan(4);
+    expect(seen.slice(0, 4)).toEqual([
+      "Inbox",
+      "Activity",
+      "Setup",
+      "Dark theme",
+    ]);
+    expect(seen[4]).toBe("Back to inbox");
+    expect(seen[5]).toBe("Open on GitHub");
+    expect(seen.length).toBeGreaterThan(5);
   });
 });
 
@@ -208,8 +214,8 @@ test.describe("PR page, thread panel", () => {
     }
     const at = (needle: string) =>
       seen.findIndex((entry) => entry.includes(needle));
-    // The top bar (Inbox, Setup, the theme switch) comes first: feature 008 adds those three stops.
-    expect(at("Back to inbox")).toBe(3);
+    // The top bar (Inbox, Activity, Setup, the theme switch) comes first: four stops.
+    expect(at("Back to inbox")).toBe(4);
     expect(at("tab:Conversation")).toBeGreaterThan(at("Open on GitHub"));
     // The panel comes after the tabs: its button (wide) or its summary (narrow, closed).
     const afterTabs = at("tab:Conversation");

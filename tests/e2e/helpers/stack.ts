@@ -118,6 +118,7 @@ export async function fixtureAction(
     | { name: "seedBlockedComment" }
     | { name: "seedLargeDraft" }
     | { name: "seedLinkedIssues" }
+    | { name: "seedActivity" }
     | { name: "seedQuickCheck"; owner: string; repo: string; command: string },
 ): Promise<void> {
   const response = await fetch(`${FIXTURE}/__action`, {

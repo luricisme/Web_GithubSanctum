@@ -2,6 +2,7 @@ import type { RuleSetsPage } from "@/lib/rules/rows";
 import { EffectivePreview } from "./EffectivePreview";
 import { ImportForm } from "./ImportForm";
 import { RuleSetList } from "./RuleSetList";
+import { RuleStats } from "./RuleStats";
 import { StarterPicker } from "./StarterPicker";
 
 export function RuleSetsPanel({ page }: { page: RuleSetsPage }) {
@@ -22,6 +23,7 @@ export function RuleSetsPanel({ page }: { page: RuleSetsPage }) {
       {page.sets.length > 0 ? (
         <EffectivePreview repositories={page.repositories} />
       ) : null}
+      {page.stats.length > 0 ? <RuleStats stats={page.stats} /> : null}
     </section>
   );
 }

@@ -5,10 +5,19 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 // Inbox is the current page on the inbox, on a pull request and on the closed drafts (they are all
-// reached from it); Setup on any Setup page. The current link is marked for assistive technology,
+// reached from it); Activity on the log; Setup on any Setup page. The current link is marked for assistive technology,
 // underlined and filled, so the colour is never the only cue.
 const LINKS = [
-  { href: "/", label: "Inbox", on: (p: string) => !p.startsWith("/setup") },
+  {
+    href: "/",
+    label: "Inbox",
+    on: (p: string) => !/^\/(setup|activity)/.test(p),
+  },
+  {
+    href: "/activity",
+    label: "Activity",
+    on: (p: string) => p.startsWith("/activity"),
+  },
   { href: "/setup", label: "Setup", on: (p: string) => p.startsWith("/setup") },
 ];
 
