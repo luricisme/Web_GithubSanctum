@@ -21,6 +21,7 @@ export function RepositoriesPanel({ page }: { page: RepositoriesPage }) {
       <ScopeControls
         mode={page.settings.repoScope}
         keepReviewed={page.settings.keepReviewed}
+        alsoResolve={page.settings.alsoResolveDefault}
       />
       <div className="flex flex-col gap-2">
         <h2 className="m-0 text-lg font-bold">Repository list</h2>
@@ -30,6 +31,7 @@ export function RepositoriesPanel({ page }: { page: RepositoriesPage }) {
           mode={page.settings.repoScope}
           listedAt={page.listedAt}
           linkedIssues={page.linkedIssues}
+          quickChecks={page.quickChecks}
         />
       </div>
       <div className="flex flex-col gap-2">

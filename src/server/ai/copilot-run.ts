@@ -48,7 +48,7 @@ export type StartRunInput = {
   copilotCommand?: CopilotCommand;
   /** Tests only: the text of Copilot's config. */
   configText?: string | null;
-  /** The thread or finding ids sent in the prompt; a fix answer may only answer these. */
+  /** The thread, comment or finding refs sent in the prompt; a fix answer may only answer these. */
   refs?: string[];
   /** A review of the changes since my last review keeps only findings on lines changed since (feature 007). */
   partition?: PartitionOptions;
@@ -171,11 +171,12 @@ async function execute(
         fail("copilot_not_signed_in", "no sign-in in Copilot's config"),
       );
 
-    // 4. a review run must start clean: it may change nothing, and changes are undone afterwards
+    // 4. a review or fix run must start clean: both are read-only (feature 009 made `fix` read-only), and
+    // changes are undone afterwards
     const before = await statusEntries(worktreePath);
     if (before === null)
       return finish(fail("internal", "git status failed in the worktree"));
-    if (input.kind === "review" && before.size > 0)
+    if (before.size > 0)
       return finish(
         fail("worktree_dirty", [...before].slice(0, 20).map(pathOf).join(", ")),
       );
@@ -336,8 +337,8 @@ async function execute(
       failure = fail("output_too_large", `over ${limits.maxOutputBytes} bytes`);
     else failure = classifyEnd({ exitCode, stderr, events, spawnErrorCode });
 
-    if (input.kind === "review" && filesChanged.length > 0) {
-      // A review run changes nothing: undo whatever it did, in this worktree only.
+    if (filesChanged.length > 0) {
+      // A review or fix run changes nothing: undo whatever it did, in this worktree only.
       await git(["checkout", "--", "."], {
         cwd: worktreePath,
         timeoutMs: QUICK_MS,
@@ -378,11 +379,7 @@ async function execute(
             partition: input.partition,
           });
           if (validated.ok) output = validated.value;
-          else
-            failure =
-              filesChanged.length > 0 && input.kind === "fix"
-                ? { ...validated.failure, changed: "worktree" }
-                : validated.failure;
+          else failure = validated.failure;
         }
       }
     }
@@ -392,7 +389,7 @@ async function execute(
       {
         model: summary.model ?? input.model ?? null,
         cliVersion: summary.cliVersion ?? meta.cliVersion,
-        filesChanged: input.kind === "review" ? [] : filesChanged,
+        filesChanged: [],
         denied: summary.denied,
       },
       output,

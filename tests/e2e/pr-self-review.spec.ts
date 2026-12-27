@@ -49,7 +49,7 @@ test.describe("@stateful", () => {
     ).toBeVisible();
   });
 
-  test("nothing on the page can send a finding: no Submit, no verdict, no add-a-comment, no Fix with AI", async ({
+  test("nothing on the page can send a finding: no Submit, no verdict, no add-a-comment", async ({
     page,
   }) => {
     await page.goto(F1);
@@ -64,9 +64,11 @@ test.describe("@stateful", () => {
     await expect(
       page.getByRole("button", { name: /Add a comment on line/ }),
     ).toHaveCount(0);
+    // Feature 009 added Resolve with AI / Fix with AI on my own PR. It proposes changes to my code and never
+    // sends a finding: it stays disabled until I tick something, and it writes nothing by itself.
     await expect(
       page.getByRole("button", { name: /Fix with AI|Resolve with AI/ }),
-    ).toHaveCount(0);
+    ).toBeDisabled();
     for (const entry of await fixtureLog()) {
       const read =
         entry.method === "GET" ||

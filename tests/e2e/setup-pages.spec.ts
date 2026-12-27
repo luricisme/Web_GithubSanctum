@@ -119,6 +119,8 @@ test("Tab reaches the scope choice, the switches and the search with a visible o
     page.getByRole("link", { name: "Models" }),
     page.getByRole("radio", { name: /All, except hidden/ }),
     page.getByRole("switch", { name: "Keep reviewed PRs with new changes" }),
+    // Feature 009 adds one switch to this group.
+    page.getByRole("switch", { name: /Pre-tick .also resolve thread./ }),
     page.getByLabel("Search repositories"),
   ]) {
     await page.keyboard.press("Tab");

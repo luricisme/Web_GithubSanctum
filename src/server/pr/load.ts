@@ -18,6 +18,7 @@ import {
   type PrDetailResult,
 } from "@/server/github";
 import { logSafe } from "@/server/log";
+import { cleanupEndedPr } from "@/server/resolve/lifecycle";
 import { deleteForRef, readCache, writeCache, type Db } from "./cache";
 import { closeDraftForRef } from "@/server/review/lifecycle";
 import { pruneDone, pruneViewed, readMarks, readMarksSince } from "./marks";
@@ -163,6 +164,15 @@ export async function loadPrPage(
         await closeDraftForRef(ref, deps.now(), db);
       } catch (error) {
         logSafe("the draft of an ended pull request was not closed", error);
+      }
+      try {
+        // Feature 009: the proposals, replies and the clean worktree of an ended PR go with the rest.
+        await cleanupEndedPr(db, ref);
+      } catch (error) {
+        logSafe(
+          "the resolve data of an ended pull request was not deleted",
+          error,
+        );
       }
       try {
         await deleteForRef(db, ref);

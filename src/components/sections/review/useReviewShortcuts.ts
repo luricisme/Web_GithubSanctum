@@ -76,6 +76,11 @@ export function useReviewShortcuts(
       if (action === "previous") return go(-1);
       if (action === "help") return latest.current.onHelp();
       if (action === "restore") {
+        // On an AI proposal, undo is its own button; otherwise the last deleted comment comes back.
+        const undo = inFocus()?.querySelector<HTMLButtonElement>(
+          'button[data-action="restore"]',
+        );
+        if (undo) return void undo.click();
         const id = latest.current.store.lastDeleted;
         const comment = latest.current.store
           .getDraft()

@@ -18,6 +18,7 @@ import { repoLock } from "@/lib/issues/status";
 import type { PickerOwner } from "@/lib/settings/repositories";
 import type { ScopeRule } from "@/lib/settings/scope";
 import { AddByName } from "./AddByName";
+import { QuickCheckField } from "./QuickCheckField";
 import { StatusNote } from "./StatusNote";
 
 type Props = {
@@ -27,6 +28,8 @@ type Props = {
   listedAt: string | null;
   /** Feature 011: Jira values present, and the repositories (`owner/name`, lower case) that are on. */
   linkedIssues: { ready: boolean; on: string[] };
+  /** Feature 009: the quick check command per repository (`owner/name`, lower case). */
+  quickChecks: Record<string, string>;
 };
 
 const matches = (text: string, term: string) =>
@@ -41,6 +44,7 @@ export function RepoPicker({
   mode,
   listedAt,
   linkedIssues,
+  quickChecks,
 }: Props) {
   const id = useId();
   const linkedOn = useMemo(() => new Set(linkedIssues.on), [linkedIssues.on]);
@@ -249,6 +253,15 @@ export function RepoPicker({
                             Fetch linked Jira issues
                           </Label>
                         </span>
+                        <QuickCheckField
+                          owner={group.owner}
+                          name={repo.name}
+                          saved={
+                            quickChecks[
+                              `${group.owner}/${repo.name}`.toLowerCase()
+                            ] ?? null
+                          }
+                        />
                       </li>
                     ))}
                   </ul>

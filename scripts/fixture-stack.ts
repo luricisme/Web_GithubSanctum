@@ -50,7 +50,7 @@ async function main() {
 
   async function seed({ empty = false }: { empty?: boolean } = {}) {
     await drizzle(client).execute(
-      sql`truncate fetch_runs, pull_requests, known_repositories, scope_rules, settings, pr_detail_cache, pr_open_state, pr_viewed_files, pr_done_items, rule_sets, rule_set_repos, rules, model_settings, review_drafts, review_runs, finding_outcomes, activity_entries, linked_issue_repos restart identity cascade`,
+      sql`truncate fetch_runs, pull_requests, known_repositories, scope_rules, settings, pr_detail_cache, pr_open_state, pr_viewed_files, pr_done_items, rule_sets, rule_set_repos, rules, model_settings, review_drafts, review_runs, finding_outcomes, activity_entries, linked_issue_repos, resolve_runs, resolve_proposals, resolve_pushes, resolve_replies, resolve_quick_checks, quick_check_commands restart identity cascade`,
     );
     if (empty) return;
     const deps = defaultDeps();
@@ -100,6 +100,13 @@ async function main() {
           sql`insert into pr_open_state (node_id, opened_at)
               select node_id, ${new Date(Date.parse(SAMPLE_NOW) - 24 * 60 * 60 * 1000).toISOString()}::timestamptz
               from pull_requests on conflict do nothing`,
+        );
+      } else if (action.name === "seedQuickCheck") {
+        // Feature 009: a quick check command for a repository, as Setup, Repositories would save it.
+        await db.execute(sql`delete from quick_check_commands`);
+        await db.execute(
+          sql`insert into quick_check_commands (owner, name, command)
+              values (${String(action.owner)}, ${String(action.repo)}, ${String(action.command)})`,
         );
       } else if (action.name === "seedReviewSetup") {
         // Two models ticked, one chosen as the Review default, so the run panel is usable (feature 007).

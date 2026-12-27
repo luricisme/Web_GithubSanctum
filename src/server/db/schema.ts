@@ -18,7 +18,8 @@ import {
 // tables and columns, specs/004-pr-detail-readonly/data-model.md, and for the rule set and model
 // tables, specs/006-setup-rules-models/data-model.md, and for the review draft tables,
 // specs/007-ai-review-line-comments/data-model.md, and for the linked-issues setting and the run's
-// issues snapshot, specs/011-linked-issues/data-model.md (constitution XIII).
+// issues snapshot, specs/011-linked-issues/data-model.md, and for the resolve flow,
+// specs/009-resolve-comments-flow/data-model.md (constitution XIII).
 // The GitHub token and the Jira and Zephyr values are never stored here.
 
 /** Baseline table: proves setup and repeatable migrations (data-model.md). */
@@ -43,6 +44,10 @@ export const settings = pgTable(
     openBrowser: boolean("open_browser").notNull().default(false),
     notifications: boolean("notifications").notNull().default(true),
     diffLayout: text("diff_layout").notNull().default("unified"),
+    /** Feature 009: pre-tick "also resolve thread" in the reply step (a no-change reply is never pre-ticked). */
+    alsoResolveDefault: boolean("also_resolve_default")
+      .notNull()
+      .default(false),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -564,7 +569,7 @@ export const findingOutcomes = pgTable(
   (t) => [
     check(
       "finding_outcomes_outcome",
-      sql`${t.outcome} in ('posted', 'deleted', 'dismissed', 'replaced', 'left_unposted')`,
+      sql`${t.outcome} in ('posted', 'deleted', 'dismissed', 'replaced', 'left_unposted', 'fixed')`,
     ),
     index("finding_outcomes_comment").on(t.commentId),
   ],
@@ -592,7 +597,7 @@ export const activityEntries = pgTable(
   (t) => [
     check(
       "activity_entries_kind",
-      sql`${t.kind} in ('review_submitted', 'pending_review_deleted', 'worktree_prepared', 'clone')`,
+      sql`${t.kind} in ('review_submitted', 'pending_review_deleted', 'worktree_prepared', 'clone', 'commit_pushed', 'thread_reply', 'thread_resolved', 'pr_comment', 'quick_check')`,
     ),
     index("activity_entries_at").on(t.at.desc()),
   ],
@@ -610,6 +615,220 @@ export const linkedIssueRepos = pgTable(
   },
   (t) => [
     uniqueIndex("linked_issue_repos_unique").on(
+      sql`lower(${t.owner})`,
+      sql`lower(${t.name})`,
+    ),
+  ],
+);
+
+// ---------------------------------------------------------------------------------------------------------------
+// Feature 009 (specs/009-resolve-comments-flow/data-model.md): resolve runs, proposals, pushes, reply ledger,
+// quick check. None of these holds a credential.
+// ---------------------------------------------------------------------------------------------------------------
+
+/** One Copilot fix run for one PR at one head commit. */
+export const resolveRuns = pgTable(
+  "resolve_runs",
+  {
+    id: serial("id").primaryKey(),
+    nodeId: text("node_id").notNull(),
+    owner: text("owner").notNull(),
+    repo: text("repo").notNull(),
+    number: integer("number").notNull(),
+    kind: text("kind").notNull().default("resolve"),
+    status: text("status").notNull().default("running"),
+    failureReason: text("failure_reason"),
+    stage: text("stage").notNull().default("worktree"),
+    model: text("model").notNull(),
+    ruleSetIds: jsonb("rule_set_ids").$type<number[]>().notNull().default([]),
+    noRules: boolean("no_rules").notNull().default(false),
+    instruction: text("instruction"),
+    headOid: text("head_oid").notNull(),
+    baseOid: text("base_oid").notNull(),
+    targetCount: integer("target_count").notNull().default(0),
+    proposalsKept: integer("proposals_kept").notNull().default(0),
+    proposalsFailed: integer("proposals_failed").notNull().default(0),
+    failed: jsonb("failed")
+      .$type<{ ref: string; reason: string }[]>()
+      .notNull()
+      .default([]),
+    cliVersion: text("cli_version"),
+    cliPath: text("cli_path"),
+    startedAt: timestamp("started_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    durationMs: integer("duration_ms"),
+  },
+  (t) => [
+    check("resolve_runs_kind", sql`${t.kind} in ('resolve', 'fix_findings')`),
+    check(
+      "resolve_runs_status",
+      sql`${t.status} in ('running', 'done', 'failed', 'cancelled')`,
+    ),
+    check("resolve_runs_targets", sql`${t.targetCount} between 0 and 20`),
+    index("resolve_runs_node").on(t.nodeId, t.id.desc()),
+  ],
+);
+
+/** What a pushed commit contained; one row per commit and push attempt. */
+export const resolvePushes = pgTable(
+  "resolve_pushes",
+  {
+    id: serial("id").primaryKey(),
+    nodeId: text("node_id").notNull(),
+    owner: text("owner").notNull(),
+    repo: text("repo").notNull(),
+    number: integer("number").notNull(),
+    commitOid: text("commit_oid"),
+    pushedOid: text("pushed_oid"),
+    branch: text("branch").notNull(),
+    message: text("message").notNull(),
+    files: jsonb("files")
+      .$type<{ path: string; source: "ai" | "hand" }[]>()
+      .notNull()
+      .default([]),
+    proposalIds: jsonb("proposal_ids").$type<number[]>().notNull().default([]),
+    outcome: text("outcome").notNull(),
+    failureReason: text("failure_reason"),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("resolve_pushes_outcome", sql`${t.outcome} in ('pushed', 'failed')`),
+    index("resolve_pushes_node").on(t.nodeId, t.id.desc()),
+  ],
+);
+
+/** The AI's answer for one comment or finding, and what I did with it. */
+export const resolveProposals = pgTable(
+  "resolve_proposals",
+  {
+    id: serial("id").primaryKey(),
+    runId: integer("run_id")
+      .notNull()
+      .references(() => resolveRuns.id, { onDelete: "cascade" }),
+    nodeId: text("node_id").notNull(),
+    ref: text("ref").notNull(),
+    targetKind: text("target_kind").notNull(),
+    targetPath: text("target_path"),
+    targetLine: integer("target_line"),
+    noChange: boolean("no_change").notNull().default(false),
+    explanation: text("explanation").notNull(),
+    reply: text("reply").notNull().default(""),
+    edits: jsonb("edits").$type<unknown>().notNull().default([]),
+    diff: text("diff").notNull().default(""),
+    diffEdited: boolean("diff_edited").notNull().default(false),
+    state: text("state").notNull().default("proposed"),
+    approvedSeq: integer("approved_seq"),
+    applyError: text("apply_error"),
+    regenOf: integer("regen_of"),
+    headOid: text("head_oid").notNull(),
+    pushId: integer("push_id").references(() => resolvePushes.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    check(
+      "resolve_proposals_target_kind",
+      sql`${t.targetKind} in ('thread', 'general', 'finding')`,
+    ),
+    check(
+      "resolve_proposals_state",
+      sql`${t.state} in ('proposed', 'approved', 'rejected', 'applied', 'apply_failed', 'pushed', 'superseded', 'out_of_date')`,
+    ),
+    uniqueIndex("resolve_proposals_live")
+      .on(t.nodeId, t.ref)
+      .where(sql`${t.state} <> 'superseded'`),
+    index("resolve_proposals_run").on(t.runId),
+  ],
+);
+
+/** The reply ledger: a row is what guarantees a reply or a resolve is never sent twice. */
+export const resolveReplies = pgTable(
+  "resolve_replies",
+  {
+    id: serial("id").primaryKey(),
+    nodeId: text("node_id").notNull(),
+    proposalId: integer("proposal_id").references(() => resolveProposals.id, {
+      onDelete: "set null",
+    }),
+    pushId: integer("push_id").references(() => resolvePushes.id, {
+      onDelete: "set null",
+    }),
+    targetKind: text("target_kind").notNull(),
+    targetId: text("target_id").notNull(),
+    body: text("body").notNull(),
+    alsoResolve: boolean("also_resolve").notNull().default(false),
+    state: text("state").notNull().default("draft"),
+    resolveState: text("resolve_state").notNull().default("none"),
+    error: text("error"),
+    githubCommentId: text("github_comment_id"),
+    sendingAt: timestamp("sending_at", { withTimezone: true }),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    check(
+      "resolve_replies_target_kind",
+      sql`${t.targetKind} in ('thread', 'general')`,
+    ),
+    check(
+      "resolve_replies_state",
+      sql`${t.state} in ('draft', 'sending', 'sent', 'failed', 'skipped')`,
+    ),
+    check(
+      "resolve_replies_resolve_state",
+      sql`${t.resolveState} in ('none', 'pending', 'done', 'failed', 'skipped')`,
+    ),
+    uniqueIndex("resolve_replies_unique").on(
+      t.nodeId,
+      t.targetId,
+      sql`coalesce(${t.pushId}, 0)`,
+    ),
+  ],
+);
+
+/** The last quick check of a PR's worktree; the fingerprint tells whether it is out of date. */
+export const resolveQuickChecks = pgTable(
+  "resolve_quick_checks",
+  {
+    nodeId: text("node_id").primaryKey(),
+    status: text("status").notNull(),
+    outputTail: text("output_tail").notNull().default(""),
+    exitCode: integer("exit_code"),
+    durationMs: integer("duration_ms").notNull().default(0),
+    fingerprint: text("fingerprint").notNull(),
+    ranAt: timestamp("ran_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check(
+      "resolve_quick_checks_status",
+      sql`${t.status} in ('passed', 'failed', 'timed_out')`,
+    ),
+  ],
+);
+
+/**
+ * The quick check command per repository. No foreign key: `known_repositories` is rebuilt on every fetch
+ * (same reason as `linked_issue_repos`). A missing row means no quick check.
+ */
+export const quickCheckCommands = pgTable(
+  "quick_check_commands",
+  {
+    owner: text("owner").notNull(),
+    name: text("name").notNull(),
+    command: text("command").notNull(),
+  },
+  (t) => [
+    uniqueIndex("quick_check_commands_unique").on(
       sql`lower(${t.owner})`,
       sql`lower(${t.name})`,
     ),

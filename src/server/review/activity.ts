@@ -12,7 +12,16 @@ type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 const TOKEN_LIKE = /gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}/;
 
 export type ActivityKind =
-  "review_submitted" | "pending_review_deleted" | "worktree_prepared" | "clone";
+  | "review_submitted"
+  | "pending_review_deleted"
+  | "worktree_prepared"
+  | "clone"
+  // Feature 009: the writes of the resolve flow.
+  | "commit_pushed"
+  | "thread_reply"
+  | "thread_resolved"
+  | "pr_comment"
+  | "quick_check";
 
 export type ActivityEntry = {
   kind: ActivityKind;
@@ -59,7 +68,8 @@ export type FindingOutcomeInput = {
   ruleTitle: string | null;
   ruleSetName: string | null;
   severity: string | null;
-  outcome: "posted" | "deleted" | "dismissed" | "replaced" | "left_unposted";
+  outcome:
+    "posted" | "deleted" | "dismissed" | "replaced" | "left_unposted" | "fixed";
   reason?: string | null;
   edited: boolean;
 };

@@ -1,7 +1,11 @@
 "use client";
 
 import { useId, useOptimistic, useState, useTransition } from "react";
-import { setKeepReviewed, setScope } from "@/app/setup/actions";
+import {
+  setAlsoResolveDefault,
+  setKeepReviewed,
+  setScope,
+} from "@/app/setup/actions";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import type { ScopeMode } from "@/lib/settings/schema";
@@ -24,9 +28,11 @@ const OPTIONS: { value: ScopeMode; label: string; hint: string }[] = [
 export function ScopeControls({
   mode: savedMode,
   keepReviewed: savedKeep,
+  alsoResolve: savedAlso,
 }: {
   mode: ScopeMode;
   keepReviewed: boolean;
+  alsoResolve: boolean;
 }) {
   const id = useId();
   const [pending, startTransition] = useTransition();
@@ -34,6 +40,7 @@ export function ScopeControls({
   // Show the choice at once; it reverts by itself if the save fails.
   const [mode, showMode] = useOptimistic(savedMode);
   const [keepReviewed, showKeep] = useOptimistic(savedKeep);
+  const [alsoResolve, showAlso] = useOptimistic(savedAlso);
 
   function save(action: () => Promise<{ ok: boolean; message?: string }>) {
     startTransition(async () => {
@@ -94,6 +101,30 @@ export function ScopeControls({
           <p className="m-0 text-xs text-muted">
             A pull request you already reviewed stays in the list when its
             author pushes new commits.
+          </p>
+        </div>
+      </div>
+
+      <div className="flex items-start gap-3">
+        <Switch
+          id={`${id}-also`}
+          checked={alsoResolve}
+          disabled={pending}
+          onChange={(event) =>
+            save(() => {
+              showAlso(event.target.checked);
+              return setAlsoResolveDefault({ enabled: event.target.checked });
+            })
+          }
+        />
+        <div>
+          <Label htmlFor={`${id}-also`}>
+            Pre-tick &ldquo;also resolve thread&rdquo; when I reply
+          </Label>
+          <p className="m-0 text-xs text-muted">
+            In Resolve with AI, the reply step offers to resolve each thread
+            too. A reply that only explains why nothing changed is never
+            pre-ticked.
           </p>
         </div>
       </div>

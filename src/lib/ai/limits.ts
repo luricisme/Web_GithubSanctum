@@ -10,6 +10,9 @@ export const MAX_OUTPUT_BYTES = 8 * 1024 * 1024;
 export const QUICK_MS = 30_000;
 export const CLONE_FETCH_MS = 10 * MIN;
 export const PUSH_MS = 2 * MIN;
+/** Feature 009: a quick check is a project command; it gets 5 minutes and 2 MiB of output. */
+export const QUICK_CHECK_MS = 5 * MIN;
+export const QUICK_CHECK_BYTES = 2 * 1024 * 1024;
 
 export type Limits = {
   timeoutMs: number;

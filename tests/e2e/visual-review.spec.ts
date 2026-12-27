@@ -66,6 +66,7 @@ for (const scheme of ["light", "dark"] as const) {
         await expect(
           page.locator("main article[data-source]").first(),
         ).toBeVisible();
+        await expect(page.locator('[data-state="loading"]')).toHaveCount(0);
         await page.evaluate(() => document.fonts.ready);
         await expect(page).toHaveScreenshot(`pr-review-draft-${scheme}.png`, {
           fullPage: true,

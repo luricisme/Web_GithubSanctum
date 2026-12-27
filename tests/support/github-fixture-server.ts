@@ -106,6 +106,12 @@ export function startFixtureServer(options: {
   let pendingReviews = new Map<string, PendingFixture>();
   // What `compare` answers for the range from my last review's commit to the head (US5).
   let compareStatus: "ahead" | "diverged" | "gone" = "ahead";
+  // Feature 009: the three writes of the resolve flow (thread reply, resolve, PR comment) are answered here and
+  // recorded with their variables, so a test can read exactly what was sent. `writeMode` makes them fail.
+  type WriteMode = "ok" | "reply_403" | "reply_drop";
+  let writeMode: WriteMode = "ok";
+  let writes: { operation: string; variables: Record<string, unknown> }[] = [];
+  let nextWriteId = 1;
 
   const server = createServer(async (request, response) => {
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
@@ -123,6 +129,9 @@ export function startFixtureServer(options: {
       if (url.pathname === "/__log" && request.method === "GET") {
         return send(200, log);
       }
+      if (url.pathname === "/__writes" && request.method === "GET") {
+        return send(200, writes);
+      }
       if (url.pathname === "/__control" && request.method === "POST") {
         const {
           mode: nextMode,
@@ -130,7 +139,9 @@ export function startFixtureServer(options: {
           pending,
           prior,
           compare,
+          writeMode: nextWriteMode,
         } = JSON.parse(await readBody(request)) as {
+          writeMode?: WriteMode;
           mode?: string;
           variant?: string;
           pending?: { key: string; review: PendingFixture | null };
@@ -139,6 +150,7 @@ export function startFixtureServer(options: {
           compare?: "ahead" | "diverged" | "gone";
         };
         if (compare !== undefined) compareStatus = compare;
+        if (nextWriteMode !== undefined) writeMode = nextWriteMode;
         if (prior !== undefined)
           reviews.set(prior.key, [
             ...(reviews.get(prior.key) ?? []),
@@ -188,6 +200,9 @@ export function startFixtureServer(options: {
         pendingReviews = new Map();
         compareStatus = "ahead";
         nextReviewId = 9001;
+        writeMode = "ok";
+        writes = [];
+        nextWriteId = 1;
         await options.onReset?.({
           empty: url.searchParams.get("empty") === "1",
         });
@@ -332,6 +347,65 @@ export function startFixtureServer(options: {
             })),
           ]);
         }
+      }
+
+      // Feature 009: the writes of the resolve flow. Anything else that is not a read is still refused below.
+      const WRITE_OPS = ["ReplyToThread", "ResolveThread", "AddPrComment"];
+      const operation = incoming.graphql?.operationName ?? "";
+      if (
+        incoming.method === "POST" &&
+        url.pathname === "/graphql" &&
+        WRITE_OPS.includes(operation)
+      ) {
+        const variables = incoming.graphql?.variables ?? {};
+        writes.push({ operation, variables });
+        log.push({
+          method: incoming.method,
+          path: incoming.path,
+          operation,
+          variant,
+        });
+        if (writeMode === "reply_drop" && operation === "ReplyToThread") {
+          request.socket.destroy();
+          return;
+        }
+        if (writeMode === "reply_403" && operation === "ReplyToThread")
+          return send(403, {
+            message: "Resource not accessible by integration",
+          });
+        const n = nextWriteId++;
+        const link = "https://github.com/lumen-works/billing-api/pull/482";
+        if (operation === "ReplyToThread")
+          return send(200, {
+            data: {
+              addPullRequestReviewThreadReply: {
+                comment: {
+                  id: `PRRC_fixture_${n}`,
+                  url: `${link}#discussion_r${n}`,
+                },
+              },
+            },
+          });
+        if (operation === "ResolveThread")
+          return send(200, {
+            data: {
+              resolveReviewThread: {
+                thread: { id: String(variables.threadId), isResolved: true },
+              },
+            },
+          });
+        return send(200, {
+          data: {
+            addComment: {
+              commentEdge: {
+                node: {
+                  id: `IC_fixture_${n}`,
+                  url: `${link}#issuecomment-${n}`,
+                },
+              },
+            },
+          },
+        });
       }
 
       // Read-only guard (spec SC-004): only GET, and POST /graphql with a `query`.

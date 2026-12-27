@@ -285,7 +285,7 @@ function batchFilesOf(
     .filter((file) => (wanted ? wanted.has(file.path) : true));
 }
 
-function promptRulesOf(sets: RuleSetView[]): {
+export function promptRulesOf(sets: RuleSetView[]): {
   rules: PromptRule[];
   applied: AppliedRule[];
 } {

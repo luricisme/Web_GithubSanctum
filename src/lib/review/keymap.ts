@@ -1,10 +1,11 @@
 // The keyboard shortcuts of the review (specs/007-ai-review-line-comments/research.md R14): next and
-// previous comment, edit, delete, restore and `?` for the list. "Approve" is not mapped: a draft has no
-// per-comment approval, and the key arrives with proposals in feature 008. Pure; the listener lives in
-// useReviewShortcuts. Every action also has a visible control, so a shortcut is never the only way.
+// previous comment, edit, delete, restore and `?` for the list. Feature 009 adds `a` to approve a proposal of
+// the AI; on a proposal, delete means Reject and restore means Undo. A draft comment has no per-comment
+// approval, so `a` does nothing there. Pure; the listener lives in useReviewShortcuts. Every action also has
+// a visible control, so a shortcut is never the only way.
 
 export type ShortcutAction =
-  "next" | "previous" | "edit" | "delete" | "restore" | "help";
+  "next" | "previous" | "edit" | "delete" | "restore" | "approve" | "help";
 
 export type KeyInput = {
   key: string;
@@ -35,6 +36,11 @@ export const SHORTCUTS: readonly {
     keys: "u",
     action: "restore",
     label: "Restore the comment you deleted last",
+  },
+  {
+    keys: "a",
+    action: "approve",
+    label: "Approve the AI proposal in focus (delete rejects it, u undoes)",
   },
   { keys: "?", action: "help", label: "Show this list" },
 ];

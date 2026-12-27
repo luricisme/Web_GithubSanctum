@@ -194,23 +194,24 @@ describe("a review run's answer", () => {
 });
 
 describe("a fix run's answer", () => {
-  const diff =
-    "--- a/modified.txt\n+++ b/modified.txt\n@@ -0,0 +1 @@\n+changed by the run\n";
   const proposal = (over: Record<string, unknown> = {}) => ({
-    ref: "t1",
+    ref: "thread:t1",
     explanation: "Fixed.",
+    reply: "Changed it.",
     noChangeNeeded: false,
-    diff,
+    edits: [{ path: "a.txt", find: "a", replace: "b" }],
     ...over,
   });
 
-  it("O2 returns the proposals when the diff names only files the run changed", async () => {
+  it("returns the validated proposals and leaves the worktree clean", async () => {
+    writeFileSync(join(worktree.path, "tracked-check.txt"), "x");
+    git(worktree.path, "clean", "-fdq");
     answer(
       JSON.stringify({
         proposals: [
-          proposal(),
+          proposal({ edits: [{ path: "nope.txt", create: "new" }] }),
           {
-            ref: "t2",
+            ref: "thread:t2",
             explanation: "Fine as is.",
             noChangeNeeded: true,
             reply: "Intended.",
@@ -218,33 +219,30 @@ describe("a fix run's answer", () => {
         ],
       }),
     );
-    fake.set({ FAKE_COPILOT_SCENARIO: "modify-file" });
-    const result = await run({ kind: "fix", refs: ["t1", "t2"] });
+    const result = await run({ kind: "fix", refs: ["thread:t1", "thread:t2"] });
     expect(why(result)).toBe("ok");
-    expect(result.meta.filesChanged).toEqual(["modified.txt"]);
-  });
-
-  it("rejects a diff for a file the run did not change, and keeps the worktree changes reported", async () => {
-    answer(
-      JSON.stringify({
-        proposals: [
-          proposal({ diff: diff.replace(/modified\.txt/g, "other.txt") }),
-        ],
-      }),
-    );
-    fake.set({ FAKE_COPILOT_SCENARIO: "modify-file" });
-    const result = await run({ kind: "fix", refs: ["t1"] });
-    expect(why(result)).toBe("invalid_output");
-    expect(result.ok === false && result.failure.changed).toBe("worktree");
-    expect(existsSync(join(worktree.path, "modified.txt"))).toBe(true);
+    const output = result.ok
+      ? (result.output as { proposals: unknown[] })
+      : null;
+    expect(output?.proposals).toHaveLength(2);
+    expect(result.meta.filesChanged).toEqual([]);
+    expect(existsSync(join(worktree.path, "nope.txt"))).toBe(false);
+    expect(git(worktree.path, "status", "--porcelain")).toBe("");
   });
 
   it("rejects a ref that was not sent", async () => {
-    answer(JSON.stringify({ proposals: [proposal({ ref: "t9" })] }));
-    fake.set({ FAKE_COPILOT_SCENARIO: "modify-file" });
-    const result = await run({ kind: "fix", refs: ["t1"] });
+    answer(JSON.stringify({ proposals: [proposal({ ref: "thread:t9" })] }));
+    const result = await run({ kind: "fix", refs: ["thread:t1"] });
     expect(result.ok === false && result.failure.detail).toMatch(
       /not one of the ids/,
     );
+  });
+
+  it("fails a run whose model changed a file, and undoes the change", async () => {
+    answer(JSON.stringify({ proposals: [proposal()] }));
+    fake.set({ FAKE_COPILOT_SCENARIO: "modify-file" });
+    const result = await run({ kind: "fix", refs: ["thread:t1"] });
+    expect(why(result)).toBe("review_modified_files");
+    expect(existsSync(join(worktree.path, "modified.txt"))).toBe(false);
   });
 });

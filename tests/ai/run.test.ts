@@ -150,8 +150,8 @@ describe("a run in a worktree", () => {
     );
     await run({ kind: "fix" }).done;
     const fix = fake.record()!.argv;
-    expect(fix).toContain("--allow-tool=write");
-    expect(fix).not.toContain("--deny-tool=write");
+    expect(fix).toContain("--deny-tool=write");
+    expect(fix).not.toContain("--allow-tool=write");
     expect(fix).toContain("--deny-tool=shell");
   });
 
@@ -328,9 +328,8 @@ describe("what a run may change", () => {
     fixAnswer();
     fake.set({ FAKE_COPILOT_SCENARIO: "modify-file" });
     const fix = await run({ kind: "fix" }).done;
-    expect(fix.ok).toBe(true);
-    expect(fix.meta.filesChanged).toEqual(["modified.txt"]);
-    expect(existsSync(join(first.path, "modified.txt"))).toBe(true);
+    expect(reason(fix)).toBe("review_modified_files");
+    expect(existsSync(join(first.path, "modified.txt"))).toBe(false);
     expect(snapshot(world.clone)).toEqual(before);
   });
 
@@ -353,16 +352,23 @@ describe("what a run may change", () => {
     );
   });
 
-  it("a fix run keeps the user's earlier changes and reports only its own", async () => {
+  it("a fix run is read-only like a review: it does not start on a dirty worktree and keeps the user's changes", async () => {
     writeFileSync(join(first.path, "mine.txt"), "my work\n");
     fixAnswer();
-    fake.set({ FAKE_COPILOT_SCENARIO: "modify-file" });
     const result = await run({ kind: "fix" }).done;
-    expect(result.ok).toBe(true);
-    expect(result.meta.filesChanged).toEqual(["modified.txt"]);
+    expect(reason(result)).toBe("worktree_dirty");
+    expect(fake.record()).toBeNull();
     expect(readFileSync(join(first.path, "mine.txt"), "utf8")).toBe(
       "my work\n",
     );
+  });
+
+  it("a fix run that changed a file is undone and fails", async () => {
+    fixAnswer();
+    fake.set({ FAKE_COPILOT_SCENARIO: "modify-file" });
+    const result = await run({ kind: "fix" }).done;
+    expect(reason(result)).toBe("review_modified_files");
+    expect(git(first.path, "status", "--porcelain")).toBe("");
   });
 });
 

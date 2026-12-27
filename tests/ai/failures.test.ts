@@ -17,7 +17,7 @@ describe("failure taxonomy", () => {
     // The second table repeats reasons as "classification sources"; the first has them all.
     for (const reason of AI_FAILURE_REASONS) expect(unique).toContain(reason);
     for (const reason of unique) expect(AI_FAILURE_REASONS).toContain(reason);
-    expect(AI_FAILURE_REASONS).toHaveLength(28);
+    expect(AI_FAILURE_REASONS).toHaveLength(31);
   });
 
   it("gives every reason a message that says what to do and a changed value", () => {

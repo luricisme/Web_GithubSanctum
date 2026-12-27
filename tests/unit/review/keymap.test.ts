@@ -9,6 +9,7 @@ it("maps each shortcut to its action", () => {
   expect(actionForKey({ key: "e" }, idle)).toBe("edit");
   expect(actionForKey({ key: "d" }, idle)).toBe("delete");
   expect(actionForKey({ key: "u" }, idle)).toBe("restore");
+  expect(actionForKey({ key: "a" }, idle)).toBe("approve");
   expect(actionForKey({ key: "?" }, idle)).toBe("help");
   expect(SHORTCUTS.map((s) => s.action)).toEqual([
     "next",
@@ -16,12 +17,13 @@ it("maps each shortcut to its action", () => {
     "edit",
     "delete",
     "restore",
+    "approve",
     "help",
   ]);
 });
 
-it("ignores every other key and does not map Approve", () => {
-  for (const key of ["a", "J", "Enter", "Escape", " ", "1"])
+it("ignores every other key", () => {
+  for (const key of ["A", "J", "Enter", "Escape", " ", "1"])
     expect(actionForKey({ key }, idle)).toBeNull();
 });
 

@@ -3,7 +3,6 @@ import {
   FORBIDDEN_FLAGS,
   PROMPT_FILE_NAME,
   READ_TOOLS,
-  WRITE_TOOLS,
   buildRunArgs,
   commonSafetyFlags,
 } from "@/lib/ai/run-args";
@@ -45,14 +44,13 @@ describe("buildRunArgs (R2)", () => {
     expect(stdin).toBeNull();
   });
 
-  it("builds the fix flag set: write allowed, shell and url still denied", () => {
+  it("builds the fix flag set like the review one: read-only (feature 009, contracts/fix-answer.md)", () => {
     const { args } = buildRunArgs("fix", base);
-    expect(args).toContain(
-      `--available-tools=${[...READ_TOOLS, ...WRITE_TOOLS].join(",")}`,
-    );
-    expect(args).toContain("--allow-tool=read");
-    expect(args).toContain("--allow-tool=write");
-    expect(args).not.toContain("--deny-tool=write");
+    expect(args).toEqual(buildRunArgs("review", base).args);
+    expect(args).toContain(`--available-tools=${READ_TOOLS.join(",")}`);
+    expect(args).not.toContain("--allow-tool=write");
+    expect(args).not.toContain(expect.stringMatching(/edit|create/));
+    expect(args).toContain("--deny-tool=write");
     expect(args).toContain("--deny-tool=shell");
     expect(args).toContain("--deny-tool=url");
   });

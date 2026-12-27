@@ -6,6 +6,8 @@ import { ConversationView } from "@/components/sections/pr/ConversationView";
 import { DoneProvider } from "@/components/sections/pr/DoneToggle";
 import { AiRunPanel } from "@/components/sections/review/AiRunPanel";
 import { DraftProvider } from "@/components/sections/review/DraftProvider";
+import { ResolvePanel } from "@/components/sections/resolve/ResolvePanel";
+import { ResolveProvider } from "@/components/sections/resolve/ResolveProvider";
 import { ShortcutHelp } from "@/components/sections/review/ShortcutHelp";
 import { SubmitDialog } from "@/components/sections/review/SubmitDialog";
 import { FilesView } from "@/components/sections/pr/FilesView";
@@ -351,27 +353,43 @@ async function Body({
                 <SubmitDialog />
               </div>
             </div>
-            <AiRunPanel
-              owner={result.detail.owner}
-              repo={result.detail.repo}
-              number={result.detail.number}
-              files={result.detail.files.map((file) => file.path)}
-              live={result.result === "ready"}
-              self={
+            <ResolveProvider
+              pr={{
+                nodeId: result.detail.nodeId,
+                owner: result.detail.owner,
+                repo: result.detail.repo,
+                number: result.detail.number,
+              }}
+              // Feature 009: live data of a pull request I wrote; a stored copy cannot ask GitHub.
+              enabled={
+                result.result === "ready" &&
                 result.detail.author.toLowerCase() ===
-                result.detail.viewerLogin.toLowerCase()
+                  result.detail.viewerLogin.toLowerCase()
               }
-            />
-            {tracked ? (
-              <DoneProvider
-                nodeId={result.detail.nodeId}
-                initial={Object.keys(result.marks.done)}
-              >
-                {frame}
-              </DoneProvider>
-            ) : (
-              frame
-            )}
+            >
+              <AiRunPanel
+                owner={result.detail.owner}
+                repo={result.detail.repo}
+                number={result.detail.number}
+                files={result.detail.files.map((file) => file.path)}
+                live={result.result === "ready"}
+                self={
+                  result.detail.author.toLowerCase() ===
+                  result.detail.viewerLogin.toLowerCase()
+                }
+              />
+              <ResolvePanel />
+              {tracked ? (
+                <DoneProvider
+                  nodeId={result.detail.nodeId}
+                  initial={Object.keys(result.marks.done)}
+                >
+                  {frame}
+                </DoneProvider>
+              ) : (
+                frame
+              )}
+            </ResolveProvider>
           </DraftProvider>
         </>
       );

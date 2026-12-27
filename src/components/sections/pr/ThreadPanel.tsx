@@ -9,6 +9,7 @@ import {
   type PanelFilter,
 } from "@/lib/pr/panel";
 import { FindingsList } from "../review/FindingsList";
+import { TargetCheckbox } from "../resolve/TargetCheckbox";
 import { useDone } from "./DoneToggle";
 import { NewMarker } from "./NewMarker";
 import { useFrame } from "./PrFrame";
@@ -23,8 +24,17 @@ type Props = {
 
 function Entry({ entry }: { entry: PanelEntry }) {
   const { current, jump } = useFrame();
+  // A resolved thread, and a comment already marked done, cannot be ticked (feature 009).
+  const tickable = entry.state !== "resolved" && entry.state !== "done";
   return (
     <li className="m-0 list-none bw-b-hair border-b-rule">
+      {tickable ? (
+        <TargetCheckbox
+          refKey={`${entry.kind === "thread" ? "thread" : "comment"}:${entry.id}`}
+          label={`${entry.where}${entry.kind === "thread" ? "" : ` by ${entry.author}`}`}
+          className="flex items-center gap-1.5 px-2 pt-2"
+        />
+      ) : null}
       <button
         type="button"
         data-panel-entry={entry.id}

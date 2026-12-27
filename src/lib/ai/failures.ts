@@ -32,6 +32,9 @@ export const AI_FAILURE_REASONS = [
   "push_branch_moved",
   "push_credentials",
   "push_rejected",
+  "commit_failed",
+  "patch_failed",
+  "stale_head",
   "internal",
 ] as const;
 
@@ -166,6 +169,21 @@ const TABLE: Record<AiFailureReason, { message: string; changed: Changed }> = {
     changed: "nothing",
   },
   push_rejected: { message: "GitHub rejected the push.", changed: "nothing" },
+  commit_failed: {
+    message:
+      "The commit could not be made: set user.name and user.email for this clone, or read the git message shown. Nothing was pushed.",
+    changed: "nothing",
+  },
+  patch_failed: {
+    message:
+      "A proposal's change does not apply to the current files. Edit or reject it, or regenerate.",
+    changed: "worktree",
+  },
+  stale_head: {
+    message:
+      "The pull request changed on GitHub since this was prepared. Refresh the worktree and regenerate.",
+    changed: "nothing",
+  },
   internal: {
     message: "Something went wrong inside the app. Nothing was changed.",
     changed: "nothing",

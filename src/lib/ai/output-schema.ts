@@ -10,7 +10,7 @@ import type { RunKind } from "@/lib/ai/types";
 export const MAX_ANSWER_CHARS = 4 * 1024 * 1024;
 const MAX_DEPTH = 20;
 const MAX_FINDINGS = 500;
-const MAX_PROPOSALS = 200;
+const MAX_PROPOSALS = 20;
 
 export const SEVERITIES = ["blocker", "major", "minor", "nit"] as const;
 
@@ -52,7 +52,26 @@ export const reviewOutputSchema = z
 const proposalBase = {
   ref: z.string().min(1).max(200),
   explanation: z.string().min(1).max(2000),
+  reply: z.string().min(1).max(2000),
 };
+
+// Feature 009: a proposal is exact-text edits, never a model-written diff (contracts/fix-answer.md).
+const editSchema = z.union([
+  z
+    .object({
+      path: z.string().min(1).max(500),
+      find: z.string().min(1).max(20_000),
+      replace: z.string().max(100_000),
+    })
+    .strict(),
+  z
+    .object({
+      path: z.string().min(1).max(500),
+      create: z.string().max(100_000),
+    })
+    .strict(),
+]);
+export type FixEdit = z.infer<typeof editSchema>;
 
 export const fixOutputSchema = z
   .object({
@@ -63,14 +82,13 @@ export const fixOutputSchema = z
             .object({
               ...proposalBase,
               noChangeNeeded: z.literal(false),
-              diff: z.string().min(1).max(200_000),
+              edits: z.array(editSchema).min(1).max(30),
             })
             .strict(),
           z
             .object({
               ...proposalBase,
               noChangeNeeded: z.literal(true),
-              reply: z.string().min(1).max(4000),
             })
             .strict(),
         ]),
@@ -91,6 +109,26 @@ export type ReviewAnswer = {
   findings: Finding[];
   summary?: string;
   dropped: import("@/lib/ai/anchor").DroppedFinding[];
+};
+
+/**
+ * What a validated fix answer is (feature 009, contracts/fix-answer.md): the proposals whose edits can be made
+ * on the PR's files, with the resulting text of every file, and the refs that failed one by one.
+ */
+export type FixProposal = {
+  ref: string;
+  explanation: string;
+  reply: string;
+  noChange: boolean;
+  /** Empty for a no-change proposal. `after` is the full new text; `created` is true for a new file. */
+  changes: { path: string; after: string; created: boolean }[];
+};
+export type FixAnswer = {
+  proposals: FixProposal[];
+  failed: {
+    ref: string;
+    reason: import("@/lib/resolve/edits").ProposalFailure;
+  }[];
 };
 
 const invalid = (detail: string) => err(fail("invalid_output", detail));

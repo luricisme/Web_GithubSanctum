@@ -135,6 +135,33 @@ export function makeWorld(
   };
 }
 
+/**
+ * `makeWorld` plus two source files on the feature branch with known text, so a fix answer can name exact
+ * text to find (feature 009). `featSha` is the new tip.
+ */
+export function makeResolveWorld(
+  options: { cloneName?: string; reposName?: string } = {},
+): World {
+  const world = makeWorld(options);
+  const seed = join(world.root, "seed");
+  git(world.root, "clone", "-q", "--branch", "feat/x", world.origin, seed);
+  mkdirSync(join(seed, "src"), { recursive: true });
+  writeFileSync(
+    join(seed, "src", "cart.js"),
+    "function total(items) {\n  let sum = 0;\n  for (const item of items) {\n    sum += item.price;\n  }\n  return sum;\n}\nmodule.exports = { total };\n",
+  );
+  writeFileSync(
+    join(seed, "src", "util.js"),
+    "function clamp(n, lo, hi) {\n  return Math.min(Math.max(n, lo), hi);\n}\nmodule.exports = { clamp };\n",
+  );
+  git(seed, "add", "-A");
+  git(seed, "commit", "-q", "-m", "add sources");
+  git(seed, "push", "-q", "origin", "HEAD:refs/heads/feat/x");
+  world.featSha = git(seed, "rev-parse", "HEAD");
+  rmSync(seed, { recursive: true, force: true, maxRetries: 5 });
+  return world;
+}
+
 /** What GitHub exposes for a PR: a ref the app can fetch even when the branch is gone. */
 export function publishPullRef(world: World, number: number, sha: string) {
   git(

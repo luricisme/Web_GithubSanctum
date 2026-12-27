@@ -1,4 +1,4 @@
-import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { parseDiffAnchors } from "@/lib/ai/anchor";
@@ -162,34 +162,60 @@ describe("parseRunOutput, review (O1, O3)", () => {
   });
 });
 
-describe("parseRunOutput, fix (O2)", () => {
-  const diff = "--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-a\n+b\n";
-  it("accepts a proposal with a diff and one with no change needed", () => {
-    const text = JSON.stringify({
-      proposals: [
-        { ref: "t1", explanation: "Fixed.", noChangeNeeded: false, diff },
+describe("parseRunOutput, fix (feature 009)", () => {
+  const edits = [{ path: "a.txt", find: "a", replace: "b" }];
+  const change = (over: Record<string, unknown> = {}) => ({
+    ref: "thread:t1",
+    explanation: "Fixed.",
+    reply: "Changed a to b.",
+    noChangeNeeded: false,
+    edits,
+    ...over,
+  });
+  const parse = (proposals: unknown[]) =>
+    parseRunOutput("fix", JSON.stringify({ proposals }));
+
+  it("accepts a change with edits, a created file and one with no change needed", () => {
+    expect(
+      parse([
+        change(),
+        change({ ref: "thread:t3", edits: [{ path: "n.txt", create: "x" }] }),
         {
-          ref: "t2",
+          ref: "comment:t2",
           explanation: "Already fine.",
           noChangeNeeded: true,
           reply: "This is intended.",
         },
-      ],
-    });
-    expect(parseRunOutput("fix", text).ok).toBe(true);
+      ]).ok,
+    ).toBe(true);
   });
 
-  it("rejects a diff without noChangeNeeded false, a reply without true and unknown keys", () => {
+  it("rejects a diff, a missing reply, unknown keys, empty find and bad edit shapes", () => {
     for (const proposal of [
-      { ref: "t", explanation: "x", noChangeNeeded: true, diff },
-      { ref: "t", explanation: "x", noChangeNeeded: false, reply: "r" },
-      { ref: "t", explanation: "x", diff },
-      { ref: "t", explanation: "x", noChangeNeeded: false, diff, extra: 1 },
-      { ref: "", explanation: "x", noChangeNeeded: true, reply: "r" },
+      change({ edits: undefined, diff: "--- a" }),
+      change({ reply: undefined }),
+      change({ extra: 1 }),
+      change({ edits: [{ path: "a", find: "", replace: "b" }] }),
+      change({ edits: [{ path: "a", find: "x" }] }),
+      change({ edits: [] }),
+      change({ ref: "" }),
+      { ref: "t", explanation: "x", reply: "r", noChangeNeeded: true, edits },
     ])
-      expect(
-        parseRunOutput("fix", JSON.stringify({ proposals: [proposal] })).ok,
-      ).toBe(false);
+      expect(parse([proposal]).ok).toBe(false);
+  });
+
+  it("limits the edits per proposal and the proposals per answer", () => {
+    const many = Array.from({ length: 31 }, () => edits[0]);
+    expect(parse([change({ edits: many })]).ok).toBe(false);
+    const proposals = Array.from({ length: 21 }, (_, i) =>
+      change({ ref: `thread:${i}` }),
+    );
+    expect(parse(proposals).ok).toBe(false);
+  });
+
+  it("removes control characters from the strings it accepts", () => {
+    const parsed = parse([change({ explanation: "ok\u0007" })]);
+    expect(parsed.ok).toBe(true);
   });
 });
 
@@ -455,54 +481,113 @@ describe("validateAnswer against a real PR diff (O3, O4)", () => {
     expect(result.ok === false && result.failure.reason).toBe("internal");
   });
 
-  it("O2 a fix answer: the diff must name only files the run changed, and the ref must be one that was sent", async () => {
-    const diff = "--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-a\n+b\n";
+  it("a fix answer: refs must be ones that were sent; unanswered refs fail on their own", async () => {
     const text = JSON.stringify({
       proposals: [
-        { ref: "t1", explanation: "Fixed.", noChangeNeeded: false, diff },
+        {
+          ref: "thread:t1",
+          explanation: "Fixed.",
+          reply: "r",
+          noChangeNeeded: true,
+        },
       ],
     });
     const ok = await validateAnswer("fix", text, {
       worktree,
-      filesChanged: ["a.txt"],
-      refs: ["t1"],
+      filesChanged: [],
+      refs: ["thread:t1", "thread:t2"],
     });
-    expect(ok.ok).toBe(true);
-    const mismatch = await validateAnswer("fix", text, {
-      worktree,
-      filesChanged: ["other.txt"],
-      refs: ["t1"],
-    });
-    expect(mismatch.ok === false && mismatch.failure.detail).toMatch(
-      /names a file the run did not change/,
-    );
+    expect(ok.ok && ok.value.proposals.map((p) => p.ref)).toEqual([
+      "thread:t1",
+    ]);
+    expect(ok.ok && ok.value.failed).toEqual([
+      { ref: "thread:t2", reason: "no_answer" },
+    ]);
     const unknown = await validateAnswer("fix", text, {
       worktree,
-      filesChanged: ["a.txt"],
-      refs: ["t2"],
+      filesChanged: [],
+      refs: ["thread:t2"],
     });
     expect(unknown.ok === false && unknown.failure.detail).toMatch(
       /not one of the ids/,
     );
-    const none = JSON.stringify({
-      proposals: [
-        {
-          ref: "t1",
-          explanation: "x",
-          noChangeNeeded: false,
-          diff: "no file here",
-        },
-      ],
+    const twice = JSON.stringify({
+      proposals: [JSON.parse(text).proposals[0], JSON.parse(text).proposals[0]],
     });
     expect(
       (
-        await validateAnswer("fix", none, {
+        await validateAnswer("fix", twice, {
           worktree,
-          filesChanged: ["a.txt"],
-          refs: ["t1"],
+          filesChanged: [],
+          refs: ["thread:t1"],
         })
       ).ok,
     ).toBe(false);
+  });
+
+  it("a fix answer: edits are checked against the real files, one proposal at a time", async () => {
+    writeFileSync(join(worktree.path, "e1.txt"), "alpha\nbeta\nbeta\n");
+    const proposal = (ref: string, edits: unknown[]) => ({
+      ref,
+      explanation: "x",
+      reply: "r",
+      noChangeNeeded: false,
+      edits,
+    });
+    const text = JSON.stringify({
+      proposals: [
+        proposal("thread:ok", [
+          { path: "e1.txt", find: "alpha", replace: "ALPHA" },
+        ]),
+        proposal("thread:missing", [
+          { path: "e1.txt", find: "zzz", replace: "y" },
+        ]),
+        proposal("thread:twice", [
+          { path: "e1.txt", find: "beta", replace: "y" },
+        ]),
+        proposal("thread:exists", [{ path: "e1.txt", create: "x" }]),
+        proposal("thread:new", [{ path: "dir/new.txt", create: "hello" }]),
+        proposal("thread:unsafe", [
+          { path: "../x.txt", find: "a", replace: "b" },
+        ]),
+        proposal("thread:nofile", [
+          { path: "nope.txt", find: "a", replace: "b" },
+        ]),
+      ],
+    });
+    const result = await validateAnswer("fix", text, {
+      worktree,
+      filesChanged: [],
+      refs: [
+        "thread:ok",
+        "thread:missing",
+        "thread:twice",
+        "thread:exists",
+        "thread:new",
+        "thread:unsafe",
+        "thread:nofile",
+      ],
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.proposals.map((p) => p.ref)).toEqual([
+      "thread:ok",
+      "thread:new",
+    ]);
+    expect(result.value.proposals[0].changes).toEqual([
+      { path: "e1.txt", after: "ALPHA\nbeta\nbeta\n", created: false },
+    ]);
+    expect(result.value.proposals[1].changes).toEqual([
+      { path: "dir/new.txt", after: "hello", created: true },
+    ]);
+    expect(result.value.failed).toEqual([
+      { ref: "thread:missing", reason: "find_not_found" },
+      { ref: "thread:twice", reason: "find_ambiguous" },
+      { ref: "thread:exists", reason: "file_exists" },
+      { ref: "thread:unsafe", reason: "unsafe_path" },
+      { ref: "thread:nofile", reason: "find_not_found" },
+    ]);
+    expect(existsSync(join(worktree.path, "dir"))).toBe(false); // validation writes nothing
   });
 });
 

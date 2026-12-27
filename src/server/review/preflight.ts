@@ -75,6 +75,8 @@ export const defaultPreflightDeps = (): PreflightDeps =>
 
 export async function preflightReview(
   deps: PreflightDeps = defaultPreflightDeps(),
+  /** Feature 009: the resolve flow checks the same things but offers its own default model. */
+  flow: "review" | "resolve" = "review",
 ): Promise<Preflight> {
   const copilot = await deps.copilot();
   if (!copilot.ok)
@@ -107,7 +109,7 @@ export async function preflightReview(
   const models = selectableModels(settings).filter((m) =>
     MODEL_NAME.test(m.id),
   );
-  const choice = modelFor("review", settings);
+  const choice = modelFor(flow, settings);
   if (models.length === 0)
     return {
       ok: false,
