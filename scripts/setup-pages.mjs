@@ -7,6 +7,7 @@ export const SETUP_PAGES = [
   "/setup/repositories",
   "/setup/rule-sets",
   "/setup/models",
+  "/setup/defaults",
 ];
 
 // Setup pages that are not sections of their own: the rule set editor (feature 006). The seed of the

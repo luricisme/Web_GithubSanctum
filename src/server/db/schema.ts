@@ -48,12 +48,19 @@ export const settings = pgTable(
     alsoResolveDefault: boolean("also_resolve_default")
       .notNull()
       .default(false),
+    /** Feature 012: preselected in the Submit dialog, and the language of AI drafts. */
+    defaultVerdict: text("default_verdict").notNull().default("COMMENT"),
+    draftLanguage: text("draft_language").notNull().default("English"),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
   },
   (t) => [
     check("settings_singleton", sql`${t.id} = 1`),
+    check(
+      "settings_default_verdict",
+      sql`${t.defaultVerdict} in ('COMMENT', 'APPROVE', 'REQUEST_CHANGES')`,
+    ),
     check("settings_diff_layout", sql`${t.diffLayout} in ('unified', 'split')`),
     check(
       "settings_repo_scope",
@@ -829,6 +836,22 @@ export const quickCheckCommands = pgTable(
   },
   (t) => [
     uniqueIndex("quick_check_commands_unique").on(
+      sql`lower(${t.owner})`,
+      sql`lower(${t.name})`,
+    ),
+  ],
+);
+
+/** Feature 012: the draft language of one repository, over `settings.draft_language`. */
+export const repoLanguages = pgTable(
+  "repo_languages",
+  {
+    owner: text("owner").notNull(),
+    name: text("name").notNull(),
+    language: text("language").notNull(),
+  },
+  (t) => [
+    uniqueIndex("repo_languages_unique").on(
       sql`lower(${t.owner})`,
       sql`lower(${t.name})`,
     ),

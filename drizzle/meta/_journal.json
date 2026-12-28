@@ -50,6 +50,13 @@
       "when": 1797447865093,
       "tag": "0006_resolve_flow",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798383110915,
+      "tag": "0007_defaults",
+      "breakpoints": true
     }
   ]
 }

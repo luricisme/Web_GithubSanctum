@@ -75,6 +75,7 @@ it("checks the submit preview head is a full commit id", () => {
     comments: [],
     deletedCount: 0,
     verdictOptions: ["APPROVE"],
+    defaultVerdict: "COMMENT",
     suggestedSummary: "",
     replacesPending: false,
     pendingDiffers: false,

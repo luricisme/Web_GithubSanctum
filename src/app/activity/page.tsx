@@ -14,7 +14,7 @@ import {
   type ActivityRow,
 } from "@/lib/activity/view";
 import { formatLocalDay, formatLocalTime } from "@/lib/inbox/format";
-import { loadActivity } from "@/server/activity/read";
+import { loadActivity, loadSuccessMetrics } from "@/server/activity/read";
 import { logSafe } from "@/server/log";
 
 // Every write the app performed, newest first, read-only (specs/010-activity-log).
@@ -77,6 +77,10 @@ export default async function ActivityPage({
     logSafe("the activity log could not be read", error);
     return null;
   });
+  const metrics = await loadSuccessMetrics().catch((error) => {
+    logSafe("the success metrics could not be read", error);
+    return null;
+  });
   const filtered = Boolean(filters.repo || filters.type) || filters.page > 1;
   const days = Map.groupBy(log?.rows ?? [], (row) => formatLocalDay(row.at));
 
@@ -89,6 +93,24 @@ export default async function ActivityPage({
       <p className="m-0 max-w-prose text-sm text-muted">
         Everything the app wrote to GitHub, git or this machine for you.
       </p>
+      {metrics ? (
+        <details>
+          <summary className="cursor-pointer text-sm text-ink">
+            Success metrics
+          </summary>
+          <dl className="m-0 mt-2 flex max-w-prose flex-col">
+            {metrics.map((metric) => (
+              <div key={metric.label} className="bw-b-hair py-2">
+                <dt className="text-sm text-ink">{metric.label}</dt>
+                <dd className="tabular m-0 text-sm text-ink-2">
+                  {metric.value ?? "No data yet"} · target {metric.target} ·{" "}
+                  {metric.basis}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      ) : null}
       {log === null ? (
         <StatusNote kind="error">
           The activity log could not be read. Check that the local database is
