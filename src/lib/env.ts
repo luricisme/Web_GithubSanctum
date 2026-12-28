@@ -46,6 +46,7 @@ export function getGithubToken(
 function parseOrigin(
   value: string | undefined,
   allowLoopback: boolean,
+  allowPath = false,
 ): string | undefined {
   if (!value) return undefined;
   if (allowLoopback) {
@@ -55,9 +56,12 @@ function parseOrigin(
   try {
     const url = new URL(value);
     if (url.protocol !== "https:" || !url.hostname) return undefined;
-    if (url.pathname !== "/" || url.search || url.hash) return undefined;
+    if (url.search || url.hash) return undefined;
     if (url.username || url.password) return undefined;
-    return url.origin;
+    if (url.pathname === "/") return url.origin;
+    return allowPath
+      ? `${url.origin}${url.pathname.replace(/\/+$/, "")}`
+      : undefined;
   } catch {
     return undefined;
   }
@@ -123,6 +127,7 @@ export function getZephyrCredentials(
   const baseUrl = parseOrigin(
     trimmed(env.ZEPHYR_BASE_URL),
     env.SANCTUM_BACKGROUND === "off",
+    true, // Zephyr Squad Cloud lives under /connect
   );
   if (!accessKey || !secretKey || !baseUrl) return null;
   return { baseUrl, accessKey, secretKey };

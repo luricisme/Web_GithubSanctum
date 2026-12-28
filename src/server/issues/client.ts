@@ -1,5 +1,9 @@
 import type { z } from "zod";
-import { getJiraCredentials, type JiraCredentials } from "@/lib/env";
+import {
+  getJiraCredentials,
+  type JiraCredentials,
+  type ZephyrCredentials,
+} from "@/lib/env";
 
 // The transport of the Jira module (specs/011-linked-issues/contracts/jira-module.md, "Transport"). Every
 // request is a GET to a PATH under the one base URL from the gitignored .env; the credentials are used
@@ -25,6 +29,7 @@ export type JiraDeps = {
   fetch?: typeof fetch;
   /** Tests: a ready credential set, instead of reading `.env`. */
   credentials?: JiraCredentials;
+  zephyr?: ZephyrCredentials;
 };
 
 export type JiraRequest = { signal?: AbortSignal; deps?: JiraDeps };
