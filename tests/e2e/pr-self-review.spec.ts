@@ -85,6 +85,7 @@ test.describe("@stateful", () => {
     await expect(panel(page).getByTestId("run-result")).toBeVisible({
       timeout: 20_000,
     });
+    await expect(boxes(page).first()).toBeVisible();
     const before = await boxes(page).count();
     expect(before).toBeGreaterThanOrEqual(1);
 
