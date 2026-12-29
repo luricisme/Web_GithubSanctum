@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { PrRef } from "@/lib/pr/address";
 import type { ReviewThread } from "@/lib/pr/schema";
 import {
@@ -802,16 +802,6 @@ async function addFindings(
   }
   await insertComments(input.nodeId, rows, db);
   return rows.length;
-}
-
-/** The newest runs of a PR, newest first. */
-export async function listRunsOf(db: Db, nodeId: string, limit = 5) {
-  return db
-    .select()
-    .from(reviewRuns)
-    .where(eq(reviewRuns.nodeId, nodeId))
-    .orderBy(desc(reviewRuns.id))
-    .limit(limit);
 }
 
 /** The real range read, exported so the integration test can exercise it against a local repository. */

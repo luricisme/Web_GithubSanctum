@@ -1,4 +1,4 @@
-import { errorCodeSchema, type ErrorCode } from "@/lib/inbox/messages";
+import type { ErrorCode } from "@/lib/inbox/messages";
 
 // The closed set of failures a GitHub operation can raise (contracts/github-operations.md
 // "Error set"). Only the code and, for a rate limit, the retry time are kept: no message from
@@ -29,25 +29,6 @@ export class GithubError extends Error {
     this.code = code;
     this.retryAt = retryAt;
   }
-}
-
-/** Whether a failure code is one of the codes this module can raise. */
-export function isGithubErrorCode(value: unknown): value is GithubErrorCode {
-  return (
-    errorCodeSchema.safeParse(value).success &&
-    [
-      "token_rejected",
-      "rate_limited",
-      "sso_required",
-      "github_unavailable",
-      "network",
-      "pr_not_found",
-      "review_rejected",
-      "access_denied",
-      "outcome_unknown",
-      "unknown",
-    ].includes(value as string)
-  );
 }
 
 type HeaderBag = Record<string, string | number | undefined> | undefined;

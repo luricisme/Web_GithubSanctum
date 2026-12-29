@@ -6,9 +6,6 @@ import type { RunStatusView } from "./schema";
 // (`AiFailure.message`); this adds the three reasons that belong to the review flow. Nothing from the
 // model, GitHub or the machine is ever put in the payload. Pure.
 
-export type ReviewFailureReason =
-  AiFailureReason | "nothing_usable" | "interrupted" | "preflight" | "pr_ended";
-
 const OWN: Record<
   "nothing_usable" | "interrupted" | "preflight" | "pr_ended" | "since_missing",
   { message: string; next: string }

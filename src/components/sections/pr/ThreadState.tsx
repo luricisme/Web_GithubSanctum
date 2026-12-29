@@ -38,10 +38,6 @@ export function ThreadState({
   );
 }
 
-export const stateWord = (
-  thread: Pick<ReviewThread, "isResolved" | "isOutdated">,
-) => STATE[threadState(thread)].text;
-
 // The same words for a panel entry, which also has "Done" for a general comment marked done.
 const ENTRY_STATE = {
   ...STATE,

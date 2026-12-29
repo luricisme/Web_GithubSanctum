@@ -93,10 +93,6 @@ export function resolveExecutable(name: string): Resolved {
   return found;
 }
 
-export function clearResolveCache(): void {
-  cache.clear();
-}
-
 export type SpawnOptions = {
   cwd?: string;
   /** Added to the cleaned environment (never a token). */

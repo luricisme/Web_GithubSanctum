@@ -51,10 +51,6 @@ export const canTransition = (from: ProposalState, to: ProposalState) =>
 /** A proposal that is part of the PR's current work: everything except one that was replaced. */
 export const isLive = (state: ProposalState) => state !== "superseded";
 
-/** States in which a proposal has a say in the apply step. */
-export const isApplicable = (state: ProposalState) =>
-  state === "approved" || state === "applied";
-
 export type WorktreeState = "none" | "clean" | "changed";
 
 /** A run (or a regenerate) needs a clean worktree (spec clarification 1, FR-008). */
