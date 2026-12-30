@@ -14,15 +14,6 @@ import { SKIP_TEXT, type SkipReason } from "@/lib/resolve/targets";
 // (specs/009-resolve-comments-flow/contracts/actions-and-status.md). Nothing from the model, GitHub or the
 // machine is put in these messages. Pure.
 
-export type ResolveFailureReason =
-  | AiFailureReason
-  | "nothing_usable"
-  | "interrupted"
-  | "preflight"
-  | "pr_ended"
-  | "dirty_worktree"
-  | "no_targets";
-
 const OWN: Record<
   | "nothing_usable"
   | "interrupted"

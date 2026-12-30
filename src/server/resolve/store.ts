@@ -54,14 +54,6 @@ export async function patchRun(
   await db.update(resolveRuns).set(set).where(eq(resolveRuns.id, id));
 }
 
-export async function getRun(db: Exec, id: number): Promise<RunRow | null> {
-  const [row] = await db
-    .select()
-    .from(resolveRuns)
-    .where(eq(resolveRuns.id, id));
-  return row ?? null;
-}
-
 export async function lastRun(
   db: Exec,
   nodeId: string,

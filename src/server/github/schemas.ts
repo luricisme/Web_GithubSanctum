@@ -231,7 +231,6 @@ export const timelineNodeSchema = z.discriminatedUnion("__typename", [
     }),
   }),
 ]);
-export type TimelineNode = z.infer<typeof timelineNodeSchema>;
 
 export const threadNodeSchema = z.object({
   id: z.string().min(1),
@@ -261,7 +260,6 @@ export const threadNodeSchema = z.object({
       .default([]),
   }),
 });
-export type ThreadNode = z.infer<typeof threadNodeSchema>;
 
 export const prTimelinePageSchema = z.object({
   node: z

@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, inArray, sql } from "drizzle-orm";
 import { EMPTY_ACTIVITY } from "@/lib/pr/new-items";
 import { getDb } from "@/server/db/client";
 import {
@@ -223,17 +223,6 @@ export async function hasEarlierGoodRun(
     )
     .limit(1);
   return rows.length > 0;
-}
-
-export async function readRunById(
-  runId: number,
-  executor: Executor = getDb(),
-): Promise<StoredRun | undefined> {
-  const [run] = await executor
-    .select()
-    .from(fetchRuns)
-    .where(eq(fetchRuns.id, runId));
-  return run;
 }
 
 /** The baseline of the last opening of each PR, by node id: the inbox badge counts from it. */

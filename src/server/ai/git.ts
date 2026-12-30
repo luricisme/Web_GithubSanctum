@@ -51,11 +51,6 @@ class Tail {
   }
 }
 
-export function gitAvailable(): boolean {
-  const found = resolveExecutable("git");
-  return found !== null && "path" in found;
-}
-
 export async function git(
   args: string[],
   options: GitOptions = {},

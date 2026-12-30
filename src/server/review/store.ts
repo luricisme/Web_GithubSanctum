@@ -1,7 +1,6 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import { stripControl } from "@/lib/pr/text";
 import {
-  DELETE_REASONS,
   MAX_COMMENT,
   type CommentSource,
   type DeleteReason,
@@ -70,10 +69,6 @@ export const clean = (text: string) =>
 
 const cleanOrNull = (text: string | null | undefined) =>
   text === null || text === undefined ? null : clean(text);
-
-export function isDeleteReason(value: unknown): value is DeleteReason {
-  return (DELETE_REASONS as readonly unknown[]).includes(value);
-}
 
 /** Live facts that only the page knows, used to derive `stale` and `notAnchored` (research R5). */
 export type LiveFacts = {

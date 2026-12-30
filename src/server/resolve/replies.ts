@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { PrRef } from "@/lib/pr/address";
 import type { ReviewThread, TimelineEntry } from "@/lib/pr/schema";
 import type { ReplyView } from "@/lib/resolve/actions";
@@ -483,17 +483,3 @@ async function resolveOnly(
     return { id: row.id, state: "sent", resolveState: "failed", error: code };
   }
 }
-
-/** Replies of a PR that still need an action: drafts, failures, and replies whose resolve is pending. */
-export const openReplyCount = async (db: Db, nodeId: string) => {
-  const [row] = await db
-    .select({ n: sql<number>`count(*)::int` })
-    .from(resolveReplies)
-    .where(
-      and(
-        eq(resolveReplies.nodeId, nodeId),
-        sql`(${resolveReplies.state} in ('draft','failed','sending') or ${resolveReplies.resolveState} in ('pending','failed'))`,
-      ),
-    );
-  return row?.n ?? 0;
-};

@@ -28,29 +28,14 @@
 @utility bw-hair {
   border-width: var(--rule-hair);
 }
-@utility bw-bar {
-  border-width: var(--rule-bar);
-}
 @utility bw-t-hair {
   border-top-width: var(--rule-hair);
 }
 @utility bw-b-hair {
   border-bottom-width: var(--rule-hair);
 }
-@utility bw-t-bar {
-  border-top-width: var(--rule-bar);
-}
-@utility bw-b-bar {
-  border-bottom-width: var(--rule-bar);
-}
 @utility bw-l-bar {
   border-left-width: var(--rule-bar);
-}
-@utility bw-r-bar {
-  border-right-width: var(--rule-bar);
-}
-@utility bw-l-hair {
-  border-left-width: var(--rule-hair);
 }
 
 /* Counts, line numbers and table figures line up; prose does not need it. */

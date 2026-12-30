@@ -9,20 +9,17 @@ export const setViewedInput = z.object({
   path: z.string().min(1).max(4096),
   viewed: z.boolean(),
 });
-export type SetViewedInput = z.infer<typeof setViewedInput>;
 
 export const setDoneInput = z.object({
   nodeId: z.string().min(1).max(200),
   itemId: z.string().min(1).max(200),
   done: z.boolean(),
 });
-export type SetDoneInput = z.infer<typeof setDoneInput>;
 
 export const recordOpenInput = z.object({
   nodeId: z.string().min(1).max(200),
   loadedAt: z.iso.datetime(),
 });
-export type RecordOpenInput = z.infer<typeof recordOpenInput>;
 
 /** A `loadedAt` older than this, or later than the clock by more than a minute, is refused. */
 export const OPEN_MAX_AGE_MS = 24 * 60 * 60 * 1000;
