@@ -1,4 +1,6 @@
 // Makes dist/GithubSanctum-Setup-<version>.exe (specs/014-desktop-app/contracts/packaging.md).
+// With --next, for desktop:smoke only: from the parts of that build, a made-up next version with one
+// more migration, in dist/next. drizzle/ itself is never touched.
 import { spawnSync } from "node:child_process";
 import {
   copyFileSync,
@@ -126,8 +128,57 @@ async function checkPostgres() {
   }
 }
 
+function pack(output: string) {
+  const config = JSON.parse(
+    readFileSync(join(root, "desktop", "builder.json"), "utf8"),
+  );
+  return build({
+    projectDir: stage,
+    publish: "never",
+    config: {
+      ...config,
+      directories: { ...config.directories, output },
+      electronVersion: packageJson.devDependencies.electron,
+      nsis: { ...config.nsis, include: join(root, "desktop/installer.nsh") },
+    },
+  });
+}
+
+async function packNext() {
+  const [major, minor] = packageJson.version.split(".");
+  const app = join(stage, "app", "package.json");
+  const migrations = join(stage, "resources", "drizzle");
+  const journal = join(migrations, "meta", "_journal.json");
+  const added = join(migrations, "9999_update_test.sql");
+  const before = [app, journal].map((file) => readFileSync(file, "utf8"));
+  const { entries, ...rest } = JSON.parse(before[1]);
+  const last = entries.at(-1);
+  try {
+    writeFileSync(
+      app,
+      before[0].replace(packageJson.version, `${major}.${Number(minor) + 1}.0`),
+    );
+    writeFileSync(added, "ALTER TABLE app_meta ADD COLUMN update_test text;");
+    const entry = {
+      ...last,
+      idx: last.idx + 1,
+      when: last.when + 1,
+      tag: "9999_update_test",
+    };
+    writeFileSync(
+      journal,
+      JSON.stringify({ ...rest, entries: [...entries, entry] }),
+    );
+    await pack(join(root, "dist", "next"));
+  } finally {
+    [app, journal].forEach((file, i) => writeFileSync(file, before[i]));
+    rmSync(added, { force: true });
+  }
+}
+
 async function main() {
   if (process.platform !== "win32") throw new Error("Run this on Windows.");
+  if (process.argv.includes("--next")) return packNext();
   rmSync(join(root, "dist"), { recursive: true, force: true });
   runNode(["node_modules/next/dist/bin/next", "build"], {
     SANCTUM_DESKTOP_BUILD: "1",
@@ -140,18 +191,7 @@ async function main() {
   stageShell();
   checkFiles();
   await checkPostgres();
-  const config = JSON.parse(
-    readFileSync(join(root, "desktop", "builder.json"), "utf8"),
-  );
-  await build({
-    projectDir: stage,
-    publish: "never",
-    config: {
-      ...config,
-      electronVersion: packageJson.devDependencies.electron,
-      nsis: { ...config.nsis, include: join(root, "desktop/installer.nsh") },
-    },
-  });
+  await pack(join(root, "dist"));
 }
 
 main().catch((error) => {

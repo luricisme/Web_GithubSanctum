@@ -204,6 +204,22 @@ for (const [name, keys] of [
   );
 
 test(
+  "the schedule in the desktop app matches the approved baseline",
+  { tag: "@visual" },
+  async ({ page }) => {
+    await resetStack();
+    setFixtureDesktop();
+    try {
+      await page.goto("/setup/schedule");
+      await expect(page.getByText("Open the window at sign-in")).toBeVisible();
+      await shot(page, "schedule-desktop");
+    } finally {
+      clearFixtureDesktop();
+    }
+  },
+);
+
+test(
   "repositories with the linked-issues checkboxes matches the approved baseline",
   { tag: "@visual" },
   async ({ page }) => {

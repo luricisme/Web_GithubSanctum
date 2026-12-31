@@ -102,6 +102,19 @@ for (const colorScheme of SCHEMES) {
         expect(await violations(page), `dialog at ${width}`).toEqual([]);
       }
     });
+
+    test("Schedule in the desktop app has no WCAG 2.2 AA violations", async ({
+      page,
+    }) => {
+      for (const width of [375, 768, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto("/setup/schedule");
+        await expect(
+          page.getByText("Open the window at sign-in"),
+        ).toBeVisible();
+        expect(await violations(page), `at ${width}`).toEqual([]);
+      }
+    });
   });
 }
 

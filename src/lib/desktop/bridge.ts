@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import {
+  busySchema,
   fromShellSchema,
   initSchema,
   keySetSchema,
@@ -81,6 +82,11 @@ export function dataFolder(): string | undefined {
   );
 }
 
+/** The installed program; undefined outside the desktop app. */
+export function exePath(): string | undefined {
+  return real()?.state.exePath;
+}
+
 /** The value every request must carry (src/proxy.ts); undefined when nothing is to be checked. */
 export function session(): string | undefined {
   return real()?.state.session;
@@ -134,6 +140,17 @@ function pending(bridge: Bridge): Waiting {
     waiting = created;
   }
   return waiting;
+}
+
+/** Answers the shell when it asks, before quitting, what is still running. */
+export function answerBusy(running: () => string[]): void {
+  const bridge = real();
+  bridge?.listen((raw) => {
+    const message = fromShellSchema.safeParse(raw);
+    if (!message.success || message.data.type !== "busy?") return;
+    const { id } = message.data;
+    bridge.post(busySchema.parse({ type: "busy", id, running: running() }));
+  });
 }
 
 /** Shows the data folder in File Explorer; the fixture stack has no shell to do it. */

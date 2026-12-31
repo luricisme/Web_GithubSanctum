@@ -18,7 +18,12 @@ import { ensureWorktree } from "@/server/ai/worktree";
 import { getDb } from "@/server/db/client";
 import { activityEntries, resolvePushes } from "@/server/db/schema";
 import { applyApproved } from "@/server/resolve/apply";
-import { commitAndPush, prepareCommit } from "@/server/resolve/commit";
+import {
+  commitAndPush,
+  prepareCommit,
+  realCommitDeps,
+} from "@/server/resolve/commit";
+import { busySentences } from "@/server/runs/active-runs";
 import { diffOfProposal } from "@/server/resolve/diffs";
 import {
   insertProposals,
@@ -199,13 +204,25 @@ describe("commitAndPush", () => {
     await applyAll();
     const mainBefore = originTip("main");
     const message = "Address review comments\n\n- two things";
+    const deps = realCommitDeps();
+    let named: string[] = [];
     const result = await commitAndPush(
       db,
       await input(message),
       worktree,
       target(),
+      {
+        ...deps,
+        push: (pushed) => {
+          named = busySentences();
+          return deps.push(pushed);
+        },
+      },
     );
     expect(result.ok).toBe(true);
+    // What the desktop app names before it quits (feature 014).
+    expect(named).toEqual(["Commit and push to octo/world#7"]);
+    expect(busySentences()).toEqual([]);
     if (!result.ok) return;
     expect(originTip("feat/x")).toBe(result.commitOid);
     expect(originTip("main")).toBe(mainBefore);

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  desktopNotifier,
   encodeCommand,
   escapeXml,
   getNotifier,
@@ -11,8 +12,10 @@ import {
   toastScript,
 } from "@/server/notifier";
 import type { CommandResult, ToolRunner } from "@/server/exec";
+import { installBridge, removeBridge } from "../support/desktop-bridge";
 
 afterEach(() => {
+  removeBridge();
   vi.unstubAllEnvs();
 });
 
@@ -126,6 +129,36 @@ describe("powershellNotifier", () => {
     expect(
       await powershellNotifier(runner).show("t", [], "http://127.0.0.1:3000/"),
     ).toBe("failed");
+  });
+});
+
+describe("in the desktop app", () => {
+  it("asks the shell, with counts and fixed words only", async () => {
+    const shell = installBridge();
+    const result = notifyCounts(
+      { reviewRequests: 2, newComments: 0, newReviews: 1 },
+      desktopNotifier,
+    );
+    expect(shell.sent).toEqual([
+      {
+        type: "notify",
+        id: expect.any(String),
+        title: "GithubSanctum",
+        lines: ["2 review requests", "1 new review on your PRs"],
+      },
+    ]);
+    shell.reply(shell.sent[0], "shown");
+    expect(await result).toBe("shown");
+  });
+
+  it("is failed, not an error, when the shell is not there", async () => {
+    expect(await sendTestToast(desktopNotifier)).toBe("failed");
+  });
+
+  it.runIf(process.platform === "win32")("is the one that is used", () => {
+    vi.stubEnv("SANCTUM_BACKGROUND", "");
+    installBridge();
+    expect(getNotifier()).toBe(desktopNotifier);
   });
 });
 

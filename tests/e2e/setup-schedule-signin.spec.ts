@@ -1,5 +1,9 @@
 import { expect, test } from "./helpers/hydrated";
-import { resetStack } from "./helpers/stack";
+import {
+  clearFixtureDesktop,
+  resetStack,
+  setFixtureDesktop,
+} from "./helpers/stack";
 
 // The start-at-sign-in switches (specs/003-github-connection-inbox, User Story 4). The fixture
 // stack runs with the background service off, so these switches must be disabled and say why; no
@@ -27,6 +31,23 @@ test("both sign-in switches are disabled and say why on this stack @stateful", a
   await expect(browser).toHaveAccessibleDescription(
     /Also opens the inbox in your default browser when you sign in\./,
   );
+});
+
+test("in the desktop app the second switch is about its window @stateful", async ({
+  page,
+}) => {
+  setFixtureDesktop();
+  try {
+    await page.goto("/setup/schedule");
+    await expect(
+      page.getByRole("switch", { name: "Open the window at sign-in" }),
+    ).toHaveAccessibleDescription(
+      /^Also opens the app's window when you sign in\./,
+    );
+    await expect(page.getByText("browser")).toHaveCount(0);
+  } finally {
+    clearFixtureDesktop();
+  }
 });
 
 test("the stored defaults show: start at sign-in on, browser off @stateful", async ({

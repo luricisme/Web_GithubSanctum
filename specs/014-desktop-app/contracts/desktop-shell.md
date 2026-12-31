@@ -10,7 +10,7 @@ The shell is the Electron main process in `desktop/`. The web app runs in one ch
 4. A `postmaster.pid` left by an abrupt stop: stop that server with `pg_ctl stop` on this data folder. Never look for or stop PostgreSQL by process name; the machine may run another one.
 5. Start PostgreSQL on a free loopback port; compare, back up and migrate (data-model.md, "Migration state").
 6. Start the server on another free loopback port; wait until it answers.
-7. Open the window at `/welcome` when first start is not done, otherwise `/`. With `--background`, open no window.
+7. Open the window at `/welcome` when first start is not done, otherwise `/`. With `--background`, show no window: it is there but hidden, because Windows tells only a window that the session ends, and it loads the app when it is first shown.
 
 `desktop/starting.html` is shown from step 2 on. It holds the app's name and one sentence, no control and no script. It is a page like any other: it uses the app's built stylesheet and passes the same gates. `desktop/build.mjs` copies that stylesheet and its fonts from `.next/static` next to it and puts the two font classes made by `next/font` on `<html>`; it fails when it cannot find them.
 
@@ -40,9 +40,9 @@ Every request carries an `id` that its answer repeats; one without an answer aft
 
 ## Closing and quitting
 
-- Closing the window hides it. The first time, a notification says the app is still running.
+- Closing the window hides it. The first time, a notification says the app is still running. A hidden inbox is loaded again when it is shown, because the daily fetch may have run meanwhile.
 - Notification area: **Open** (also on click) and **Quit**.
-- Quit asks `busy?`; when something runs, it names it and asks. Then: stop the server, `pg_ctl stop -m fast`, exit. The same happens when Windows signs out or shuts down, without the question.
+- Quit asks `busy?`; when something runs, it names it and asks. Then: stop the server with everything it started (Copilot, git, quick checks), `pg_ctl stop -m fast`, exit. When Windows signs out or shuts down only the database is stopped, without the question: Windows gives a few seconds and ends the rest itself.
 
 ### Quit from outside
 
@@ -53,12 +53,10 @@ Every request carries an `id` that its answer repeats; one without an answer aft
 | A copy is running | It quits as above, with the same question when something is running. The command waits until that copy has ended |
 | No copy is running | Nothing to wait for |
 | Then, in both cases | A server left by an abrupt stop is stopped (step 4 of "Start"). Exit code 0 |
-| The user chose to keep the app running, or it has not ended after 60 s | Exit code 1; the app keeps running |
+| The user chose to keep the app running, or it has not ended after 60 s | Exit code 1; the app keeps running. The running copy says so with the file `kept-running` in the profile folder |
 
 ## Start at sign-in
 
 Same registry value and switches as feature 003. The command is `"<exePath>" --background`, or `"<exePath>"` when the second switch is on. That switch reads "Open the window at sign-in" in the desktop app.
 
-## Import
-
-`GithubSanctum.exe --import="<file.sql>"` loads a v0.1.0 dump made with `pg_dump --inserts`. It is refused unless the app is not running and the database has no rule sets, drafts, runs or pull requests. It runs in one transaction, before migration.
+The setting is on by default. At each start the app registers it when it is on and Windows does not have it, so it also works after a new installation over kept data. The uninstaller removes the value when it starts this installation; an update keeps it.

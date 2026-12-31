@@ -413,6 +413,7 @@ export async function startReviewJob(
     abort: new AbortController(),
   };
   registerRun(row.id, {
+    what: `AI review of ${row.owner}/${row.repo}#${row.number}`,
     async cancel() {
       cancel.requested = true;
       cancel.abort.abort(); // the issues stage (feature 011) stops with it

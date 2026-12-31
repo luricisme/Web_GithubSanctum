@@ -4,6 +4,7 @@
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import {
   copyFileSync,
+  cpSync,
   existsSync,
   mkdtempSync,
   readdirSync,
@@ -21,6 +22,8 @@ import { startFixtureServer } from "../tests/support/github-fixture-server";
 import { buildSampleFixtures } from "../tests/support/seed-from-sample";
 
 const dist = resolve(import.meta.dirname, "..", "dist");
+/** The made-up next version of desktop:build -- --next. */
+const next = join(dist, "next");
 const local = process.env.LOCALAPPDATA ?? "";
 const installed = join(local, "Programs", "GithubSanctum");
 const home = join(local, "GithubSanctum");
@@ -31,7 +34,19 @@ const uninstallerName = "Uninstall GithubSanctum.exe";
 const GITHUB_KEY = "fixture-key-github";
 const FIRST_PAGE = "Enter your keys";
 const INBOX = "Pull requests";
+const RULE_SET = "Kept through the update";
+const NEWER_DATA = "Your data was written by a newer version";
+const RUN_KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+const RUN_NAME = "GithubSanctum";
 let githubPort = 0;
+
+/** What Windows starts at sign-in under the app's name, or nothing. */
+function signInCommand(): string | undefined {
+  const { stdout } = spawnSync("reg", ["query", RUN_KEY, "/v", RUN_NAME], {
+    encoding: "utf8",
+  });
+  return /REG_SZ\s+(.*?)\s*$/m.exec(stdout)?.[1];
+}
 
 const inTheWay = [
   installed,
@@ -39,6 +54,7 @@ const inTheWay = [
   join(home, "electron"),
   join(home, "data"),
 ].filter((path) => existsSync(path));
+if (signInCommand()) inTheWay.push(`${RUN_KEY}\\${RUN_NAME}`);
 if (inTheWay.length > 0) {
   console.error(`Already on this computer, so nothing was run: ${inTheWay}`);
   process.exit(1);
@@ -77,17 +93,17 @@ const execute = (file: string, args: string[]) =>
     timeout: 300_000,
   });
 
-function setup(dataFolder?: string) {
-  const name = readdirSync(dist).find((n) => /-Setup-.*\.exe$/.test(n));
+function setup(dataFolder?: string, from = dist) {
+  const name = readdirSync(from).find((n) => /-Setup-.*\.exe$/.test(n));
   if (!name) throw new Error("No installer in dist/. Run desktop:build first.");
   const args = dataFolder ? ["/S", `/DATADIR="${dataFolder}"`] : ["/S"];
-  return execute(join(dist, name), args);
+  return execute(join(from, name), args);
 }
 
-function install(dataFolder?: string) {
-  const { status, error } = setup(dataFolder);
+function install(dataFolder?: string, from = dist) {
+  const { status, error } = setup(dataFolder, from);
   check("the installer ends with 0", status === 0, error ?? status);
-  const missing = files(join(dist, "win-unpacked")).filter(
+  const missing = files(join(from, "win-unpacked")).filter(
     (name) => !existsSync(join(installed, name)),
   );
   check("every packed file is installed", missing.length === 0, missing);
@@ -106,15 +122,10 @@ function uninstall() {
   check("the app's folder is gone", !existsSync(installed));
 }
 
-function running(): string[] {
+function powershell(command: string): string[] {
   const out = execFileSync(
     "powershell.exe",
-    [
-      "-NoProfile",
-      "-NonInteractive",
-      "-Command",
-      "Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($env:SANCTUM_DIR, 'OrdinalIgnoreCase') } | ForEach-Object { $_.Name }",
-    ],
+    ["-NoProfile", "-NonInteractive", "-Command", command],
     {
       env: { ...process.env, SANCTUM_DIR: `${installed}\\` },
       encoding: "utf8",
@@ -123,15 +134,41 @@ function running(): string[] {
   return out.split(/\r?\n/).filter(Boolean);
 }
 
+const running = () =>
+  powershell(
+    "Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($env:SANCTUM_DIR, 'OrdinalIgnoreCase') } | ForEach-Object { $_.Name }",
+  );
+
+/** The app's processes that show a window, after `then` was done to each of them. */
+const windows = (then = "") =>
+  powershell(
+    `Get-Process GithubSanctum -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($env:SANCTUM_DIR, 'OrdinalIgnoreCase') -and $_.MainWindowHandle -ne 0 } | ForEach-Object { $_.Id; ${then} }`,
+  ).length;
+
+async function waitForWindows(what: string, count: number) {
+  const deadline = Date.now() + 15_000;
+  while (windows() !== count) {
+    if (Date.now() > deadline) throw new Error(`${what}: not after 15 s`);
+    await pause(300);
+  }
+  check(what, true);
+}
+
 /**
  * Starts the app, waits for the page with this heading, which needs the shell, the server and the
  * database, and does `work` there. Returns how long the page took.
  */
-async function start(heading: string, work?: (window: Page) => Promise<void>) {
+async function start(
+  heading: string,
+  work?: (window: Page) => Promise<void>,
+  /** Done as soon as the app can be reached, for a start that does not open the page by itself. */
+  before?: () => Promise<void>,
+) {
   const started = Date.now();
   // Not Playwright's own Electron support: its debugger keeps the main process from ending.
   const port = await freePort();
-  spawn(app, [`--remote-debugging-port=${port}`], {
+  const mode = before ? ["--background"] : [];
+  spawn(app, [`--remote-debugging-port=${port}`, ...mode], {
     stdio: "ignore",
     env: {
       ...process.env,
@@ -147,6 +184,7 @@ async function start(heading: string, work?: (window: Page) => Promise<void>) {
       .connectOverCDP(`http://127.0.0.1:${port}`)
       .catch(() => undefined);
   }
+  await before?.();
   const [context] = browser.contexts();
   const window = context.pages()[0] ?? (await context.waitForEvent("page"));
   await window
@@ -185,6 +223,19 @@ async function seeNoConnection(window: Page) {
   check("a removed GitHub key does not come back", true);
 }
 
+async function addRuleSet(window: Page) {
+  await window.goto(new URL("/setup/rule-sets", window.url()).href);
+  await window.getByLabel("New rule set").fill(RULE_SET);
+  await window.getByRole("button", { name: "Create", exact: true }).click();
+  await seeRuleSet(window);
+}
+
+async function seeRuleSet(window: Page) {
+  await window.goto(new URL("/setup/rule-sets", window.url()).href);
+  await window.getByRole("button", { name: `Duplicate ${RULE_SET}` }).waitFor();
+  check("the rule set is there", true);
+}
+
 /** The key must be readable in no file of the data folder: keys, database, logs. */
 function checkKeyIsHidden(dataFolder: string) {
   const found = files(dataFolder).filter((name) =>
@@ -205,6 +256,19 @@ const wasShutDown = (dataFolder: string) =>
   );
 
 async function main() {
+  await timed("packing the next version", () => {
+    const { status } = spawnSync(
+      process.execPath,
+      [
+        resolve(dist, "..", "node_modules/tsx/dist/cli.mjs"),
+        join(import.meta.dirname, "desktop-build.ts"),
+        "--next",
+      ],
+      { stdio: ["ignore", "ignore", "inherit"], timeout: 600_000 },
+    );
+    check("the next version is packed", status === 0, status);
+  });
+
   const refused = setup(join(temporary, "Nguyễn Văn Đức"));
   check("a folder with accented letters is refused", refused.status === 2);
   check("and nothing is installed", !existsSync(installed));
@@ -221,12 +285,15 @@ async function main() {
   checkKeyIsHidden(first);
   check("PostgreSQL was shut down properly", wasShutDown(first));
 
+  await workInTheBackground(first);
+
   const took = await start(INBOX, seeConnection);
   check("a later start takes under 10 s", took < 10_000, `${took} ms`);
 
   await timed("removal while the app is running", uninstall);
   check("PostgreSQL was shut down properly", wasShutDown(first));
   check("the data is kept", existsSync(join(first, "pgdata", "PG_VERSION")));
+  check("nothing is left to start at sign-in", !signInCommand());
 
   // The kept folder wins over /DATADIR=.
   await timed("installation over kept data", () => install(second));
@@ -248,14 +315,106 @@ async function main() {
   await timed("installation with a new data folder, app running", () =>
     install(second),
   );
-  await start(FIRST_PAGE);
+  await start(FIRST_PAGE, async (window) => {
+    await enterGithubKey(window);
+    await addRuleSet(window);
+  });
   check("a new database is there", existsSync(join(second, "pgdata")));
-  quit();
+
+  await updateAndGoBack(second);
   uninstall();
   check(
     "the default data folder is untouched",
     !existsSync(join(home, "data")),
   );
+}
+
+/** User story 5, with the app installed on `folder` and its first start done. */
+async function workInTheBackground(folder: string) {
+  const log = () => readFileSync(join(folder, "logs", "app.log"), "utf8");
+  await start(INBOX);
+  await waitForWindows("the app has a window", 1);
+  windows("[void]$_.CloseMainWindow()");
+  await waitForWindows("closing the window hides it", 0);
+  check("the database goes on", running().includes("postgres.exe"));
+  await pause(2_000);
+  const notices = () => log().split("Notice about closing: shown").length - 1;
+  check("and the app says so", notices() === 1, notices());
+  spawn(app, { stdio: "ignore" });
+  await waitForWindows("starting the app again shows the window", 1);
+  windows("[void]$_.CloseMainWindow()");
+  await waitForWindows("it can be closed again", 0);
+  await pause(2_000);
+  check("without a second notice", notices() === 1, notices());
+  quit();
+
+  check(
+    "Windows starts the app at sign-in, without its window",
+    signInCommand() === `"${app}" --background`,
+    signInCommand(),
+  );
+  await start(INBOX, undefined, async () => {
+    const deadline = Date.now() + 60_000;
+    while (!running().includes("postgres.exe")) {
+      if (Date.now() > deadline) throw new Error("No database was started.");
+      await pause(500);
+    }
+    await pause(5_000);
+    check("a start in the background shows no window", windows() === 0);
+    spawn(app, ["--background"], { stdio: "ignore" });
+    await pause(3_000);
+    check("nor does a second one", windows() === 0);
+    spawn(app, { stdio: "ignore" });
+  });
+  await waitForWindows("then starting the app shows the inbox", 1);
+  quit();
+}
+
+/** User story 4, with the app running on `folder` and a key and a rule set in it. */
+async function updateAndGoBack(folder: string) {
+  const backups = join(folder, "backups");
+  const chosen = readFileSync(locationFile, "utf16le");
+  check("no backup without an update", !existsSync(backups));
+
+  await timed("update while the app is running", () =>
+    install(undefined, next),
+  );
+  check("the older version stopped its database", wasShutDown(folder));
+  check(
+    "the data folder stays chosen",
+    readFileSync(locationFile, "utf16le") === chosen,
+  );
+  await timed("first start after the update", () =>
+    start(INBOX, async (window) => {
+      await seeConnection(window);
+      await seeRuleSet(window);
+    }),
+  );
+  quit();
+  await start(INBOX);
+  quit();
+  const made = readdirSync(backups);
+  check("one backup was made", made.length === 1, made);
+
+  install();
+  spawn(app, { stdio: "ignore" });
+  const appLog = join(folder, "logs", "app.log");
+  const deadline = Date.now() + 60_000;
+  while (!readFileSync(appLog, "utf8").includes(NEWER_DATA)) {
+    if (Date.now() > deadline)
+      throw new Error("The older version did not refuse the newer data.");
+    await pause(500);
+  }
+  check("the older version refuses the newer data", true);
+  check("and leaves no database running", !running().includes("postgres.exe"));
+  quit();
+
+  // As described in the README, "Restore a backup".
+  renameSync(join(folder, "pgdata"), join(folder, "pgdata.old"));
+  cpSync(join(backups, made[0]), join(folder, "pgdata"), { recursive: true });
+  await start(INBOX, seeRuleSet);
+  check("the older version opens the restored backup", true);
+  quit();
 }
 
 function cleanUp() {
@@ -266,6 +425,8 @@ function cleanUp() {
     } catch (error) {
       console.error(error);
     }
+  if (signInCommand()?.startsWith(`"${app}"`))
+    spawnSync("reg", ["delete", RUN_KEY, "/v", RUN_NAME, "/f"]);
   rmSync(locationFile, { force: true });
   for (const folder of [join(home, "electron"), temporary])
     rmSync(folder, { recursive: true, force: true, maxRetries: 10 });

@@ -1,6 +1,13 @@
-import { app, dialog, safeStorage, shell, type BrowserWindow } from "electron";
+import {
+  app,
+  dialog,
+  safeStorage,
+  shell,
+  type BrowserWindow,
+  type Tray,
+} from "electron";
 import { randomBytes } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
@@ -11,6 +18,7 @@ import {
   type Request,
   type SaveKeys,
 } from "@/lib/desktop/messages";
+import { appId } from "./builder.json";
 import {
   findDataFolder,
   holdsData,
@@ -25,18 +33,22 @@ import {
   isFirstStart,
   startPostgres,
   stopPostgres,
+  stopPostgresNow,
   type PostgresFiles,
 } from "./postgres";
-import { createStop, quitFromOutside } from "./quit";
+import { createQuit, createStop, quitFromOutside } from "./quit";
 import { startServer, type Server } from "./server";
 import { startApp, StartError } from "./start";
-import { createWindow, openApp, showWindow } from "./window";
+import { createTray, notify } from "./tray";
+import { createWindow, openApp, openPage, showWindow } from "./window";
 
 // The desktop shell (specs/014-desktop-app/contracts/desktop-shell.md).
 
 const home = homeFolder();
 // Fixed, not in the data folder: the single-instance lock lives here and is needed first.
 app.setPath("userData", join(home, "electron"));
+// The name the installer gives the Start menu entry; Windows shows no notification without it.
+app.setAppUserModelId(appId);
 
 // The server, PostgreSQL and the migrations: beside the packaged app, or in the build's staging folder.
 const resources = app.isPackaged
@@ -60,9 +72,14 @@ let keys: KeySet = NO_KEYS;
 let databasePassword = "";
 let firstPage = "/";
 let server: Server | undefined;
+let origin: string | undefined;
 let window: BrowserWindow | undefined;
-/** True while a message box waits: nothing is running then, so the app may end at once. */
-let waitingForUser = false;
+let tray: Tray | undefined;
+/** Started at sign-in: the window stays hidden, and the app is not opened in it, until it is asked for. */
+let background = process.argv.includes("--background");
+let opened = false;
+/** Resolves when a message box opens; a new one for each. */
+let question = Promise.withResolvers<void>();
 
 let log: (text: string) => void = console.error;
 const secrets = () => [
@@ -75,7 +92,7 @@ const secrets = () => [
 ];
 
 async function ask(options: Electron.MessageBoxOptions): Promise<number> {
-  waitingForUser = true;
+  question.resolve();
   try {
     return (
       await dialog.showMessageBox({
@@ -85,7 +102,7 @@ async function ask(options: Electron.MessageBoxOptions): Promise<number> {
       })
     ).response;
   } finally {
-    waitingForUser = false;
+    question = Promise.withResolvers();
   }
 }
 
@@ -170,7 +187,7 @@ async function answer(request: Request): Promise<unknown> {
       if (dataFolder) await shell.openPath(dataFolder);
       return null;
     case "notify":
-      return "failed"; // until T057 gives notifications their desktop form
+      return notify(request.title, request.lines, () => void show("/"));
   }
 }
 
@@ -185,28 +202,69 @@ const stop = createStop(
 );
 
 let starting: Promise<unknown> = Promise.resolve();
-let quitting = false;
 
-async function quit() {
-  // `--quit` asks again every half second, and closing the window ends up here as well.
-  if (quitting) return;
-  quitting = true;
-  // A start that is under way is let finish, so nothing it launches is left behind.
-  if (!waitingForUser) await starting;
-  await stop();
-  log("GithubSanctum has stopped");
-  app.exit(0);
+/** There once the user has answered `--quit` that the app must go on; `--quit` waits for it. */
+const keptFile = join(app.getPath("userData"), "kept-running");
+
+const quit = createQuit({
+  // A start that asks something launches nothing more, and its answer may never come.
+  started: () => Promise.race([starting, question.promise]),
+  running: async () => (await server?.running()) ?? [],
+  confirm: async (running) =>
+    (await ask({
+      type: "warning",
+      message: "Quit while this is running?",
+      detail: `${running.join("\n")}\n\nQuitting stops it before it is finished.`,
+      buttons: ["Keep running", "Quit"],
+      defaultId: 0,
+      cancelId: 0,
+    })) === 1,
+  kept: () => writeFileSync(keptFile, ""),
+  async stop() {
+    await stop();
+    log("GithubSanctum has stopped");
+    tray?.destroy();
+    app.exit(0);
+  },
+});
+
+/** Shows the window with `page`, or with what it showed before. */
+async function show(page?: string) {
+  if (!window || window.isDestroyed()) return;
+  background = false;
+  const { webContents } = window;
+  const wasHidden = !window.isVisible();
+  showWindow(window);
+  if (origin && !opened) await openFirst(page);
+  else if (origin && page) await openPage(window, `${origin}${page}`);
+  // The daily fetch may have run since the inbox was hidden.
+  else if (wasHidden && webContents.getURL() === `${origin}/`)
+    webContents.reload();
+}
+
+async function openFirst(page = firstPage) {
+  if (!window || !origin) return;
+  opened = true;
+  await openApp(window, origin, page, sessionValue);
+}
+
+/** Closing only hides the window. The first time, a notification says so. */
+function hide() {
+  window?.hide();
+  const told = join(app.getPath("userData"), "told-still-running");
+  if (existsSync(told)) return;
+  writeFileSync(told, "");
+  void notify(
+    "GithubSanctum is still running",
+    ["Open or quit it from its icon in the notification area."],
+    () => void show(),
+  ).then((result) => log(`Notice about closing: ${result}`));
 }
 
 async function showError(sentence: string, error?: unknown) {
-  if (error)
-    log(
-      error instanceof Error ? (error.stack ?? String(error)) : String(error),
-    );
-  if (window && !window.isDestroyed()) {
-    window.removeAllListeners("closed"); // or the app would quit before the message is read
-    window.destroy();
-  }
+  for (let e = error; e; e = e instanceof Error ? e.cause : undefined)
+    log(e instanceof Error ? (e.stack ?? String(e)) : String(e));
+  if (window && !window.isDestroyed()) window.destroy();
   await ask({
     type: "error",
     message: sentence,
@@ -219,8 +277,19 @@ async function showError(sentence: string, error?: unknown) {
 
 async function run() {
   await app.whenReady();
-  window = createWindow();
-  window.on("closed", () => void quit());
+  window = createWindow(background);
+  window.on("close", (event) => {
+    event.preventDefault();
+    hide();
+  });
+  // Windows signs out or shuts down: no time for questions, or for anything that is not done at once.
+  window.on("session-end", () => {
+    if (dataFolder) stopPostgresNow(postgresFiles(dataFolder));
+    void server?.stop(); // or its end would be reported as a failure
+    log("GithubSanctum has stopped: the Windows session ends");
+    app.exit(0);
+  });
+  tray = await createTray({ open: () => void show(), quit: () => void quit() });
   starting = startApp({
     dataFolder: chosenDataFolder,
     async restrictAccess(folder) {
@@ -262,8 +331,9 @@ async function run() {
       });
       return server.origin;
     },
-    async openWindow(origin) {
-      if (window) await openApp(window, origin, firstPage, sessionValue);
+    async openWindow(at) {
+      origin = at;
+      if (!background) await openFirst();
     },
     stop,
     showError,
@@ -273,8 +343,10 @@ async function run() {
 
 if (process.argv.includes("--quit")) {
   app.disableHardwareAcceleration();
+  rmSync(keptFile, { force: true });
   void quitFromOutside({
     takeLock: () => app.requestSingleInstanceLock(),
+    kept: () => existsSync(keptFile),
     async stopLeftoverDatabase() {
       const { folder, missing } = await findDataFolder(home);
       if (!missing) await stopPostgres(postgresFiles(folder));
@@ -289,7 +361,7 @@ if (process.argv.includes("--quit")) {
 } else {
   app.on("second-instance", (_event, argv) => {
     if (argv.includes("--quit")) void quit();
-    else showWindow(window);
+    else if (!argv.includes("--background")) void show();
   });
   app.on("before-quit", (event) => {
     event.preventDefault();

@@ -34,13 +34,3 @@ Use a machine or virtual machine that never had the project's tools.
 ## Keys do not leak (SC-004)
 
 With recognisable fake values accepted by the fixture servers, search `pgdata`, `backups`, `logs`, the Chromium profile, every page's HTML and the environment and command line of each child process. Expect no match. `keys.bin` must not contain them in readable form.
-
-## Bringing over v0.1.0 data
-
-With the web version's database running, in its checkout:
-
-```sh
-podman compose exec -T db pg_dump -U sanctum -d sanctum --inserts --clean --if-exists > old.sql
-```
-
-Quit the desktop app, then run `GithubSanctum.exe --import="C:\path\old.sql"`. Expect the same rule sets, drafts and activity. The old database is only read.

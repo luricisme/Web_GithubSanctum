@@ -7,7 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import type { SchedulePage } from "@/lib/settings/schedule-page";
 import { StatusNote } from "./StatusNote";
 
-// Start at Windows sign-in and the optional browser tab. A change is shown at once and reverts by
+// Start at Windows sign-in and the optional browser tab, in the desktop app its window. A change is shown at once and reverts by
 // itself, with a message, when Windows does not keep it.
 export function SignInControls({ signIn }: { signIn: SchedulePage["signIn"] }) {
   const id = useId();
@@ -77,10 +77,14 @@ export function SignInControls({ signIn }: { signIn: SchedulePage["signIn"] }) {
         />
         <div>
           <Label htmlFor={`${id}-browser`}>
-            Open the inbox in the browser at sign-in
+            {signIn.desktop
+              ? "Open the window at sign-in"
+              : "Open the inbox in the browser at sign-in"}
           </Label>
           <p id={`${id}-browser-help`} className="m-0 text-xs text-muted">
-            Also opens the inbox in your default browser when you sign in.
+            {signIn.desktop
+              ? "Also opens the app's window when you sign in."
+              : "Also opens the inbox in your default browser when you sign in."}
             {signIn.disabledReason ? ` ${signIn.disabledReason}.` : ""}
             {!signIn.disabledReason && !autostart
               ? " Turn on start at sign-in first."

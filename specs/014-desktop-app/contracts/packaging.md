@@ -48,4 +48,4 @@ No process is ended by force. Until step 2 has passed, no file, registry value o
 
 ## CI
 
-One new job, `desktop`, on `windows-latest`: build, a folder with accented letters is refused, silent install into a folder with spaces, start, save a key against the fixture GitHub, quit, start again, update and uninstall with the app running, install again after the data folder was deleted. The installer is kept as an artifact. `CI gate` requires the job.
+One new job, `desktop`, on `windows-latest`: build, a folder with accented letters is refused, silent install into a folder with spaces, start, save a key against the fixture GitHub, quit, start again, update and uninstall with the app running, install again after the data folder was deleted. Then an update to a made-up next version with one more migration (`desktop:build -- --next`, packed from the same parts into `dist/next`): one backup, everything kept, the first version refuses that data and opens the restored backup. The installer is kept as an artifact. `CI gate` requires the job.

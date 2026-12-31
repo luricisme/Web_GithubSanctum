@@ -97,6 +97,20 @@ Var DataDir
 
 !ifdef BUILD_UNINSTALLER
 
+; The app registers its start at sign-in itself (src/server/autostart.ts). An update keeps it, and so does a
+; value that starts another program under the same name: a checkout of the web version uses it too.
+!macro customUnInstall
+  ${IfNot} ${isUpdated}
+    ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "GithubSanctum"
+    StrCpy $1 '"$INSTDIR\${APP_EXECUTABLE_FILENAME}"'
+    StrLen $2 $1
+    StrCpy $0 $0 $2
+    ${If} $0 == $1
+      DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "GithubSanctum"
+    ${EndIf}
+  ${EndIf}
+!macroend
+
 !macro customUnInit
   !insertmacro ReadLocation $DataDir
   ${If} $DataDir == ""

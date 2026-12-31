@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  applyDefaultAutostart,
   getAutostart,
   parseQuery,
   RUN_KEY,
@@ -185,12 +184,18 @@ describe("setAutostart", () => {
     expect(reg.calls).toEqual([]);
   });
 
-  it("is unsupported in the desktop app, which has no script to register", async () => {
-    installBridge();
+  it("registers the installed program in the desktop app, without its window unless asked", async () => {
+    installBridge({ exePath: "C:\\My Apps\\GithubSanctum.exe" });
     try {
-      const reg = fakeRegistry();
-      await applyDefaultAutostart({ runner: reg.runner, cwd: FOLDER });
-      expect(reg.calls).toEqual([]);
+      const reg = fakeRegistry(null);
+      expect((await setAutostart(true, false, deps(reg.runner))).ok).toBe(true);
+      expect(reg.value()).toBe('"C:\\My Apps\\GithubSanctum.exe" --background');
+      expect((await setAutostart(true, true, deps(reg.runner))).ok).toBe(true);
+      expect(reg.value()).toBe('"C:\\My Apps\\GithubSanctum.exe"');
+      expect(await getAutostart(deps(reg.runner))).toEqual({
+        enabled: true,
+        openBrowser: true,
+      });
     } finally {
       removeBridge();
     }

@@ -79,12 +79,11 @@ desktop/
 ├── start.ts             # start order and its failures, without Electron so it can be tested
 ├── server.ts            # the Next.js server process and the shell's end of the bridge
 ├── log.ts               # app.log: rotation, no secrets
-├── postgres.ts          # create, start, stop, leftover, backup, migrate, import
+├── postgres.ts          # create, start, stop, leftover, backup, migrate
 ├── quit.ts              # clean stop, and --quit for the installer
 ├── keys.ts              # keys.bin
 ├── data-folder.ts       # location.txt, access rights
 ├── window.ts, navigation.ts, tray.ts, starting.html
-├── import.ts            # one-time import of v0.1.0 data
 ├── server-entry.js      # bridge, then the Next.js server
 ├── build.mjs, builder.json, tsconfig.json
 └── installer.nsh        # data folder step, stopping a running app
@@ -111,7 +110,7 @@ src/
 1. **Bridge**: prove that keys and the session value reach the Next.js server through `globalThis`, including `proxy.ts`. The trial did not cover this. At the same time, bring the install time down (research R8): the trial took over 4 minutes.
 2. **Shell and database** (stories 1 and 4).
 3. **Keys and pages** (stories 2 and 3).
-4. **Background** (story 5), **installer and CI job** (story 1), **import** (story 6).
+4. **Background** (story 5), **installer and CI job** (story 1).
 5. **Texts and README**; then a check on a clean machine, which only a person can do.
 
 ## Complexity Tracking

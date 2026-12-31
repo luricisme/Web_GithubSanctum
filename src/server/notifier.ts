@@ -1,3 +1,4 @@
+import { isDesktop, send } from "@/lib/desktop/bridge";
 import { getRuntimeConfig } from "@/lib/env";
 import { runCommand, type ToolRunner } from "@/server/exec";
 import type { NewCounts } from "@/server/inbox/diff";
@@ -103,6 +104,12 @@ export function powershellNotifier(runner?: ToolRunner): Notifier {
   };
 }
 
+/** The desktop shell shows it under the app's own name; a click opens the inbox in the app's window. */
+export const desktopNotifier: Notifier = {
+  show: (title, lines) =>
+    send({ type: "notify", title, lines }).catch(() => "failed"),
+};
+
 export const noopNotifier: Notifier = {
   async show() {
     return "failed";
@@ -114,7 +121,8 @@ export function notificationsSupported(): boolean {
 }
 
 export function getNotifier(): Notifier {
-  return notificationsSupported() ? powershellNotifier() : noopNotifier;
+  if (!notificationsSupported()) return noopNotifier;
+  return isDesktop() ? desktopNotifier : powershellNotifier();
 }
 
 /** Shows the toast for a set of counts, with the link to the inbox. */

@@ -1,5 +1,9 @@
 import { utilityProcess, type UtilityProcess } from "electron";
+import { execFile } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { join } from "node:path";
 import {
+  busySchema,
   initSchema,
   requestSchema,
   type InitMessage,
@@ -12,8 +16,14 @@ import { freePort } from "./postgres";
 
 const READY_LIMIT_MS = 60_000;
 const STOP_LIMIT_MS = 5_000;
+const BUSY_LIMIT_MS = 5_000;
 
-export type Server = { origin: string; stop(): Promise<void> };
+export type Server = {
+  origin: string;
+  /** The AI runs and pushes under way, as sentences. A server that does not answer has none to save. */
+  running(): Promise<string[]>;
+  stop(): Promise<void>;
+};
 
 type Options = {
   /** desktop/server-entry.js */
@@ -49,6 +59,7 @@ function environment(port: number) {
 
 function handleRequests(child: UtilityProcess, options: Options) {
   child.on("message", async (raw) => {
+    if (busySchema.safeParse(raw).success) return; // for `running` below
     const request = requestSchema.safeParse(raw);
     if (!request.success) return options.log("Unknown message from the server");
     try {
@@ -58,6 +69,19 @@ function handleRequests(child: UtilityProcess, options: Options) {
       // No answer: the server's own time limit turns this into a failure there.
       options.log(`${request.data.type} failed: ${String(error)}`);
     }
+  });
+}
+
+/** Ends the server and what it started: Copilot, git and quick checks would go on without it. */
+function endTree(child: UtilityProcess) {
+  if (child.pid === undefined) return child.kill();
+  const taskkill = join(
+    process.env.SystemRoot ?? "C:\\Windows",
+    "System32",
+    "taskkill.exe",
+  );
+  execFile(taskkill, ["/PID", String(child.pid), "/T", "/F"], (error) => {
+    if (error) child.kill();
   });
 }
 
@@ -88,12 +112,31 @@ export async function startServer(options: Options): Promise<Server> {
   const stop = async () => {
     stopping = true;
     if (ended) return;
-    child.kill();
+    endTree(child);
     await Promise.race([
       exit,
       new Promise((done) => setTimeout(done, STOP_LIMIT_MS)),
     ]);
   };
+
+  const running = () =>
+    new Promise<string[]>((done) => {
+      if (ended) return done([]);
+      const id = randomUUID();
+      const finish = (sentences: string[]) => {
+        clearTimeout(timer);
+        child.off("message", listen);
+        done(sentences);
+      };
+      const listen = (raw: unknown) => {
+        const answer = busySchema.safeParse(raw);
+        if (answer.success && answer.data.id === id)
+          finish(answer.data.running);
+      };
+      const timer = setTimeout(() => finish([]), BUSY_LIMIT_MS);
+      child.on("message", listen);
+      child.postMessage({ type: "busy?", id });
+    });
 
   const deadline = Date.now() + READY_LIMIT_MS;
   while (!ready) {
@@ -109,5 +152,5 @@ export async function startServer(options: Options): Promise<Server> {
     }
     await new Promise((done) => setTimeout(done, 100));
   }
-  return { origin, stop };
+  return { origin, running, stop };
 }

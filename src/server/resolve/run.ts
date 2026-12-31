@@ -211,6 +211,7 @@ export async function startResolveJob(
 
   const cancel = { requested: false, handle: null as RunHandle | null };
   registerRun(resolveKey(row.id), {
+    what: `AI fix for ${row.owner}/${row.repo}#${row.number}`,
     async cancel() {
       cancel.requested = true;
       await cancel.handle?.cancel();

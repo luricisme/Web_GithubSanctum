@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  answerBusy,
   databaseUrl,
   isDesktop,
   keys,
@@ -47,6 +48,16 @@ describe("the bridge to the desktop shell", () => {
     } catch (error) {
       expect(String(error)).not.toContain("fixture-pass");
     }
+  });
+
+  it("tells the shell what is running when it asks before quitting", () => {
+    const running = ["AI review of octo/world#7"];
+    answerBusy(() => running); // outside the desktop app nobody asks
+    const shell = installBridge();
+    answerBusy(() => running);
+    shell.deliver({ type: "busy?", id: "q1" });
+    shell.deliver({ type: "reply", id: "q2", result: null });
+    expect(shell.sent).toEqual([{ type: "busy", id: "q1", running }]);
   });
 
   it("pairs each answer with its question", async () => {

@@ -30,7 +30,11 @@ import {
   reviewDrafts,
   reviewRuns,
 } from "@/server/db/schema";
-import { cancelActiveRun, isLiveRun } from "@/server/runs/active-runs";
+import {
+  busySentences,
+  cancelActiveRun,
+  isLiveRun,
+} from "@/server/runs/active-runs";
 import { deleteComment, editComment } from "@/server/review/edit";
 import {
   startReviewJob,
@@ -488,7 +492,9 @@ describe("batches", () => {
       isLiveRun,
     )) as StartedJob;
     runId = started.runId;
+    expect(busySentences()).toEqual(["AI review of octo/world#7"]);
     await started.done;
+    expect(busySentences()).toEqual([]);
     const [row] = await db
       .select()
       .from(reviewRuns)

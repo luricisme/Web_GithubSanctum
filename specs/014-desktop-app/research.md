@@ -32,12 +32,6 @@ Decisions come from a throwaway trial on 2026-12-31 on one Windows 11 machine: r
 
 **Alternative**: shipping `pg_dump` from another source, a second set of binaries to keep in step.
 
-## R5. Import of v0.1.0 data
-
-**Decision**: a dump made with `pg_dump --inserts`, run through the existing driver in one transaction after removing the `\restrict` and `\unrestrict` lines `pg_dump` adds. Tested with made-up data: tables, migration history, multi-line Vietnamese text and id sequences arrived intact. The dump clears `search_path`, so the app must reconnect afterwards.
-
-**Alternative**: the existing `npm run db:backup` format uses `COPY`, which needs `psql`.
-
 ## R6. Keys
 
 **Decision**: Electron `safeStorage`, in the shell, passed to the server by message (contracts/desktop-shell.md). In the trial a value was read back after restarts and not found in readable form in the file.

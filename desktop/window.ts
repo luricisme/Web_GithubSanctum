@@ -4,8 +4,8 @@ import { decide } from "./navigation";
 
 // The window (contracts/desktop-shell.md, "Window"). Page content gets no access to the computer.
 
-/** Shows desktop/starting.html until `openApp` replaces it. */
-export function createWindow(): BrowserWindow {
+/** Shows desktop/starting.html until `openApp` replaces it; in the background it stays hidden. */
+export function createWindow(background: boolean): BrowserWindow {
   // Hidden until Alt is pressed; it carries the keys for copy, paste, reload and text size.
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
@@ -42,8 +42,9 @@ export function createWindow(): BrowserWindow {
       nodeIntegration: false,
     },
   });
-  window.once("ready-to-show", () => window.show());
-  void window.loadFile(join(__dirname, "starting.html"));
+  if (!background) window.once("ready-to-show", () => window.show());
+  // Opening the app before this page is complete makes it fail, which does not matter.
+  window.loadFile(join(__dirname, "starting.html")).catch(() => {});
   return window;
 }
 
@@ -76,7 +77,14 @@ export async function openApp(
     if (decision === "browser") void shell.openExternal(url);
     return { action: "deny" };
   });
-  await window.loadURL(`${origin}${path}`);
+  await openPage(window, `${origin}${path}`);
+}
+
+/** A page that is left before it is complete, by a click or a reload, is not a failure. */
+export async function openPage(window: BrowserWindow, url: string) {
+  await window.loadURL(url).catch((error) => {
+    if (error?.code !== "ERR_ABORTED") throw error;
+  });
 }
 
 export function showWindow(window: BrowserWindow | undefined) {

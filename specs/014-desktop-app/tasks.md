@@ -11,12 +11,12 @@ description: "Task list for Feature 014: Desktop app"
 
 **Tests**: REQUIRED by the constitution (VIII). Within a story, write the tests first and confirm they fail before implementing.
 
-**Organization**: Tasks are grouped by user story: US1, US2 and US3 (P1), US4 and US5 (P2), US6 (P3).
+**Organization**: Tasks are grouped by user story: US1, US2 and US3 (P1), US4 and US5 (P2).
 
 ## Format: `[ID] [P?] [Story] Description`
 
 - **[P]**: Can run in parallel (different files, no dependencies on incomplete tasks)
-- **[Story]**: Which user story this task belongs to (US1 to US6)
+- **[Story]**: Which user story this task belongs to (US1 to US5)
 - T069 to T072 were added after `/speckit-analyze`; they stand in the phase where they are due, so the other numbers did not change.
 - Paths are from the repository root. The shell lives in `desktop/`, the web app in `src/`.
 
@@ -160,10 +160,10 @@ description: "Task list for Feature 014: Desktop app"
 
 **Independent Test**: update a build with data to one with an extra migration and find everything unchanged.
 
-- [ ] T050 [P] [US4] Add `tests/unit/desktop/migration-state.test.ts`: the four rows of data-model.md "Migration state"; a failed backup starts no migration; a copy left as `.part` is not counted as a backup; the sixth backup removes the oldest
-- [ ] T051 [US4] Add to `desktop/postgres.ts` the comparison with the shipped journal, the stopped-database copy into `backups/`, the limit of five, and the refusal of newer data (FR-008, FR-009)
-- [ ] T052 [US4] Extend `scripts/desktop-smoke.ts`: save data and a key, install a second build with a higher version and one extra test-only migration over it while the app is running, and check that the first build stopped cleanly (`postgres.log`), the data folder was not asked for, one backup exists, and data and key are unchanged (SC-005); then start the older build on that data and see it refuse. The extra migration is made in the staging folder, never in `drizzle/`
-- [ ] T053 [US4] Write "Restore a backup" and "Remove your data" for the desktop app in `README.md`
+- [X] T050 [P] [US4] Add `tests/unit/desktop/migration-state.test.ts`: the four rows of data-model.md "Migration state"; a failed backup starts no migration; a copy left as `.part` is not counted as a backup; the sixth backup removes the oldest
+- [X] T051 [US4] Add to `desktop/postgres.ts` the comparison with the shipped journal, the stopped-database copy into `backups/`, the limit of five, and the refusal of newer data (FR-008, FR-009)
+- [X] T052 [US4] Extend `scripts/desktop-smoke.ts`: save data and a key, install a second build with a higher version and one extra test-only migration over it while the app is running, and check that the first build stopped cleanly (`postgres.log`), the data folder was not asked for, one backup exists, and data and key are unchanged (SC-005); then start the older build on that data and see it refuse. The extra migration is made in the staging folder, never in `drizzle/`
+- [X] T053 [US4] Write "Restore a backup" and "Remove your data" for the desktop app in `README.md`
 
 **Checkpoint**: updates are safe.
 
@@ -175,26 +175,20 @@ description: "Task list for Feature 014: Desktop app"
 
 **Independent Test**: close the window, let a scheduled fetch run and click its notification; then quit and find no process left.
 
-- [ ] T054 [P] [US5] Extend `tests/unit/notifier.test.ts` and `tests/unit/autostart.test.ts` with the desktop forms: the notification goes through the bridge with counts only; the registered command is the quoted app path, with `--background` unless the window should open
-- [ ] T055 [P] [US5] Add `tests/integration/busy.test.ts` for a `busySentences()` in `src/server/runs/`: running review and resolve runs and a push are named, finished ones are not. Extend `tests/unit/desktop/quit.test.ts`: when the user keeps the app running, `--quit` answers 1 and nothing is stopped
-- [ ] T056 [US5] Create `desktop/tray.ts` and extend `desktop/main.ts`: hide on close with a one-time notice, **Open** and **Quit**, the question when something is running (also for `--quit`), `--background`, and a clean stop when Windows signs out or shuts down
-- [ ] T057 [US5] Add the desktop forms to `src/server/notifier.ts` and `src/server/autostart.ts`, and create `src/server/desktop.ts`, which answers `busy?` and is registered from `src/instrumentation.ts`. Until then `autostartSupported()` answers false in the desktop app, because the script it would register is not shipped; take that condition out here, and give installations from before it the sign-in default as well
-- [ ] T058 [US5] Change the text of the second switch in `src/components/sections/setup/SignInControls.tsx` in the desktop app to "Open the window at sign-in", and add the state to `tests/e2e/setup-schedule-signin.spec.ts`
-- [ ] T059 [US5] Run the Hallmark gate, axe and a visual baseline for `/setup/schedule` in desktop mode
+- [X] T054 [P] [US5] Extend `tests/unit/notifier.test.ts` and `tests/unit/autostart.test.ts` with the desktop forms: the notification goes through the bridge with counts only; the registered command is the quoted app path, with `--background` unless the window should open
+- [X] T055 [P] [US5] Cover a `busySentences()` in `src/server/runs/active-runs.ts` in `tests/integration/review-run.test.ts`, `resolve-run.test.ts` and `resolve-commit.test.ts`: running review and resolve runs and a push are named, finished ones are not. Extend `tests/unit/desktop/quit.test.ts`: when the user keeps the app running, `--quit` answers 1 and nothing is stopped
+- [X] T056 [US5] Create `desktop/tray.ts` and extend `desktop/main.ts`: hide on close with a one-time notice, **Open** and **Quit**, the question when something is running (also for `--quit`), `--background`, and a clean stop when Windows signs out or shuts down
+- [X] T057 [US5] Add the desktop forms to `src/server/notifier.ts` and `src/server/autostart.ts`, and create `src/server/desktop.ts`, which answers `busy?` and is registered from `src/instrumentation.ts`. Until then `autostartSupported()` answers false in the desktop app, because the script it would register is not shipped; take that condition out here, and give installations from before it the sign-in default as well
+- [X] T058 [US5] Change the text of the second switch in `src/components/sections/setup/SignInControls.tsx` in the desktop app to "Open the window at sign-in", and add the state to `tests/e2e/setup-schedule-signin.spec.ts`
+- [X] T059 [US5] Run the Hallmark gate, axe and a visual baseline for `/setup/schedule` in desktop mode
 
 **Checkpoint**: the behaviour of feature 003 is back in the desktop app.
 
 ---
 
-## Phase 8: User Story 6 - Bring over my existing data (Priority: P3)
+## Phase 8: removed
 
-**Goal**: move a v0.1.0 database into the desktop app once.
-
-**Independent Test**: import a dump of made-up v0.1.0 data and find the same rule sets, drafts and activity.
-
-- [ ] T060 [P] [US6] Add `tests/unit/desktop/import.test.ts`: only the first and last `\restrict` lines are removed, not the same text inside a value; a dump that uses `COPY` is refused with the right command; a database that has data is refused
-- [ ] T061 [US6] Create `desktop/import.ts` for `--import=` (contracts/desktop-shell.md "Import"): one transaction, then a new connection, then the migrations
-- [ ] T062 [US6] Extend `scripts/desktop-smoke.ts` with an import of `tests/fixtures/desktop/v0.1.0.sql` (made-up data, with Vietnamese and multi-line text) and add the steps to `README.md`
+T060 to T062 would have imported a v0.1.0 database. Decided on 2026-12-31: the desktop app starts with new data.
 
 ---
 
@@ -217,7 +211,7 @@ description: "Task list for Feature 014: Desktop app"
 - **US1** needs Foundational only. T070 comes before T023.
 - **US2** can be built and tested with the simulated bridge without US1. T036 and T037 need US1.
 - **US3** needs `KeyForm` and `src/server/keys.ts` from US2.
-- **US4**, **US5** and **US6** need US1 and not each other. All three touch `scripts/desktop-smoke.ts` or `desktop/main.ts`, so merge them one at a time.
+- **US4** and **US5** need US1 and not each other. Both touch `scripts/desktop-smoke.ts` or `desktop/main.ts`, so merge them one at a time.
 - **Polish** comes last.
 
 ### Within a story
@@ -237,7 +231,7 @@ Then together: T036, T037
 1. **Risks first**: Phase 1 and 2. Stop if T006 or T007 fails; both can change the design cheaply at that point.
 2. **MVP**: US1. It proves the installer on real machines, so run steps 1 to 3 of the by-hand list right after it instead of waiting for T067.
 3. **First version to share**: US1, US2 and US3, once US4 is also in. Without US4 the next update could not be installed safely over people's data.
-4. **Then** US5 and US6, and the polish phase.
+4. **Then** US5 and the polish phase.
 
 ## Requirement coverage
 
@@ -254,4 +248,3 @@ Then together: T036, T037
 | FR-022 | T047 |
 | FR-023 to FR-025 | T054 to T058 |
 | FR-026, FR-027 | T016, T017, T020, T021 |
-| FR-028 | T060 to T062 |

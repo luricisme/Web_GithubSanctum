@@ -103,19 +103,6 @@ I close the window and the daily fetch and its notification still happen. I can 
 
 ---
 
-### User Story 6 - Bring over my existing data (Priority: P3)
-
-As the current user of the web version, I move my database into the desktop app once.
-
-**Why this priority**: It concerns one person, but their drafts, rules and history should not be lost.
-
-**Independent Test**: Take a backup with version v0.1.0, follow the documented steps, and find the same rule sets, drafts and activity in the desktop app.
-
-**Acceptance Scenarios**:
-
-1. **Given** a backup made by v0.1.0, **When** I follow the documented steps on a desktop app with no data of its own, **Then** my rule sets, drafts, settings and activity are there.
-2. **Given** the move fails part-way, **When** I look at the old database, **Then** it is unchanged and v0.1.0 still works with it.
-
 ### Edge Cases
 
 - The Windows account name or the chosen folder has spaces: installing, starting and backing up all work. It has accented or other non-English letters: the installer says that this path cannot be used and why, and installs nothing. For a folder the user chooses another one; an account whose own profile path has such letters is not supported.
@@ -202,10 +189,6 @@ As the current user of the web version, I move my database into the desktop app 
 - **FR-026**: The window MUST show only the app's own pages and open every other link in the default browser.
 - **FR-027**: Content shown in the window MUST NOT be able to run programs, read files or read saved keys.
 
-**Existing data**
-
-- **FR-028**: Documented steps MUST exist to bring a v0.1.0 backup into a desktop app that has no data of its own, without changing the old database.
-
 ### Key Entities
 
 - **Data folder**: the one place with the database, backups, logs and saved keys. Chosen in the installer; by default in the user's Windows profile. Survives updates and uninstalling.
@@ -228,6 +211,7 @@ As the current user of the web version, I move my database into the desktop app 
 ## Assumptions
 
 - Windows 11 (64-bit) only. macOS and Linux are out of scope.
+- Data of the web version (v0.1.0) is not brought over; the desktop app starts with an empty database (decided on 2026-12-31, which removed User Story 6 and FR-028).
 - Moving the data folder from inside the app is out of scope; the choice is made in the installer.
 - Automatic updates are out of scope: a new version is downloaded from the project's GitHub releases and installed over the old one.
 - The installer is not digitally signed, so Windows may warn on first run; the documentation says what to expect.

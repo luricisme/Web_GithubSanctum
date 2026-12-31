@@ -72,7 +72,11 @@ const STARTING = `http://127.0.0.1:${files.address().port}/starting.html`;
 // While this file is there the app behaves as in the desktop app (tests/e2e/helpers/stack.ts). It is
 // written just before the pages below, which are there or look like this only then, are judged.
 const DESKTOP = "tests/support/fixture-desktop.override.json";
-const DESKTOP_PAGES = ["/welcome", "/setup/connections?in-the-desktop-app"];
+const DESKTOP_PAGES = [
+  "/welcome",
+  "/setup/connections?in-the-desktop-app",
+  "/setup/schedule?in-the-desktop-app",
+];
 
 // One production server; each inbox view is rendered in turn and any view that fails fails the gate.
 let problems = [];

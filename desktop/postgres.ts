@@ -1,10 +1,19 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
-import { readFile, rename, rm, writeFile } from "node:fs/promises";
+import {
+  cp,
+  mkdir,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { drizzle } from "drizzle-orm/postgres-js";
+import { readMigrationFiles } from "drizzle-orm/migrator";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
 import { FIRST_START } from "@/lib/desktop/messages";
@@ -59,11 +68,27 @@ export function freePort(): Promise<number> {
   });
 }
 
+const isRunning = (files: PostgresFiles) =>
+  existsSync(join(clusterFolder(files.dataFolder), "postmaster.pid"));
+const stopArguments = (files: PostgresFiles) => [
+  ...["stop", "-w", "-m", "fast"],
+  ...["-D", clusterFolder(files.dataFolder)],
+];
+
 export async function stopPostgres(files: PostgresFiles) {
-  const cluster = clusterFolder(files.dataFolder);
-  if (!existsSync(join(cluster, "postmaster.pid"))) return;
   // A stale file, left by a computer that lost power, makes this fail; the next start sorts it out.
-  await run(files, "pg_ctl.exe", ["stop", "-w", "-m", "fast", "-D", cluster]);
+  if (isRunning(files)) await run(files, "pg_ctl.exe", stopArguments(files));
+}
+
+/** Without giving control back, for when Windows ends the session: it waits only for the handler. */
+export function stopPostgresNow(files: PostgresFiles) {
+  if (isRunning(files))
+    spawnSync(join(files.programs, "pg_ctl.exe"), stopArguments(files), {
+      env: environment(),
+      stdio: "ignore",
+      windowsHide: true,
+      timeout: 4_000, // Windows ends a program that takes 5 s
+    });
 }
 
 const passwordFile = (files: PostgresFiles) =>
@@ -111,7 +136,68 @@ async function start(files: PostgresFiles, password: string): Promise<string> {
   }
 }
 
-async function prepareDatabase(server: string, migrations: string) {
+export type MigrationState = "new" | "current" | "older" | "newer";
+
+/** Both are the times in the migration journal (data-model.md, "Migration state"). */
+export function compareMigrations(
+  applied: number[],
+  shipped: number[],
+): MigrationState {
+  if (applied.length === 0) return "new";
+  if (applied.some((when) => !shipped.includes(when))) return "newer";
+  return Math.max(...applied) < Math.max(...shipped) ? "older" : "current";
+}
+
+const BACKUPS_KEPT = 5;
+const BACKUP_NAME = /^\d{4}-\d\d-\d\dT[\d-]+Z$/;
+
+/** Copies the stopped cluster to `backups` and removes what is over the limit (FR-008). */
+export async function backUp(dataFolder: string, at = new Date()) {
+  const cluster = clusterFolder(dataFolder);
+  if (existsSync(join(cluster, "postmaster.pid")))
+    throw new Error("The database is still running, so it was not copied.");
+  const backups = join(dataFolder, "backups");
+  await mkdir(backups, { recursive: true });
+  const remove = (name: string) =>
+    rm(join(backups, name), { recursive: true, force: true, maxRetries: 5 });
+  const named = async (pattern: RegExp) =>
+    (await readdir(backups)).filter((name) => pattern.test(name)).sort();
+
+  for (const unfinished of await named(/Z\.part$/)) await remove(unfinished);
+  const name = at.toISOString().replace(/[:.]/g, "-");
+  const part = `${name}.part`;
+  await cp(cluster, join(backups, part), { recursive: true });
+  await rename(join(backups, part), join(backups, name));
+  // A backup that cannot be removed now goes the next time; the new one is there.
+  for (const old of (await named(BACKUP_NAME)).slice(0, -BACKUPS_KEPT))
+    await remove(old).catch(() => {});
+}
+
+/** Changes existing data only after a backup, and never data of a newer version (FR-008, FR-009). */
+export async function bringUpToDate(
+  state: MigrationState,
+  steps: Record<"stop" | "backUp" | "start" | "migrate", () => Promise<void>>,
+) {
+  if (state === "newer")
+    throw new StartError(
+      "Your data was written by a newer version of GithubSanctum. Install that version, or a later one. Your data was not changed.",
+    );
+  if (state === "older") {
+    await steps.stop();
+    try {
+      await steps.backUp();
+    } catch (cause) {
+      throw new StartError(
+        "This version has to update your data, but the backup it makes first failed. Your data was not changed. Check that the drive of the data folder has free space, then start the app again.",
+        { cause },
+      );
+    }
+    await steps.start();
+  }
+  await steps.migrate();
+}
+
+async function createDatabase(server: string) {
   const admin = postgres(`${server}/postgres`, { max: 1 });
   try {
     const found =
@@ -120,12 +206,29 @@ async function prepareDatabase(server: string, migrations: string) {
   } finally {
     await admin.end();
   }
+}
+
+async function appliedMigrations(server: string): Promise<number[]> {
+  const client = postgres(`${server}/${DATABASE}`, { max: 1 });
+  try {
+    const [{ history }] =
+      await client`select to_regclass('drizzle.__drizzle_migrations') as history`;
+    if (!history) return [];
+    const rows =
+      await client`select created_at from drizzle.__drizzle_migrations`;
+    return rows.map((row) => Number(row.created_at));
+  } finally {
+    await client.end();
+  }
+}
+
+async function runMigrations(server: string, migrationsFolder: string) {
   const client = postgres(`${server}/${DATABASE}`, {
     max: 1,
     onnotice: () => {},
   });
   try {
-    await migrate(drizzle(client), { migrationsFolder: migrations });
+    await migrate(drizzle(client), { migrationsFolder });
   } finally {
     await client.end();
   }
@@ -143,7 +246,7 @@ export async function isFirstStart(databaseUrl: string): Promise<boolean> {
   }
 }
 
-/** Creates what is missing, starts the server, brings the schema up to date; returns the address. */
+/** Creates what is missing, starts the server, brings the data up to date; returns the address. */
 export async function startPostgres(files: PostgresFiles): Promise<string> {
   // Any pgdata folder, even a damaged one, belongs to its password: never write a new one beside it.
   if (!existsSync(clusterFolder(files.dataFolder))) await createCluster(files);
@@ -152,9 +255,22 @@ export async function startPostgres(files: PostgresFiles): Promise<string> {
       `The file "database-password" is missing from ${files.dataFolder}. Without it the database cannot be opened. Put the file back, then start the app again.`,
     );
   const password = (await readFile(passwordFile(files), "utf8")).trim();
-  const server = await start(files, password);
+  let server = await start(files, password);
   try {
-    await prepareDatabase(server, files.migrations);
+    await createDatabase(server);
+    const shipped = readMigrationFiles({ migrationsFolder: files.migrations });
+    const state = compareMigrations(
+      await appliedMigrations(server),
+      shipped.map((migration) => migration.folderMillis),
+    );
+    await bringUpToDate(state, {
+      stop: () => stopPostgres(files),
+      backUp: () => backUp(files.dataFolder),
+      start: async () => {
+        server = await start(files, password);
+      },
+      migrate: () => runMigrations(server, files.migrations),
+    });
   } catch (error) {
     await stopPostgres(files);
     throw error;
