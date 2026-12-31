@@ -28,11 +28,22 @@ NSIS, for the current user only (the builder's default page that offers "all use
 | Folder holds data of this app | Says the data will be used |
 | Under a OneDrive or Dropbox folder | Warns; the user can go on |
 | Network drive, inside the installation folder, not writable, not empty | Refuses and says why |
-| Update | Step is skipped, `location.txt` is kept |
-| Silent install | `/S /DATADIR=<path>`; default without it |
+| `location.txt` names a folder that exists (an update, or a reinstall over kept data) | Step is skipped, `location.txt` is kept, `/DATADIR=` is ignored |
+| `location.txt` names a folder that does not exist | Step is shown and names that folder: connect its drive and start again, or choose another. Default filled in |
+| Silent install | `/S /DATADIR=<path>`; default without it. When `location.txt` names a missing folder and `/DATADIR=` is absent, `location.txt` is kept and the app reports the folder on its next start |
 
 Uninstalling leaves the data folder and says where it is.
 
+### While the app is running
+
+The app normally runs in the notification area, so this is the usual case for an update. electron-builder's own check ends every program under the installation folder by force, which would include PostgreSQL in the middle of a write. `customCheckAppRunning` in `desktop/installer.nsh` replaces it, for the installer and the uninstaller:
+
+1. When the installation folder has `GithubSanctum.exe`, run it with `--quit` and wait (contracts/desktop-shell.md, "Quit from outside").
+2. Exit code 0, or no process is running from the installation folder: go on. The second case keeps a damaged installation repairable.
+3. Anything else: say that the app is still running, with **Retry** and **Cancel**. Cancel, or a silent run, ends with exit code 2.
+
+No process is ended by force. Until step 2 has passed, no file, registry value or `location.txt` is changed.
+
 ## CI
 
-One new job, `desktop`, on `windows-latest`: build, silent install into a folder with Vietnamese letters, start, save a key against the fixture GitHub, quit, start again, uninstall. The installer is kept as an artifact. `CI gate` requires the job.
+One new job, `desktop`, on `windows-latest`: build, silent install into a folder with Vietnamese letters, start, save a key against the fixture GitHub, quit, start again, update and uninstall with the app running, install again after the data folder was deleted. The installer is kept as an artifact. `CI gate` requires the job.

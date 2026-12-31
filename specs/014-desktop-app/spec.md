@@ -80,6 +80,8 @@ I install a newer version over the one I have, and my drafts, rules, settings an
 2. **Given** the backup cannot be taken, **When** the newer version opens, **Then** the data is not changed and I am told why.
 3. **Given** data written by a newer version, **When** I open an older version, **Then** it refuses to use the data and says so instead of damaging it.
 4. **Given** I uninstall the app, **When** it is gone, **Then** my data folder is still there, and the documentation says where it is and how to delete it.
+5. **Given** the app is running, with or without its window, **When** I update or uninstall it, **Then** it closes properly first, and I am asked before a running AI run or push is stopped.
+6. **Given** I deleted my data folder, **When** I install the app again, **Then** the installer names the missing folder and lets me choose where the new one goes.
 
 ---
 
@@ -119,7 +121,7 @@ As the current user of the web version, I move my database into the desktop app 
 - The Windows account name or profile path has spaces, accents or other non-English letters: installing, starting and backing up all work.
 - The app or the computer was stopped abruptly: the next start recovers by itself, and a leftover process of the app does not block it.
 - Another program already uses the network port the app would like: the app picks a free one without asking.
-- The chosen data folder is missing at start, for example on a drive that is not connected: the app names the folder and offers to try again or to choose where it is now. It never starts with an empty database in its place.
+- The chosen data folder is missing at start, for example on a drive that is not connected: the app names the folder and offers to try again or to choose where it is now. It never starts with an empty database in its place; to start over, the user runs the installer again and chooses a folder.
 - The chosen folder is in a synchronised folder such as OneDrive: the installer warns that synchronising can damage the database, and lets the user decide.
 - The chosen folder is on a network drive, inside the installation folder, not writable, or holds other files: the installer refuses it and says why.
 - The disk is full: the app says so and does not lose what was already saved.
@@ -165,14 +167,15 @@ As the current user of the web version, I move my database into the desktop app 
 - **FR-006**: The database, backups, logs and saved keys MUST live in one data folder, outside the installation folder. The Setup page MUST show its location and offer to open it.
 - **FR-006a**: The installer MUST have a step to choose the data folder, with a default in the user's Windows profile already filled in.
 - **FR-006b**: The installer MUST refuse a folder that is on a network drive, inside the installation folder, not writable, or not empty (unless it holds data of this app), and MUST warn about a synchronised folder.
-- **FR-006c**: An update MUST keep the chosen data folder without asking again.
-- **FR-006d**: When the data folder cannot be found, the app MUST say so and MUST NOT create a new empty one by itself.
+- **FR-006c**: While the chosen data folder exists, an update or reinstall MUST keep it without asking again. When it no longer exists, the installer MUST name it and ask for a folder.
+- **FR-006d**: When the data folder cannot be found, the app MUST say so, MUST NOT create a new empty one by itself, and MUST say that the installer can set a new one.
 - **FR-006e**: Only the user's own Windows account MUST be able to open the data folder, also when it is outside their profile.
 - **FR-007**: The database MUST be reachable only from the same machine and MUST NOT use a password shared between installations.
 - **FR-008**: Before changing the structure of existing data, the app MUST take a backup and MUST stop if the backup fails. The last five backups are kept.
 - **FR-009**: The app MUST refuse to use data written by a newer version.
 - **FR-010**: The app MUST recover by itself after an abrupt stop.
 - **FR-011**: Updating or uninstalling MUST NOT delete the data folder.
+- **FR-011a**: Updating or uninstalling while the app is running MUST first stop the app and its database as Quit does (FR-024), never by force. If the user keeps the app running, nothing is changed.
 
 **Keys**
 

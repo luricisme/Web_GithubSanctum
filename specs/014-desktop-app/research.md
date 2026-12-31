@@ -44,6 +44,8 @@ Decisions come from a throwaway trial on 2026-12-31 on one Windows 11 machine: r
 
 **Not covered**: the message bridge into the Next.js server. It is the first task.
 
+**Database password**: in a file of its own, not in the encrypted key file. Rejected: encrypting it with the keys and resetting it when they cannot be read, because the reset opens the database without a password for a moment, or needs PostgreSQL's single-user mode, which refuses to run for an administrator account.
+
 ## R7. Process handling
 
 | Case | Result |
@@ -69,6 +71,8 @@ Decisions come from a throwaway trial on 2026-12-31 on one Windows 11 machine: r
 - The data folder step showed its default, created the folder and passed it on; a silent install took it from `/DATADIR=`. The installed app started from a Vietnamese path. Uninstalling kept the data.
 - **Missing files**: with a long installation path the installer reported success although files beyond 259 characters were left out. See the path length rule in contracts/packaging.md.
 - **Open problem, install time**: over 4 minutes on this machine, against 5 minutes for the whole of SC-001. The cause was not found; candidates are the number of small files, the virus scanner and the builder extracting twice. The first packaging task measures this again and reduces the file count. If it stays over 2 minutes, SC-001 has to change.
+
+- **Running app** (read in the templates of app-builder-lib 26.18.0, not tried): the builder's check ends every process under the installation folder, by force when needed. `customCheckAppRunning` replaces it, in the installer and the uninstaller.
 
 **Alternative**: asking for the folder on the first start of the app. Rejected: the user asked for it in the installer.
 

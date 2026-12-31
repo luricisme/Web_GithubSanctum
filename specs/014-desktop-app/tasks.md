@@ -17,13 +17,14 @@ description: "Task list for Feature 014: Desktop app"
 
 - **[P]**: Can run in parallel (different files, no dependencies on incomplete tasks)
 - **[Story]**: Which user story this task belongs to (US1 to US6)
+- T069 to T072 were added after `/speckit-analyze`; they stand in the phase where they are due, so the other numbers did not change.
 - Paths are from the repository root. The shell lives in `desktop/`, the web app in `src/`.
 
 ## Rules for every task
 
 - Code, comments, interface text, commit messages and documents are in English.
 - No real key, account or repository name anywhere. Test keys are readable fakes such as `fixture-key-github`, never token-shaped strings.
-- `desktop/**` and `src/**` do not import each other, except that `desktop/` may read types from `src/lib/desktop/messages.ts`.
+- `desktop/**` and `src/**` do not import each other, except that `desktop/` may import `src/lib/desktop/`.
 - PostgreSQL programs are started with argument arrays, only from the app's own folder and only for the app's own data folder. Never find or stop `postgres.exe` by name.
 - The user's own PostgreSQL service, the `web_githubsanctum_db_1` container and `%LOCALAPPDATA%\GithubSanctum` are not touched by tests. Tests use temporary folders.
 
@@ -32,7 +33,7 @@ description: "Task list for Feature 014: Desktop app"
 ## Phase 1: Setup
 
 - [ ] T001 Add exact-version development dependencies `electron`, `electron-builder`, `esbuild` and `@embedded-postgres/windows-x64` 17.12.0-beta.19 to `package.json`; make the PostgreSQL package an `optionalDependencies` entry, so that `npm ci` still works on the Linux CI jobs; run `npm run lockfile:check`
-- [ ] T002 Create `desktop/tsconfig.json` (strict, Node types) and `desktop/build.mjs` (esbuild: bundles `desktop/main.ts` to one CommonJS file with `electron` external, copies `desktop/server-entry.js`); extend `npm run typecheck` and `eslint.config.mjs` to cover `desktop/` and to refuse imports between `desktop/` and `src/` except `src/lib/desktop/messages.ts`; add the cases to `tests/unit/eslint-boundary.test.ts`
+- [ ] T002 Create `desktop/tsconfig.json` (strict, Node types) and `desktop/build.mjs` (esbuild: bundles `desktop/main.ts` to one CommonJS file with `electron` external, copies `desktop/server-entry.js`); extend `npm run typecheck` and `eslint.config.mjs` to cover `desktop/` and to refuse imports between `desktop/` and `src/` except that `desktop/` may import `src/lib/desktop/`; add the cases to `tests/unit/eslint-boundary.test.ts`
 - [ ] T003 [P] In `next.config.ts` set `output: "standalone"` and `outputFileTracingRoot` only when `SANCTUM_DESKTOP_BUILD=1`, so `next start`, the fixture stack and CI build as today
 
 ---
@@ -41,16 +42,16 @@ description: "Task list for Feature 014: Desktop app"
 
 **Purpose**: settle the two open risks of plan.md first (the bridge, the install time), then the parts every story uses.
 
-- [ ] T004 Create `src/lib/desktop/messages.ts`: Zod schemas and types of every message in contracts/desktop-shell.md "Bridge", and of the key set in data-model.md "Saved key set"
-- [ ] T005 Create `desktop/server-entry.js` (waits for `init` on `process.parentPort`, sets `globalThis[Symbol.for("githubsanctum.desktop")]`, then loads `server.js`) and `src/server/desktop.ts` (reads that object: `isDesktop()`, `keys()`, `session()`, `send()`, which waits for the matching answer and times out after 10 s)
+- [ ] T004 Create `src/lib/desktop/messages.ts`: Zod schemas and types of every message in contracts/desktop-shell.md "Bridge", and of the key set in data-model.md "Saved key set". Move `TOKEN_VARIABLES` from `src/server/exec.ts` to `src/lib/desktop/scrubbed-names.ts`, unchanged, and import it in `exec.ts`
+- [ ] T005 Create `desktop/server-entry.js` (waits for `init` on `process.parentPort`, sets `globalThis[Symbol.for("githubsanctum.desktop")]`, then loads `server.js`) and `src/lib/desktop/bridge.ts` (reads that object: `isDesktop()`, `databaseUrl()`, `keys()`, `session()`, `send()`, which waits for the matching answer and times out after 10 s)
 - [ ] T006 **Risk check**: with a throwaway Electron script outside the repository, start the standalone build through `desktop/server-entry.js` and prove that a page, a server action, `src/instrumentation.ts` and `src/proxy.ts` all see the same bridge object, and that the values are in neither `process.env` nor the arguments. Record the result as R11 in `specs/014-desktop-app/research.md`. If `src/proxy.ts` does not see it, change the session check in contracts/desktop-shell.md before going on
 - [ ] T007 **Risk check**: measure the silent install time again with only the runtime files, then with the server's `node_modules` bundled into fewer files, with and without compression; repeat each measurement once. Record the numbers under R8 in `specs/014-desktop-app/research.md` and pick the layout for T022. If the best is over 2 minutes, stop and ask the user to decide on SC-001
 - [ ] T008 [P] Add `tests/unit/desktop/bridge.test.ts`: messages are validated both ways, an unknown message is refused, a missing answer times out, and `isDesktop()` is false without the bridge
 - [ ] T009 [P] Add `tests/unit/desktop/keys-file.test.ts` for `desktop/keys.ts` with a stand-in for encryption: round trip; written through `keys.bin.part` and a rename; no readable key in the file; encryption unavailable refuses and leaves the old file; an unreadable file is reported as such and not overwritten
 - [ ] T010 Create `desktop/keys.ts` (data-model.md "Saved key set") on Electron's asynchronous `safeStorage` calls, with encryption passed in so the tests need no Electron
-- [ ] T011 [P] Extend `tests/unit/env.test.ts`: with the bridge present, `getGithubToken`, `getJiraCredentials` and `getZephyrCredentials` answer from it and ignore `.env` and environment variables; without it they behave exactly as today
-- [ ] T012 Give `src/lib/env.ts` the bridge as its key source in the desktop app and skip `process.loadEnvFile()` there (FR-021); callers do not change
-- [ ] T013 Add a simulated bridge for the fixture stack in `src/server/desktop.ts`: keys held in memory, switched on by a file `tests/support/fixture-desktop.override.json` (same mechanism as `fixture-jira.override.json`, added to `.gitignore`), honoured only while `SANCTUM_BACKGROUND=off`; add the helper to `tests/e2e/helpers/stack.ts`
+- [ ] T011 [P] Extend `tests/unit/env.test.ts`: with the bridge present, `getGithubToken`, `getJiraCredentials` and `getZephyrCredentials` answer from it and ignore `.env` and environment variables; without it they behave exactly as today. The same for the database address from `getEnv()`, and `childEnv()` has neither it nor the password
+- [ ] T012 Give `src/lib/env.ts` the bridge (`src/lib/desktop/bridge.ts`) as its source for the keys and the database address in the desktop app and skip `process.loadEnvFile()` there (FR-021); callers do not change
+- [ ] T013 Add a simulated bridge for the fixture stack in `src/lib/desktop/bridge.ts`: keys held in memory, no session value (so `src/proxy.ts` checks nothing) and the stack's own database address, switched on by a file `tests/support/fixture-desktop.override.json` (same mechanism as `fixture-jira.override.json`, added to `.gitignore`), honoured only while `SANCTUM_BACKGROUND=off`; add the helper to `tests/e2e/helpers/stack.ts`
 
 **Checkpoint**: keys reach the web app through the bridge, both risks are settled, and the web version behaves as before.
 
@@ -65,20 +66,27 @@ description: "Task list for Feature 014: Desktop app"
 ### Tests for User Story 1
 
 - [ ] T014 [P] [US1] Add `tests/unit/desktop/data-folder.test.ts`: `location.txt` is read as UTF-16LE with Vietnamese letters; missing file gives the default; a named folder that is missing is reported and never created; the access command is an argument array with the user's SID and SYSTEM only
-- [ ] T015 [P] [US1] Add `tests/unit/desktop/start-order.test.ts` against fakes: the order of contracts/desktop-shell.md "Start", a leftover `postmaster.pid` is stopped first, and a failure in each step ends in the error page with nothing else started
+- [ ] T015 [P] [US1] Add `tests/unit/desktop/start-order.test.ts` against fakes: the order of contracts/desktop-shell.md "Start", a leftover `postmaster.pid` is stopped first, and a failure in each step ends in the error message with nothing else started
 - [ ] T016 [P] [US1] Add `tests/unit/desktop/navigation.test.ts` for a pure `decide(url, appOrigin)`: own origin stays, `https:` goes to the browser, `file:`, `javascript:`, other `http:` and look-alike hosts are refused (FR-026)
+- [ ] T069 [P] [US1] Add `tests/unit/desktop/quit.test.ts` against fakes: every row of contracts/desktop-shell.md "Quit from outside"; the server stops before PostgreSQL; `--quit` never starts anything and never creates a missing data folder
 - [ ] T017 [P] [US1] Extend `tests/unit/proxy.test.ts`: in the desktop app a request without the session header, or with a wrong one, is refused with 421; the comparison is constant-time; outside the desktop app nothing changes
 
 ### Implementation for User Story 1
 
 - [ ] T018 [P] [US1] Create `desktop/data-folder.ts`: read and write `location.txt`, default folder, access rights through the absolute path of `icacls.exe`, and the "data of this app" test
-- [ ] T019 [US1] Create `desktop/postgres.ts`: create the cluster (`initdb` with a password file that is deleted afterwards, UTF-8, C locale), start and stop with `pg_ctl` on a free loopback port, stop a leftover server, create the database, run the migrations in `drizzle/`, and set a new database password when `keys.bin` cannot be read (data-model.md)
-- [ ] T020 [US1] Create `desktop/main.ts`, `desktop/window.ts` and `desktop/status.html`: single-instance lock, starting and error states, "data folder not found" with Try again, Choose folder and Quit, the server as a utility process with the full environment minus the names scrubbed in `src/server/exec.ts`, the window settings and the session header of contracts/desktop-shell.md, and `app.log` with rotation
+- [ ] T019 [US1] Create `desktop/postgres.ts`: create the cluster (`database-password` written first and given to `initdb` as its password file, `scram-sha-256` for every connection, UTF-8, C locale), start and stop with `pg_ctl` on a free loopback port, stop a leftover server, create the database, run the migrations in `drizzle/`; stop with a message when `pgdata` exists without `database-password` (data-model.md)
+- [ ] T020 [US1] Create `desktop/main.ts`, `desktop/window.ts` and `desktop/starting.html`: the Chromium profile at its fixed place, single-instance lock, the starting page, Windows message boxes for errors and for "data folder not found" (Try again, Choose folder, Quit), the server as a utility process with the full environment minus the names in `src/lib/desktop/scrubbed-names.ts`, the window settings and the session header of contracts/desktop-shell.md, and `app.log` with rotation. Let `desktop/build.mjs` copy the built stylesheet and fonts for `starting.html` as described there
+- [ ] T070 [US1] Create `desktop/quit.ts`: the clean stop used by every way of quitting, and `--quit` with its exit codes (contracts/desktop-shell.md "Quit from outside")
 - [ ] T021 [US1] Add the session check to `src/proxy.ts`
 - [ ] T022 [US1] Create `scripts/desktop-build.ts` and the script `desktop:build`: collect the parts listed in contracts/packaging.md in the layout chosen in T007, set the UTF-8 code page in the three PostgreSQL programs, copy the C++ runtime files, and fail when a file other than the listed parts is in the server's folder, a relative path is over 185 characters, or a cluster cannot be created and started from a folder named `Nguyễn Văn Đức`
-- [ ] T023 [US1] Create `desktop/installer.nsh` and the electron-builder configuration in `desktop/builder.json`: current user only, fixed installation folder, the data folder step with every row of the table in contracts/packaging.md, `/DATADIR=`, `location.txt`, and the total path length check. Give the step its own heading; in the trial it kept the previous page's
-- [ ] T024 [US1] Create `scripts/desktop-smoke.ts` and the script `desktop:smoke`: silent install with a Vietnamese data folder, compare the installed file list with the packed one, start, check the first page, quit, check that no process from the installation folder is left (SC-006), start again within 10 s (SC-002), uninstall, check that the data folder is still there
+- [ ] T023 [US1] Create `desktop/installer.nsh` and the electron-builder configuration in `desktop/builder.json`: current user only, fixed installation folder, the data folder step with every row of the table in contracts/packaging.md, `/DATADIR=`, `location.txt`, the total path length check, and `customCheckAppRunning` for installer and uninstaller (contracts/packaging.md "While the app is running"; needs T070). Give the step its own heading; in the trial it kept the previous page's
+- [ ] T024 [US1] Create `scripts/desktop-smoke.ts` and the script `desktop:smoke`: silent install with a Vietnamese data folder, compare the installed file list with the packed one, start, check the first page, quit, check that no process from the installation folder is left (SC-006), start again within 10 s (SC-002), uninstall while the app is running, check that `postgres.log` ends with a normal shutdown and the data folder is still there; then break the installed app by deleting one of its files and check that installing over it works; then uninstall, delete the data folder, install with another `/DATADIR=` and check that the app starts with a new database there; and check that an installation whose data folder is missing starts no database and creates no folder
 - [ ] T025 [US1] Add the job `desktop` on `windows-latest` to `.github/workflows/ci.yml` (build, smoke, keep the installer as an artifact) and add it to `needs` of `ci-gate`; run it on the branch
+
+### Page quality gates for User Story 1 (constitution IV, VI, VII, VIII)
+
+- [ ] T071 [US1] Run the Hallmark gate on the built `starting.html` from `scripts/sloplint-gate.mjs`, after `desktop/build.mjs`: zero FAIL, each REFLEX fixed or waived with a reason
+- [ ] T072 [US1] Add `tests/e2e/starting.spec.ts` for the built `starting.html`: axe, both themes, 375, 768 and 1280 px, reduced motion, the app's fonts are really used, and visual baselines; review each image
 
 **Checkpoint**: the app installs and opens. Without keys it shows the normal "not connected" inbox.
 
@@ -154,7 +162,7 @@ description: "Task list for Feature 014: Desktop app"
 
 - [ ] T050 [P] [US4] Add `tests/unit/desktop/migration-state.test.ts`: the four rows of data-model.md "Migration state"; a failed backup starts no migration; a copy left as `.part` is not counted as a backup; the sixth backup removes the oldest
 - [ ] T051 [US4] Add to `desktop/postgres.ts` the comparison with the shipped journal, the stopped-database copy into `backups/`, the limit of five, and the refusal of newer data (FR-008, FR-009)
-- [ ] T052 [US4] Extend `scripts/desktop-smoke.ts`: save data and a key, install a second build with a higher version and one extra test-only migration over it, and check that the data folder was not asked for, one backup exists, and data and key are unchanged (SC-005); then start the older build on that data and see it refuse. The extra migration is made in the staging folder, never in `drizzle/`
+- [ ] T052 [US4] Extend `scripts/desktop-smoke.ts`: save data and a key, install a second build with a higher version and one extra test-only migration over it while the app is running, and check that the first build stopped cleanly (`postgres.log`), the data folder was not asked for, one backup exists, and data and key are unchanged (SC-005); then start the older build on that data and see it refuse. The extra migration is made in the staging folder, never in `drizzle/`
 - [ ] T053 [US4] Write "Restore a backup" and "Remove your data" for the desktop app in `README.md`
 
 **Checkpoint**: updates are safe.
@@ -168,9 +176,9 @@ description: "Task list for Feature 014: Desktop app"
 **Independent Test**: close the window, let a scheduled fetch run and click its notification; then quit and find no process left.
 
 - [ ] T054 [P] [US5] Extend `tests/unit/notifier.test.ts` and `tests/unit/autostart.test.ts` with the desktop forms: the notification goes through the bridge with counts only; the registered command is the quoted app path, with `--background` unless the window should open
-- [ ] T055 [P] [US5] Add `tests/integration/busy.test.ts` for a `busySentences()` in `src/server/runs/`: running review and resolve runs and a push are named, finished ones are not
-- [ ] T056 [US5] Create `desktop/tray.ts` and extend `desktop/main.ts`: hide on close with a one-time notice, **Open** and **Quit**, the question when something is running, `--background`, and a clean stop when Windows signs out or shuts down
-- [ ] T057 [US5] Add the desktop forms to `src/server/notifier.ts` and `src/server/autostart.ts`, and answer `busy?` in `src/server/desktop.ts`
+- [ ] T055 [P] [US5] Add `tests/integration/busy.test.ts` for a `busySentences()` in `src/server/runs/`: running review and resolve runs and a push are named, finished ones are not. Extend `tests/unit/desktop/quit.test.ts`: when the user keeps the app running, `--quit` answers 1 and nothing is stopped
+- [ ] T056 [US5] Create `desktop/tray.ts` and extend `desktop/main.ts`: hide on close with a one-time notice, **Open** and **Quit**, the question when something is running (also for `--quit`), `--background`, and a clean stop when Windows signs out or shuts down
+- [ ] T057 [US5] Add the desktop forms to `src/server/notifier.ts` and `src/server/autostart.ts`, and create `src/server/desktop.ts`, which answers `busy?` and is registered from `src/instrumentation.ts`
 - [ ] T058 [US5] Change the text of the second switch in `src/components/sections/setup/SignInControls.tsx` in the desktop app to "Open the window at sign-in", and add the state to `tests/e2e/setup-schedule-signin.spec.ts`
 - [ ] T059 [US5] Run the Hallmark gate, axe and a visual baseline for `/setup/schedule` in desktop mode
 
@@ -206,7 +214,7 @@ description: "Task list for Feature 014: Desktop app"
 ### Phase dependencies
 
 - **Setup** → **Foundational** → everything else. T006 and T007 come before any story, because their results can change the contracts.
-- **US1** needs Foundational only.
+- **US1** needs Foundational only. T070 comes before T023.
 - **US2** can be built and tested with the simulated bridge without US1. T036 and T037 need US1.
 - **US3** needs `KeyForm` and `src/server/keys.ts` from US2.
 - **US4**, **US5** and **US6** need US1 and not each other. All three touch `scripts/desktop-smoke.ts` or `desktop/main.ts`, so merge them one at a time.
@@ -219,7 +227,7 @@ Tests first, then pure code, then code that starts processes or shows pages, the
 ### Parallel example: User Stories 1 and 2
 
 ```text
-Developer A (US1): T014, T015, T016, T017 together, then T018 to T025
+Developer A (US1): T014 to T017 and T069 together, then T018 to T020, T070, T021 to T025, T071, T072
 Developer B (US2): T026, T027, T028, T029 together, then T030 to T035
 Then together: T036, T037
 ```
@@ -235,9 +243,11 @@ Then together: T036, T037
 
 | Requirements | Tasks |
 |---|---|
-| FR-001 to FR-004 | T020, T022 to T025, T066 |
-| FR-005 to FR-007, FR-010 | T018 to T020, T024, T046 |
+| FR-001 to FR-004 | T020, T022 to T025, T066, T071, T072 |
+| FR-005, FR-006, FR-007, FR-010 | T012, T018 to T020, T024, T046 |
+| FR-006a to FR-006e | T014, T018, T020, T023, T024, T052 |
 | FR-008, FR-009, FR-011 | T024, T050 to T052 |
+| FR-011a | T023, T024, T052, T055, T056, T069, T070 |
 | FR-012, FR-013 | T029, T033 to T037 |
 | FR-014 to FR-018 | T026 to T034, T041 to T046 |
 | FR-019 to FR-021 | T009 to T012, T043 |

@@ -34,10 +34,10 @@ Checked against 2.0.0, before research and again after design.
 
 - [x] **I. Spec first**: PASS.
 - [x] **II. Single UI foundation**: PASS. Existing `ui` components only.
-- [x] **III. Tokens**: PASS. `tokens.css` and `design.md` untouched. The shell's static "Starting" and error page uses the built CSS of the app, no values of its own.
-- [x] **IV. Hallmark gate**: PASS. Sloplint for `/welcome` and `/setup/connections`.
+- [x] **III. Tokens**: PASS. `tokens.css` and `design.md` untouched. The shell's "Starting" page uses the built CSS of the app, no values of its own.
+- [x] **IV. Hallmark gate**: PASS. Sloplint for `/welcome`, `/setup/connections` and the "Starting" page. Errors before the app is up use Windows' own message box, not a page.
 - [x] **V. Hairline**: PASS. None added.
-- [x] **VI. Accessibility**: PASS. Labels, linked errors, focus on the first wrong field, axe on both pages.
+- [x] **VI. Accessibility**: PASS. Labels, linked errors, focus on the first wrong field, axe on these pages and on "Starting".
 - [x] **VII. Responsive & performance**: PASS. 375, 768 and 1280 px; `/welcome` added to Lighthouse.
 - [x] **VIII. Quality & testing**: PASS. Each story has tests; the shell's logic is unit tested, its process handling in the smoke test.
 - [x] **IX. Agents & tooling**: PASS. No secret in the repository.
@@ -56,6 +56,7 @@ Checked against 2.0.0, before research and again after design.
 | `KeyForm` | custom from project Input, Label, Button, `StatusNote` | ink, muted, destructive, radius-control, focus | no |
 | `/setup/connections` | project: `ConnectionRow`, `KeyForm`, Dialog for Remove | as today | no |
 | Data folder row | project: `ConnectionRow`, Button | as today | no |
+| "Starting" (`desktop/starting.html`) | custom, text only, with the app's built stylesheet | paper, ink, muted, text and space scale | no |
 
 **Tools & MCP servers used**: Hallmark sloplint, Playwright. 21st MCP is not needed: every part exists in the project.
 
@@ -76,20 +77,21 @@ specs/014-desktop-app/
 desktop/
 ├── main.ts              # start order, window, notification area, quit
 ├── postgres.ts          # create, start, stop, leftover, backup, migrate, import
+├── quit.ts              # clean stop, and --quit for the installer
 ├── keys.ts              # keys.bin
 ├── data-folder.ts       # location.txt, access rights
-├── window.ts, tray.ts, status.html
+├── window.ts, tray.ts, starting.html
 ├── import.ts            # one-time import of v0.1.0 data
 ├── server-entry.js      # bridge, then the Next.js server
 ├── build.mjs, builder.json, tsconfig.json
-└── installer.nsh        # data folder step
+└── installer.nsh        # data folder step, stopping a running app
 scripts/
 ├── desktop-build.ts     # collects the parts, patches the manifests, runs electron-builder
 └── desktop-smoke.ts
 src/
-├── server/desktop.ts                 # the bridge as seen by the web app; fixture version for tests
+├── server/desktop.ts                 # answers the shell's `busy?`
 ├── server/keys.ts                    # check, save and remove keys
-├── lib/desktop/messages.ts           # bridge messages, shared with desktop/
+├── lib/desktop/                      # shared with desktop/: messages.ts, bridge.ts, scrubbed-names.ts
 ├── lib/env.ts                        # key source: bridge or .env
 ├── lib/keys/schema.ts, messages.ts
 ├── app/welcome/                      # page and actions
@@ -99,7 +101,7 @@ src/
 └── proxy.ts                          # session header
 ```
 
-**Structure Decision**: the shell is a separate top-level folder because it runs in another process and must not be imported by the web app, or the other way round. They meet only in the bridge: `src/server/desktop.ts` on one side, `desktop/server-entry.js` on the other, with the message types in `src/lib/desktop/messages.ts`.
+**Structure Decision**: the shell is a separate top-level folder because it runs in another process and must not be imported by the web app, or the other way round. They meet only in the bridge: `src/lib/desktop/bridge.ts` on one side, `desktop/server-entry.js` on the other. `src/lib/desktop/` is the only part of `src/` that `desktop/` imports.
 
 ## Order of work
 
