@@ -1,5 +1,34 @@
 <!--
 Sync Impact Report
+Version change: 1.5.0 → 2.0.0 (MAJOR: XIII is redefined; an app that conformed to 1.5.0, with keys in
+  a gitignored env file and PostgreSQL in Podman, does not conform to 2.0.0)
+Modified principles:
+  - XIII. Local-First Data and Credentials: (a) the user types the GitHub, Jira and Zephyr keys into
+    the app, on first start or in Setup; a key passes through the window once, on its way in, and is
+    never sent back to it; (b) keys are stored encrypted for the signed-in Windows account, outside
+    the database, and are never saved unencrypted; (c) the database is PostgreSQL embedded in the
+    app, with its files in a data folder the user chooses when installing (default: in their Windows
+    profile), instead of a Podman container; (d) the
+    env file and the `compose.yaml` database remain for development and CI only; (e) new rules for
+    the desktop window (no system access for page content, app pages only, links open outside).
+Modified sections: Product Scope (Windows desktop app instead of web app); Technology Stack (desktop
+  shell, storage, Node of the packaged app).
+Added sections: none
+Removed sections: none
+Bump rationale: "never reach the browser" and "read from a gitignored env file" are replaced, not
+  expanded, so this is a redefinition. The two GitHub scopes, the read-only Jira/Zephyr rule and the
+  scrubbed child environments are unchanged.
+Source: user decision of 2026-12-31, docs/product.md D26, feature 014 Desktop app.
+Templates and agent files updated with this amendment:
+  - .specify/templates/plan-template.md (Storage, Target Platform, Constitution Check XIII).
+  - .claude/CLAUDE.md and .github/copilot-instructions.md (Local-first credentials and Stack lines).
+Follow-up TODOs:
+  - README.md, .env.example and the code still describe and implement 1.5.0; feature 014 changes
+    them. Until it ships, release v0.1.0 and `main` run under the 1.5.0 rules.
+-->
+
+<!--
+Sync Impact Report (previous)
 Version change: 1.4.0 → 1.5.0 (MINOR: expanded guidance in XIII and XIV; no principle added, removed
   or renamed)
 Modified principles:
@@ -173,7 +202,7 @@ agent may rely on a tool-specific exemption.
 
 ## Product Scope
 
-GithubSanctum is a local-first web app that manages the user's GitHub pull requests.
+GithubSanctum is a local-first Windows desktop app that manages the user's GitHub pull requests.
 
 - **My PRs**: shows review comments, asks GitHub Copilot CLI to propose fixes, applies the fixes
   the user approves, pushes them to the PR's head branch, and replies to or resolves the
@@ -363,14 +392,21 @@ user's own checkout means a run can never cost the user uncommitted work. One re
 makes a run reproducible and stops a shell from re-interpreting its arguments.
 
 ### XIII. Local-First Data and Credentials
-- MUST: The app runs on the user's machine. GitHub tokens and Copilot credentials stay
-  server-side in the local process and never reach the browser, the database or the repository.
+- MUST: The app runs on the user's machine. The keys it holds (GitHub, Jira, Zephyr) stay in the
+  app's own local processes and never reach the database, a backup, a log, a command line or the
+  repository. The app never holds a Copilot credential.
+- MUST: The user enters, replaces and removes these keys in the app (on first start and in Setup).
+  A key passes through the window once, on its way in. No page, response or message ever carries a
+  saved key back, in full or in part; the window shows only whether one is saved and what it
+  connects to.
+- MUST: Saved keys are encrypted with the operating system's protection for the signed-in user
+  account. When that protection is not available the app refuses to save and says so; it never
+  falls back to storing a key unencrypted.
 - MUST: GitHub API access uses a classic personal access token limited to two scopes: `repo`
   (read pull requests, post reviews and replies, resolve threads) and `read:org` (see review
-  requests sent to the user's teams). No other scope is added without amending this list. The
-  token is read by the server from a gitignored env file. Classic rather than fine-grained is a
-  recorded product decision (D1 in `docs/product.md`); these two scopes are the least privilege
-  a classic token allows for the product.
+  requests sent to the user's teams). No other scope is added without amending this list. Classic
+  rather than fine-grained is a recorded product decision (D1 in `docs/product.md`); these two
+  scopes are the least privilege a classic token allows for the product.
 - MUST: git clone, fetch and push use the machine's existing git credentials (e.g. `gh` as
   credential helper), and Copilot CLI uses its own sign-in. The app never passes a token to
   either CLI. The environment of every child process (git, Copilot CLI, any command) is scrubbed
@@ -378,24 +414,36 @@ makes a run reproducible and stops a shell from re-interpreting its arguments.
   Copilot's own credential variables (`COPILOT_GITHUB_TOKEN` and the custom-provider variables
   such as `COPILOT_PROVIDER_API_KEY` and `COPILOT_PROVIDER_BEARER_TOKEN`), because Copilot prefers
   them over its own sign-in and a child would otherwise run on the app's token.
-- MUST: Jira and Zephyr access (feature 011) uses read-only credentials that the server reads from
-  the gitignored env file. They are never sent to the browser or written to the database, logs or
-  repository, and every child process gets an environment scrubbed of them. Only a read-only
-  account or token is used; the app never writes to Jira or Zephyr.
-- MUST: Personal rules and app state are stored in
-  a local PostgreSQL database run from a `compose.yaml` with Podman (`podman compose`), accessed
-  through Drizzle ORM, with a
-  documented schema. Schema changes are made only through versioned migrations. Team rule sets
+- MUST: Jira and Zephyr access (feature 011) uses read-only credentials, held under the same rules
+  as the GitHub token, and every child process gets an environment scrubbed of them. Only a
+  read-only account or token is used; the app never writes to Jira or Zephyr.
+- MUST: Personal rules and app state are stored in a PostgreSQL database embedded in the app, which
+  the app starts and stops itself, accessed through Drizzle ORM, with a documented schema. The
+  user installs no database or container software. Whether it is the PostgreSQL server or an
+  in-process build of it is recorded in the plan.md of the feature that adds it. Team rule sets
   read from repositories are deferred beyond v1; adding them requires amending this principle.
-- MUST: `DATABASE_URL` comes from the environment (`.env`, gitignored). `.env.example` is
-  committed with a placeholder value only, never real credentials.
+- MUST: The database files, backups, logs and saved keys live in one data folder, chosen by the user
+  when installing, by default in their own profile. It is outside the installation folder and
+  outside any repository, so an update or a reinstall never removes it, and only the user's account
+  can open it. When the folder is missing the app says so and never starts with an empty one. The database accepts connections from this machine only, with a password generated
+  per installation when it listens on a port.
+- MUST: Schema changes are made only through versioned migrations. The app takes a backup before it
+  migrates existing data, and does not migrate when that backup fails.
+- MUST: The desktop window gives page content no access to the operating system, loads only the app's
+  own local pages, and opens every other link in the user's default browser.
+- MUST: For development and CI only, keys and `DATABASE_URL` may come from a gitignored `.env`, and
+  the database may run from `compose.yaml`. An installed app never reads a `.env` file.
+  `.env.example` is committed with placeholder values only, never real credentials.
 
 **Rationale**: Credentials and personal review data have no reason to leave the machine, and a
 fixed, documented scope list keeps the blast radius of a leaked token as small as a classic token
-allows. Reusing the machine's own git and Copilot sign-ins keeps the secrets the app holds to the
-GitHub token and the read-only Jira and Zephyr values; a child process that inherited any of them
-would break that rule. Versioned
-migrations make the local schema reproducible across machines and reviewable in PRs.
+allows. People who install the app cannot be asked to edit an env file or run a container, so the
+app takes the keys itself; accepting a key but never showing it again keeps the window from becoming
+a way to read it. Encryption for the account protects a copied file or another account on the
+machine, not against software already running as the user. Reusing the machine's own git and Copilot
+sign-ins keeps the secrets the app holds to the GitHub token and the read-only Jira and Zephyr
+values; a child process that inherited any of them would break that rule. Versioned migrations with
+a backup first make an update safe on a machine nobody else can repair.
 
 ### XIV. GitHub Integration Contracts
 - MUST: All GitHub access goes through one typed integration module (REST + GraphQL), with
@@ -440,17 +488,19 @@ exists only for that purpose and whose loss costs nothing.
 TypeScript (strict) · Tailwind CSS v4 · shadcn/ui · npm · Playwright · Lighthouse CI.
 
 - Framework: Next.js (App Router).
+- Desktop shell: Electron, packaged as one Windows installer (Principle XIII).
 - Backend: Next.js route handlers / server actions as the local backend; no separate server
   and no hosted deployment.
 - GitHub: Octokit (REST + GraphQL), wrapped by the single module in Principle XIV.
-- Storage: local PostgreSQL from a `compose.yaml` run with Podman (`podman compose`), accessed
-  through Drizzle ORM; schema changes
-  only via versioned migrations; `DATABASE_URL` from `.env` (gitignored), `.env.example`
-  committed with a placeholder.
+- Storage: PostgreSQL embedded in the app, files in the user's data folder, accessed through
+  Drizzle ORM; schema changes only via versioned migrations. Development and CI may use the
+  `compose.yaml` database (`podman compose`) with `DATABASE_URL` from `.env` (gitignored),
+  `.env.example` committed with a placeholder.
 - Validation: Zod for all external input (request payloads, GitHub responses, Copilot CLI
   output).
 - AI: GitHub Copilot CLI, run under Principle XII.
-- Node: 22 LTS, pinned in `.nvmrc` and mirrored in `package.json` engines.
+- Node: 22 LTS, pinned in `.nvmrc` and mirrored in `package.json` engines (development and CI). The
+  packaged app runs on the Node built into its Electron version.
 - Package manager MUST be npm; `package-lock.json` is the only lockfile, and committing other
   lockfiles (`pnpm-lock.yaml`, `yarn.lock`) is not allowed.
 
@@ -464,4 +514,4 @@ TypeScript (strict) · Tailwind CSS v4 · shadcn/ui · npm · Playwright · Ligh
 - `plan.md` and code review MUST verify constitution compliance; any violation MUST be
   justified in the "Complexity Tracking" section of `plan.md`.
 
-**Version**: 1.5.0 | **Ratified**: 2026-12-10 | **Last Amended**: 2026-12-16
+**Version**: 2.0.0 | **Ratified**: 2026-12-10 | **Last Amended**: 2026-12-31

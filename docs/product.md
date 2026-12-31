@@ -7,8 +7,8 @@
 
 ## 1. Summary
 
-GithubSanctum is a local-first web app that runs on the developer's own machine and gives them one
-place to handle every pull request they are involved in:
+GithubSanctum is a local-first desktop app for Windows that runs on the developer's own machine and
+gives them one place to handle every pull request they are involved in:
 
 - **My PRs** — read reviewers' comments, let GitHub Copilot CLI propose fixes, approve them, commit
   and push the fix to the PR and answer the reviewer, without leaving the app.
@@ -33,7 +33,8 @@ explicitly confirm.
 
 - **Primary user (v1):** me — a single developer/QA engineer who both authors PRs and reviews
   teammates' PRs on GitHub, already signed in to GitHub, git and Copilot CLI on my machine.
-- **Other users:** each teammate who wants it runs their own copy and sets up **their own** rules;
+- **Other users:** each teammate who wants it installs their own copy from one installer file, enters
+  **their own** keys and sets up **their own** rules;
   nothing is shared between users in v1. Teammates otherwise only **receive** the replies and
   review comments the app posts on my behalf.
 - **Context of use:** daily, several sessions a day, often in between other work. Sessions are
@@ -70,6 +71,22 @@ explicitly confirm.
 | Activity log | The local record of every write action the app performed. |
 
 ## 6. Functional areas and flows
+
+### 6.0 Install and first start
+
+*Planned: feature 014. Release v0.1.0 still runs from a checkout with Podman and a `.env` file.*
+
+- One installer file for Windows. Reading and reviewing PRs needs nothing else on the machine; Git is
+  needed to fix code and push, and Git and Copilot CLI for AI runs. Setup → Connections says what is
+  missing.
+- The installer lets me choose the **data folder** (database, backups, logs, saved keys). It shows a
+  default in my Windows profile that I can keep or change. An update keeps the folder I chose.
+- On the first start the app creates its database in that folder, then asks for my
+  keys: **GitHub** (needed for the inbox), **Jira** and **Zephyr** (optional). I can skip any of them
+  and fill them in later in Setup.
+- Closing the window keeps the app in the notification area so the daily fetch still runs; **Quit**
+  there stops it.
+- A new version is installed over the old one and keeps my data and keys.
 
 ### 6.1 PR inbox (home)
 
@@ -312,8 +329,9 @@ ran and whether it succeeded.
 
 **Connections** — GitHub API: connected account of the classic token and its scopes, how to
 connect when missing (D1). Git: whether clone/push credentials work (via `gh`). Copilot CLI: installed, signed in, version, link to
-setup help. **Jira** (feature 011): read from the env file; shows "connected as …" or what is
-missing; Zephyr values are optional and only add test steps.
+setup help. **Jira** (feature 011): shows "connected as …" or what is missing; Zephyr values are
+optional and only add test steps. GitHub, Jira and Zephyr keys are entered, replaced and removed here
+(feature 014, D26); a saved key is never shown again.
 
 **Defaults** — default review verdict, whether "also resolve thread" is pre-ticked (a switch in Repositories, feature 009), and the
 **language** of AI-drafted comments and replies (default English, overridable per repository).
@@ -367,6 +385,8 @@ Measured locally from the activity log and draft history; no telemetry leaves th
 | 010 | Activity log | Full activity log page (6.5); rule stats (6.4); earlier features already record entries. | 007, 009 |
 | 011 | Linked issues | Per repository, a Review with AI run also loads the Jira issues named by the PR (their comments, linked issues one step away and Zephyr test steps when present) as files the AI reads when a rule asks for it; Jira connection in Setup (D24). | 007 |
 | 012 | Defaults and success metrics | Setup, Defaults (default verdict; language of AI drafts with a per-repository override) and the success metrics of section 8 on the Activity page. Time to clear a PR is counted from the first Resolve run; the last two metrics of section 8 cannot be computed and are not shown. | 007, 009 |
+| 013 | Review fixes | Fixes from the architecture review (`REVIEW.md`); no new behaviour. | 012 |
+| 014 | Desktop app | One Windows installer; data folder chosen in the installer (default in the user's profile), database created and kept there; GitHub, Jira and Zephyr keys asked for on first start and managed in Setup, Connections; notification area and sign-in start (6.0, D26). | 003, 011 |
 
 ## 10. Decisions
 
@@ -397,6 +417,7 @@ Measured locally from the activity log and draft history; no telemetry leaves th
 | D23 | 2026-12-15 | **Design refresh (feature 008).** The all-monospace Wayfind look was hard to read, so the user chose direction **Sky** from three mockups. (1) **Type**: Figtree for reading and interface text, JetBrains Mono for code, file names and branches; comment and AI prose 18px, code 16px (long lines wrap), interface 16px, nothing under 14px, PR title 32px, weights 400 and 500. (2) **Colour**: black and white base, every other colour a pastel with black text on it; sky blue marks the AI. (3) **Theme**: light and dark with an in-app toggle that is remembered and defaults to the system setting; this replaces the system-only rule of feature 002. (4) **Layout**: a slim top navigation (Inbox, Setup), and on the PR files screen the AI controls shrink to one toolbar row and comments and AI findings sit in a margin beside their lines, a note on several lines marking the whole range. (5) **Drafts of closed PRs** stays a link in the inbox, not in the navigation. (6) The feature is inserted as 008, so Resolve comments flow becomes 009 and Activity log becomes 010; D11 and D20 are updated to match. Tokens and `design.md` are amended only by this spec (constitution III). |
 | D24 | 2026-12-16 | **Linked issues (feature 011).** (1) **On per repository** in Setup, Repositories (default off; locked while Jira is not connected); a repository that is off is reviewed exactly as before and Jira is never called. (2) **Where keys come from**, in priority order: names of the changed files (last path segment holding a key, every key in it), added or changed diff lines, then branch, title and Jira links (`/browse/KEY`) in the PR body; lowercase text in the body is not scanned. At most 20 keys. A key that Jira does not know is skipped silently. (3) **One step along links**: the issues linked to a found issue are loaded too, never the links of those, at most 50 per run. (4) **Fetched when I press Review with AI**, never ahead of time; the result is saved with the run so a retry uses the same copy. (5) **The AI reads issues as files** in the run's own folder (`issues/<KEY>.md`), listed in the prompt as data; my rules decide whether to read them and what to check. Copilot is given no Jira access: runs have no shell or URL tools and third-party MCP servers are off by policy (005). (6) **A failed issue never blocks the run**; the panel names it with the reason. (7) **The app stays generic**: Katalon- and Zephyr-specific checks live in my own rules, not in the app. (8) Credentials are read-only Jira and Zephyr values from the gitignored env file, server-side only (constitution XIII, 1.5.0). |
 | D25 | 2026-12-17 | **Resolve comments flow (feature 009).** (1) **The fix run is read-only**: the same Copilot profile as a review (tools `view,grep,glob`, no write, shell or URL), so no editing tool name has to be proven live. It returns, per comment, exact-text edits (`find` text that occurs once, or a new file) plus an explanation and a drafted reply, or a "no change needed" answer. **The app makes the diff** of each proposal with git, one at a time against the clean head. (2) **A run needs a clean worktree**; applying happens only in the apply step and **Back to proposals** takes it out again; my own changes in the worktree must be pushed through the flow or discarded first. (3) **One commit** made with the clone's git identity, no trailer or signature, `--no-verify` (repository hooks are project commands that start only on my action), pushed with the existing normal push to the PR head branch; never forced, refused on a fork, a moved head or a moved branch, and the commit stays in the worktree. (4) **Replies and resolves go through a ledger**: a row per reply, claimed before the send, so a reply is never posted twice; an outcome that is not known is settled by reading GitHub; a general comment is answered with a PR comment that quotes it and mentions its author. (5) **Quick check** is one command per repository, run as a program with arguments (no shell syntax, no script wrapper on Windows), 5 minutes and 2 MiB, scrubbed of the app's secrets, only when I press the button. (6) **At most 20 comments** per run. (7) **Defaults**: "also resolve thread" is off until switched on, and never pre-ticked on a no-change reply. (8) Spec: `specs/009-resolve-comments-flow/`. |
+| D26 | 2026-12-31 | **Desktop app (feature 014).** So that other people can use the app without Podman, Node or a terminal: (1) it ships as **one Windows installer** (Electron); Git and Copilot CLI stay separate installs with their own sign-ins. (2) The **database is embedded** and its files live in a **data folder chosen in the installer**, with a default in the user's Windows profile; each person has their own, nothing is shared or synchronised. (3) **Keys are entered in the app**, on first start and in Setup → Connections, saved encrypted for the Windows account, checked before they are saved and never shown again. This replaces the env file of D1 and D24 (8); the classic token and its two scopes stay. (4) Closing the window keeps the app running for the daily fetch (D8). (5) The last web version is kept as release **v0.1.0**. (6) Not included: macOS and Linux, automatic updates, a signed installer. Constitution 2.0.0. |
 
 
 ## 11. Open questions
