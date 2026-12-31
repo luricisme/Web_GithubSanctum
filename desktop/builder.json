@@ -1,0 +1,19 @@
+{
+  "appId": "local.githubsanctum",
+  "productName": "GithubSanctum",
+  "directories": { "app": "app", "output": ".." },
+  "npmRebuild": false,
+  "compression": "normal",
+  "extraResources": [{ "from": "resources", "to": ".", "filter": ["**/*"] }],
+  "win": { "target": "nsis", "signExecutable": false },
+  "nsis": {
+    "artifactName": "${productName}-Setup-${version}.${ext}",
+    "oneClick": false,
+    "perMachine": false,
+    "packElevateHelper": false,
+    "installerLanguages": ["en_US"],
+    "deleteAppDataOnUninstall": false,
+    "useZip": true,
+    "differentialPackage": false
+  }
+}

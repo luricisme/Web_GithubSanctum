@@ -10,11 +10,13 @@ Decisions come from a throwaway trial on 2026-12-31 on one Windows 11 machine: r
 
 **Alternatives**: PGlite 0.6.4 opens folders with Vietnamese names and needs no port, but it stopped at the first migration ("cannot insert multiple commands into a prepared statement"), is PostgreSQL 19, and one process owns the data, so the scheduler lock would have to change. SQLite means rewriting the schema.
 
-## R2. Folder names with Vietnamese letters
+## R2. Folder names with accented letters
 
-**Finding**: as delivered, `initdb` fails when the data folder **or** the installation folder contains letters outside the Windows code page ("Nguyễn Văn Đức"). Spaces and "José" work. For people with Vietnamese account names the default folders would fail.
+**Finding**: as delivered, `initdb` fails when the data folder **or** the installation folder contains letters outside the Windows code page ("Nguyễn Văn Đức"). Spaces work.
 
-**Decision**: set `activeCodePage` to UTF-8 in the manifest of the three PostgreSQL programs at build time. With it all five cases passed: plain, spaces, "José à", Vietnamese data folder, Vietnamese installation folder.
+**Decision** (user, 2026-12-31): such paths are not supported. The installer refuses a data folder with letters outside plain English, and stops when the account's own profile path has them; the app refuses one under "Choose folder". One simple rule, although some accents ("José") would work under some code pages.
+
+**Alternative tried and dropped**: setting `activeCodePage` to UTF-8 in the manifest of `initdb.exe`, `pg_ctl.exe` and `postgres.exe` at build time made every case work. But the three files are signed by EnterpriseDB, and a changed file loses that signature, so a company rule that allows only signed programs would stop them. The PostgreSQL files are now shipped exactly as published.
 
 ## R3. C++ runtime
 
@@ -79,7 +81,7 @@ Decisions come from a throwaway trial on 2026-12-31 on one Windows 11 machine: r
 | `useZip` and own `customRemoveFiles` | 186 MB | 55 s | 80 s, 78 s | 26 s |
 
 - **Why**: this machine needs about 23 ms for every small file copied. The default unpacks to a temporary folder and copies from there, so each file is written twice; `useZip` unpacks into place. The builder's uninstaller removes files one by one, and an update runs it first, so an update would have taken over 5 minutes.
-- **Decision**: the last row. `useZip` also ends with an error message when a path is too long, where the default left files out silently. It works for an installation folder with Vietnamese letters; the reduced PostgreSQL created a cluster there and ran all migrations. Bundling `node_modules` into fewer files was not tried, because the time is already under the 2 minutes set in T007.
+- **Decision**: the last row. `useZip` also ends with an error message when a path is too long, where the default left files out silently. The reduced PostgreSQL created a cluster and ran all migrations. Bundling `node_modules` into fewer files was not tried, because the time is already under the 2 minutes set in T007.
 
 - **Running app** (read in the templates of app-builder-lib 26.18.0, not tried): the builder's check ends every process under the installation folder, by force when needed. `customCheckAppRunning` replaces it, in the installer and the uninstaller.
 

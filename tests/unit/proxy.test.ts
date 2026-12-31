@@ -1,7 +1,8 @@
 import { NextRequest } from "next/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { isLoopbackHost } from "@/lib/loopback";
 import { config, proxy } from "@/proxy";
+import { installBridge, removeBridge } from "../support/desktop-bridge";
 
 describe("isLoopbackHost (FR-032)", () => {
   it.each([
@@ -52,5 +53,35 @@ describe("proxy", () => {
   it("leaves static assets out of its matcher", () => {
     expect(config.matcher[0]).toContain("_next/static");
     expect(config.matcher[0]).toContain("_next/image");
+  });
+});
+
+describe("proxy in the desktop app (feature 014)", () => {
+  afterEach(removeBridge);
+  const status = (headers: Record<string, string>) =>
+    proxy(
+      new NextRequest("http://127.0.0.1:3000/", {
+        headers: { host: "127.0.0.1:3000", ...headers },
+      }),
+    ).status;
+
+  it("lets through only requests with this start's value", () => {
+    installBridge({ session: "fixture-session" });
+    expect(status({ "x-sanctum-session": "fixture-session" })).toBe(200);
+    expect(status({})).toBe(421);
+    expect(status({ "x-sanctum-session": "" })).toBe(421);
+    expect(status({ "x-sanctum-session": "fixture-sessioN" })).toBe(421);
+    expect(status({ "x-sanctum-session": "fixture-session-2" })).toBe(421);
+  });
+
+  it("still refuses another Host", () => {
+    installBridge({ session: "fixture-session" });
+    expect(
+      status({ host: "evil.test", "x-sanctum-session": "fixture-session" }),
+    ).toBe(421);
+  });
+
+  it("asks for nothing outside the desktop app", () => {
+    expect(status({})).toBe(200);
   });
 });

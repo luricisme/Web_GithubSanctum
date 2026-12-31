@@ -118,7 +118,7 @@ As the current user of the web version, I move my database into the desktop app 
 
 ### Edge Cases
 
-- The Windows account name or profile path has spaces, accents or other non-English letters: installing, starting and backing up all work.
+- The Windows account name or the chosen folder has spaces: installing, starting and backing up all work. It has accented or other non-English letters: the installer says that this path cannot be used and why, and installs nothing. For a folder the user chooses another one; an account whose own profile path has such letters is not supported.
 - The app or the computer was stopped abruptly: the next start recovers by itself, and a leftover process of the app does not block it.
 - Another program already uses the network port the app would like: the app picks a free one without asking.
 - The chosen data folder is missing at start, for example on a drive that is not connected: the app names the folder and offers to try again or to choose where it is now. It never starts with an empty database in its place; to start over, the user runs the installer again and chooses a folder.
@@ -166,7 +166,7 @@ As the current user of the web version, I move my database into the desktop app 
 - **FR-005**: The app MUST create, start and stop its own database without any user action.
 - **FR-006**: The database, backups, logs and saved keys MUST live in one data folder, outside the installation folder. The Setup page MUST show its location and offer to open it.
 - **FR-006a**: The installer MUST have a step to choose the data folder, with a default in the user's Windows profile already filled in.
-- **FR-006b**: The installer MUST refuse a folder that is on a network drive, inside the installation folder, not writable, or not empty (unless it holds data of this app), and MUST warn about a synchronised folder.
+- **FR-006b**: The installer MUST refuse a folder that is on a network drive, inside the installation folder, not writable, not empty (unless it holds data of this app), or whose path has accented or other non-English letters, and MUST warn about a synchronised folder.
 - **FR-006c**: While the chosen data folder exists, an update or reinstall MUST keep it without asking again. When it no longer exists, the installer MUST name it and ask for a folder.
 - **FR-006d**: When the data folder cannot be found, the app MUST say so, MUST NOT create a new empty one by itself, and MUST say that the installer can set a new one.
 - **FR-006e**: Only the user's own Windows account MUST be able to open the data folder, also when it is outside their profile.
@@ -235,4 +235,4 @@ As the current user of the web version, I move my database into the desktop app 
 - Encryption protects the keys from other accounts on the machine and in copied files, not from software already running as the same user.
 - Git and Copilot CLI are not bundled; each person installs them and signs in with their own account.
 - Pages keep the breakpoints and the accessibility and performance rules of the constitution, since they are the same pages.
-- Whether the embedded database runs inside a packaged app on a clean machine, including with accented account names, is unproven. The plan starts with a small trial of this before anything else is built.
+- Whether the embedded database runs inside a packaged app on a clean machine is unproven. The plan starts with a small trial of this before anything else is built.

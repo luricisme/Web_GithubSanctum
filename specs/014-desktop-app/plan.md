@@ -75,18 +75,21 @@ specs/014-desktop-app/
 
 ```text
 desktop/
-├── main.ts              # start order, window, notification area, quit
+├── main.ts              # puts the parts below together
+├── start.ts             # start order and its failures, without Electron so it can be tested
+├── server.ts            # the Next.js server process and the shell's end of the bridge
+├── log.ts               # app.log: rotation, no secrets
 ├── postgres.ts          # create, start, stop, leftover, backup, migrate, import
 ├── quit.ts              # clean stop, and --quit for the installer
 ├── keys.ts              # keys.bin
 ├── data-folder.ts       # location.txt, access rights
-├── window.ts, tray.ts, starting.html
+├── window.ts, navigation.ts, tray.ts, starting.html
 ├── import.ts            # one-time import of v0.1.0 data
 ├── server-entry.js      # bridge, then the Next.js server
 ├── build.mjs, builder.json, tsconfig.json
 └── installer.nsh        # data folder step, stopping a running app
 scripts/
-├── desktop-build.ts     # collects the parts, patches the manifests, runs electron-builder
+├── desktop-build.ts     # collects the parts, runs electron-builder
 └── desktop-smoke.ts
 src/
 ├── server/desktop.ts                 # answers the shell's `busy?`
@@ -116,4 +119,3 @@ src/
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |---|---|---|
 | The packaged app runs on Node 24, while the stack names Node 22 | Electron brings its own Node | An Electron version with Node 22 no longer gets security fixes. The constitution's Node line is amended to say so |
-| PostgreSQL programs are modified (manifest only) | Without it they fail for account names such as "Nguyễn" | PGlite handles the paths but not the existing migrations or the scheduler lock's own connection |

@@ -13,13 +13,13 @@ npm run desktop:smoke     # what CI runs: install, start, save a key, quit, star
 
 ## By hand, on a clean machine
 
-Use a machine or virtual machine that never had the project's tools, with a Windows account whose name has Vietnamese letters.
+Use a machine or virtual machine that never had the project's tools.
 
 | # | Do | Expect |
 |---|---|---|
 | 1 | Run the installer | No administrator prompt. A data folder step with a default filled in |
-| 2 | Choose a network drive, then a folder with other files | Both refused, with the reason |
-| 3 | Choose `D:\Dữ liệu\Sanctum`, finish, open the app | First-start screen; the folder now has `pgdata`, `database-password`, `logs` |
+| 2 | Choose a network drive, a folder with other files, then `D:\Dữ liệu` | Each refused, with the reason |
+| 3 | Choose `D:\My data\Sanctum`, finish, open the app | First-start screen; the folder now has `pgdata`, `database-password`, `logs` |
 | 4 | Save a made-up GitHub token | "GitHub did not accept this token. Nothing was saved." |
 | 5 | Save a valid one, press **Go to the inbox**, **Refresh** | Inbox loads with no restart |
 | 6 | Setup, Connections | Connected account shown, no part of the key |
