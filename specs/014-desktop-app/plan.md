@@ -12,7 +12,7 @@ Wrap the existing Next.js app in Electron and ship it as one Windows installer. 
 
 **Language/Version**: TypeScript (strict), Node 22 LTS for development and CI; the packaged app runs on the Node built into Electron (24 in Electron 45)
 
-**Primary Dependencies**: existing stack. New, development only: `electron`, `electron-builder`, `@embedded-postgres/windows-x64` 17.x, all pinned exactly. No new runtime dependency in the web app.
+**Primary Dependencies**: existing stack. New, development only: `electron`, `electron-builder`, `esbuild` (bundles the shell; already installed through `tsx`), `@embedded-postgres/windows-x64` 17.x, all pinned exactly. No new runtime dependency in the web app.
 
 **Storage**: PostgreSQL 17 embedded in the app, files in the user's data folder, existing Drizzle schema and migrations; no new migration. Keys in an encrypted file. Development and CI: `compose.yaml` or a service container, as today.
 
@@ -78,13 +78,18 @@ desktop/
 ├── postgres.ts          # create, start, stop, leftover, backup, migrate, import
 ├── keys.ts              # keys.bin
 ├── data-folder.ts       # location.txt, access rights
+├── window.ts, tray.ts, status.html
+├── import.ts            # one-time import of v0.1.0 data
 ├── server-entry.js      # bridge, then the Next.js server
+├── build.mjs, builder.json, tsconfig.json
 └── installer.nsh        # data folder step
 scripts/
 ├── desktop-build.ts     # collects the parts, patches the manifests, runs electron-builder
 └── desktop-smoke.ts
 src/
 ├── server/desktop.ts                 # the bridge as seen by the web app; fixture version for tests
+├── server/keys.ts                    # check, save and remove keys
+├── lib/desktop/messages.ts           # bridge messages, shared with desktop/
 ├── lib/env.ts                        # key source: bridge or .env
 ├── lib/keys/schema.ts, messages.ts
 ├── app/welcome/                      # page and actions
@@ -94,7 +99,7 @@ src/
 └── proxy.ts                          # session header
 ```
 
-**Structure Decision**: the shell is a separate top-level folder because it runs in another process and must not be imported by the web app, or the other way round. `src/server/desktop.ts` is the only place they meet.
+**Structure Decision**: the shell is a separate top-level folder because it runs in another process and must not be imported by the web app, or the other way round. They meet only in the bridge: `src/server/desktop.ts` on one side, `desktop/server-entry.js` on the other, with the message types in `src/lib/desktop/messages.ts`.
 
 ## Order of work
 
