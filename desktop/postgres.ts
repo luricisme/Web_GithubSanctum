@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
+import { FIRST_START } from "@/lib/desktop/messages";
 import { clusterFolder } from "./data-folder";
 import { rotate } from "./log";
 import { StartError } from "./start";
@@ -125,6 +126,18 @@ async function prepareDatabase(server: string, migrations: string) {
   });
   try {
     await migrate(drizzle(client), { migrationsFolder: migrations });
+  } finally {
+    await client.end();
+  }
+}
+
+/** True until the first-start screen was finished or skipped. */
+export async function isFirstStart(databaseUrl: string): Promise<boolean> {
+  const client = postgres(databaseUrl, { max: 1 });
+  try {
+    const done =
+      await client`select 1 from app_meta where key = ${FIRST_START}`;
+    return done.length === 0;
   } finally {
     await client.end();
   }

@@ -1,5 +1,10 @@
 import { expect, test } from "./helpers/hydrated";
-import { fixtureAction, resetStack } from "./helpers/stack";
+import {
+  clearFixtureDesktop,
+  fixtureAction,
+  resetStack,
+  setFixtureDesktop,
+} from "./helpers/stack";
 import { PR_VIEWS, VIEWS } from "./helpers/views";
 
 const WIDTHS = [320, 375, 768, 1280];
@@ -25,6 +30,27 @@ for (const width of WIDTHS) {
     }
   });
 }
+
+test("no horizontal scroll on the first-start screen at any width @stateful", async ({
+  page,
+}) => {
+  setFixtureDesktop();
+  try {
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/welcome");
+      await expect(page.getByLabel("GitHub token")).toBeVisible();
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      );
+      expect(overflow, `${width}px`).toBeLessThanOrEqual(0);
+    }
+  } finally {
+    clearFixtureDesktop();
+  }
+});
 
 test("at 375px each row still shows repository, number, title, CI and review (SC-004)", async ({
   page,

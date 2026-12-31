@@ -8,9 +8,11 @@ import {
   showStoredCopy,
 } from "./helpers/pr-states";
 import {
+  clearFixtureDesktop,
   clearFixtureJira,
   fixtureAction,
   resetStack,
+  setFixtureDesktop,
   setFixtureJira,
   setFixturePendingReview,
   setFixturePriorReview,
@@ -51,6 +53,35 @@ for (const colorScheme of SCHEMES) {
         expect(await violations(page)).toEqual([]);
       });
     }
+  });
+}
+
+// The first-start screen of the desktop app (feature 014): empty, with an error, and with GitHub saved.
+for (const colorScheme of SCHEMES) {
+  test.describe(`@stateful ${colorScheme} theme, first start`, () => {
+    test.use({ colorScheme });
+    test.beforeEach(() => setFixtureDesktop());
+    test.afterEach(() => clearFixtureDesktop());
+
+    test("the first-start screen has no WCAG 2.2 AA violations", async ({
+      page,
+    }) => {
+      for (const width of [375, 768, 1280]) {
+        setFixtureDesktop({});
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto("/welcome");
+        expect(await violations(page), `empty at ${width}`).toEqual([]);
+
+        await page.getByRole("button", { name: "Save GitHub" }).click();
+        await expect(page.getByText("Enter the GitHub token.")).toBeVisible();
+        expect(await violations(page), `error at ${width}`).toEqual([]);
+
+        await page.getByLabel("GitHub token").fill("fixture-key-github");
+        await page.getByRole("button", { name: "Save GitHub" }).click();
+        await expect(page.getByText(/^Connected as/)).toBeVisible();
+        expect(await violations(page), `saved at ${width}`).toEqual([]);
+      }
+    });
   });
 }
 

@@ -21,7 +21,12 @@ import {
 } from "./data-folder";
 import { readKeys, writeKeys, type Encryption } from "./keys";
 import { createLog } from "./log";
-import { startPostgres, stopPostgres, type PostgresFiles } from "./postgres";
+import {
+  isFirstStart,
+  startPostgres,
+  stopPostgres,
+  type PostgresFiles,
+} from "./postgres";
 import { createStop, quitFromOutside } from "./quit";
 import { startServer, type Server } from "./server";
 import { startApp, StartError } from "./start";
@@ -53,6 +58,7 @@ const sessionValue = randomBytes(32).toString("hex");
 let dataFolder: string | undefined;
 let keys: KeySet = NO_KEYS;
 let databasePassword = "";
+let firstPage = "/";
 let server: Server | undefined;
 let window: BrowserWindow | undefined;
 /** True while a message box waits: nothing is running then, so the app may end at once. */
@@ -232,6 +238,7 @@ async function run() {
     async startDatabase(folder) {
       const url = await startPostgres(postgresFiles(folder));
       databasePassword = new URL(url).password;
+      if (await isFirstStart(url)) firstPage = "/welcome";
       return url;
     },
     async startServer(folder, databaseUrl) {
@@ -256,7 +263,7 @@ async function run() {
       return server.origin;
     },
     async openWindow(origin) {
-      if (window) await openApp(window, origin, "/", sessionValue);
+      if (window) await openApp(window, origin, firstPage, sessionValue);
     },
     stop,
     showError,

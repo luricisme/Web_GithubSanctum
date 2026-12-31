@@ -23,10 +23,11 @@ function withTimeout<T>(work: Promise<T>): Promise<T> {
 
 /**
  * The GitHub row: one read-only `GET /user` and the last run's organisation notes. Returns a closed
- * status; the token is read inside the client and never leaves it.
+ * status; the token is read inside the client and never leaves it. With a `candidate` it is that token
+ * that is checked, not the saved one.
  */
-export async function checkGithub(): Promise<GithubStatus> {
-  const client = getConfiguredClient();
+export async function checkGithub(candidate?: string): Promise<GithubStatus> {
+  const client = getConfiguredClient(candidate);
   if (!client)
     return deriveGithubStatus({ hasToken: false, ssoOrganizations: [] });
 
@@ -46,6 +47,10 @@ export async function checkGithub(): Promise<GithubStatus> {
       check = { ok: false, code: "unknown" };
     }
   }
+
+  // The last run's notes are about the saved token, not about a candidate.
+  if (candidate)
+    return deriveGithubStatus({ hasToken: true, check, ssoOrganizations: [] });
 
   let sso: string[] = [];
   try {

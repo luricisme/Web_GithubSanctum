@@ -1,4 +1,5 @@
 import { join } from "node:path/win32";
+import { isDesktop } from "@/lib/desktop/bridge";
 import { getRuntimeConfig } from "@/lib/env";
 import { runCommand, type ToolRunner } from "@/server/exec";
 import { logSafe } from "@/server/log";
@@ -26,7 +27,12 @@ export type AutostartDeps = {
 };
 
 export function autostartSupported(): boolean {
-  return process.platform === "win32" && !getRuntimeConfig().backgroundOff;
+  // Not in the desktop app until T057: the script this registers is not part of it.
+  return (
+    process.platform === "win32" &&
+    !getRuntimeConfig().backgroundOff &&
+    !isDesktop()
+  );
 }
 
 // A quote or control character in the folder could end the quoted path in the registry value

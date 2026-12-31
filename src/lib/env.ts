@@ -64,7 +64,7 @@ export function getGithubToken(env: EnvLike = keyEnv()): string | undefined {
 }
 
 /** An `https://` origin with no path, query or credentials; loopback `http` only for the fixture stack. */
-function parseOrigin(
+export function parseOrigin(
   value: string | undefined,
   allowLoopback: boolean,
   allowPath = false,
@@ -152,6 +152,19 @@ export function getZephyrCredentials(
   );
   if (!accessKey || !secretKey || !baseUrl) return null;
   return { baseUrl, accessKey, secretKey };
+}
+
+/** Which services have a complete set of keys; never a value. */
+export function savedKeys(): {
+  github: boolean;
+  jira: boolean;
+  zephyr: boolean;
+} {
+  return {
+    github: getGithubToken() !== undefined,
+    jira: !("missing" in getJiraCredentials()),
+    zephyr: getZephyrCredentials() !== null,
+  };
 }
 
 export type RuntimeConfig = {

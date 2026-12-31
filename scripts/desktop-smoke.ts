@@ -11,10 +11,14 @@ import {
   renameSync,
   rmSync,
 } from "node:fs";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
-import { chromium, type Browser } from "playwright-core";
+import { chromium, type Browser, type Page } from "playwright-core";
 import { freePort } from "../desktop/postgres";
+import { SAMPLE_NOW } from "../src/lib/inbox/sample-data";
+import { startFixtureServer } from "../tests/support/github-fixture-server";
+import { buildSampleFixtures } from "../tests/support/seed-from-sample";
 
 const dist = resolve(import.meta.dirname, "..", "dist");
 const local = process.env.LOCALAPPDATA ?? "";
@@ -23,6 +27,11 @@ const home = join(local, "GithubSanctum");
 const locationFile = join(home, "location.txt");
 const app = join(installed, "GithubSanctum.exe");
 const uninstallerName = "Uninstall GithubSanctum.exe";
+/** Made up; the app sends it only to the local stand-in for GitHub below. */
+const GITHUB_KEY = "fixture-key-github";
+const FIRST_PAGE = "Enter your keys";
+const INBOX = "Pull requests";
+let githubPort = 0;
 
 const inTheWay = [
   installed,
@@ -114,11 +123,21 @@ function running(): string[] {
   return out.split(/\r?\n/).filter(Boolean);
 }
 
-/** Starts the app and waits for the inbox, which needs the shell, the server and the database. */
-async function start() {
+/**
+ * Starts the app, waits for the page with this heading, which needs the shell, the server and the
+ * database, and does `work` there. Returns how long the page took.
+ */
+async function start(heading: string, work?: (window: Page) => Promise<void>) {
+  const started = Date.now();
   // Not Playwright's own Electron support: its debugger keeps the main process from ending.
   const port = await freePort();
-  spawn(app, [`--remote-debugging-port=${port}`], { stdio: "ignore" });
+  spawn(app, [`--remote-debugging-port=${port}`], {
+    stdio: "ignore",
+    env: {
+      ...process.env,
+      GITHUB_API_BASE_URL: `http://127.0.0.1:${githubPort}`,
+    },
+  });
   const deadline = Date.now() + 90_000;
   let browser: Browser | undefined;
   while (!browser) {
@@ -131,9 +150,34 @@ async function start() {
   const [context] = browser.contexts();
   const window = context.pages()[0] ?? (await context.waitForEvent("page"));
   await window
-    .getByRole("heading", { name: "Pull requests", level: 1 })
+    .getByRole("heading", { name: heading, level: 1 })
     .waitFor({ timeout: 90_000 });
+  const took = Date.now() - started;
+  await work?.(window);
   await browser.close(); // only the connection
+  return took;
+}
+
+async function enterGithubKey(window: Page) {
+  await window.getByLabel("GitHub token").fill(GITHUB_KEY);
+  await window.getByRole("button", { name: "Save GitHub" }).click();
+  await window.getByText("Connected as alex-rivera.").waitFor();
+  await window.getByRole("button", { name: "Go to the inbox" }).click();
+  await window.getByRole("heading", { name: INBOX, level: 1 }).waitFor();
+}
+
+async function seeConnection(window: Page) {
+  await window.goto(new URL("/setup/connections", window.url()).href);
+  await window.getByText("Connected as alex-rivera", { exact: true }).waitFor();
+  check("the saved GitHub key is in use", true);
+}
+
+/** The key must be readable in no file of the data folder: keys, database, logs. */
+function checkKeyIsHidden(dataFolder: string) {
+  const found = files(dataFolder).filter((name) =>
+    readFileSync(join(dataFolder, name)).includes(GITHUB_KEY),
+  );
+  check("the key is in no file as plain text", found.length === 0, found);
 }
 
 function quit() {
@@ -159,13 +203,12 @@ async function main() {
       first,
   );
 
-  await timed("first start", start);
+  await timed("first start", () => start(FIRST_PAGE, enterGithubKey));
   quit();
+  checkKeyIsHidden(first);
   check("PostgreSQL was shut down properly", wasShutDown(first));
 
-  const secondStart = Date.now();
-  await start();
-  const took = Date.now() - secondStart;
+  const took = await start(INBOX, seeConnection);
   check("a later start takes under 10 s", took < 10_000, `${took} ms`);
 
   await timed("removal while the app is running", uninstall);
@@ -174,7 +217,7 @@ async function main() {
 
   // The kept folder wins over /DATADIR=.
   await timed("installation over kept data", () => install(second));
-  await start();
+  await start(INBOX, seeConnection);
   check("the kept data is used", !existsSync(second));
   quit();
 
@@ -190,7 +233,7 @@ async function main() {
   await timed("installation with a new data folder, app running", () =>
     install(second),
   );
-  await start();
+  await start(FIRST_PAGE);
   check("a new database is there", existsSync(join(second, "pgdata")));
   quit();
   uninstall();
@@ -213,7 +256,14 @@ function cleanUp() {
     rmSync(folder, { recursive: true, force: true, maxRetries: 10 });
 }
 
-main()
+startFixtureServer({
+  port: 0,
+  fixtures: buildSampleFixtures(new Date(SAMPLE_NOW)),
+})
+  .then(async (github) => {
+    githubPort = (github.server.address() as AddressInfo).port;
+    await main();
+  })
   .then(() => console.log("Desktop smoke test passed."))
   .catch((error) => {
     console.error(error);
@@ -225,4 +275,5 @@ main()
       }
     process.exitCode = 1;
   })
-  .finally(cleanUp);
+  .finally(cleanUp)
+  .finally(() => process.exit()); // the stand-in for GitHub still listens

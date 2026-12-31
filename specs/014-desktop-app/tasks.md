@@ -100,27 +100,27 @@ description: "Task list for Feature 014: Desktop app"
 
 ### Tests for User Story 2
 
-- [ ] T026 [P] [US2] Add `tests/unit/keys/schema.test.ts` for `src/lib/keys/schema.ts`: all-or-none per service, trimming, `https` address, and errors that name the field and never repeat a value
-- [ ] T027 [P] [US2] Add `tests/unit/keys/messages.test.ts`: one case per sentence in contracts/keys-ui.md
-- [ ] T028 [P] [US2] Add `tests/contract/keys-check.test.ts` against the GitHub and Jira fixture servers: accepted, rejected, fine-grained, missing permission, extra permission, unreachable; only read requests are sent; only an accepted key reaches `saveKeys`
-- [ ] T029 [P] [US2] Add `tests/e2e/welcome.spec.ts` with the simulated bridge: story 2 scenarios 1 to 5, secret fields empty after every answer, focus on the first wrong field, and no submitted key in any response body
+- [X] T026 [P] [US2] Add `tests/unit/keys/schema.test.ts` for `src/lib/keys/schema.ts`: all-or-none per service, trimming, `https` address, and errors that name the field and never repeat a value
+- [X] T027 [P] [US2] Add `tests/unit/keys/messages.test.ts`: one case per sentence in contracts/keys-ui.md
+- [X] T028 [P] [US2] Add `tests/contract/keys-check.test.ts` against the GitHub and Jira fixture servers: accepted, rejected, fine-grained, missing permission, extra permission, unreachable; only read requests are sent; only an accepted key reaches `saveKeys`
+- [X] T029 [P] [US2] Add `tests/e2e/welcome.spec.ts` with the simulated bridge: story 2 scenarios 1 to 5, secret fields empty after every answer, focus on the first wrong field, and no submitted key in any response body
 
 ### Implementation for User Story 2
 
-- [ ] T030 [P] [US2] Create `src/lib/keys/schema.ts` and `src/lib/keys/messages.ts`
-- [ ] T031 [US2] Let `checkGithub` in `src/server/connections/github.ts` and `checkJira` in `src/server/connections/jira.ts` take a candidate key, through the existing GitHub and Jira modules
-- [ ] T032 [US2] Create `src/server/keys.ts`: check, then save through the bridge, then update the server's copy only after `ok`; the first-start row in `app_meta`
-- [ ] T033 [US2] Create `src/app/welcome/actions.ts` (`saveKeys`, `finishWelcome`); an action answers "not available" outside the desktop app and logs only a fixed name on failure
-- [ ] T034 [US2] Create `src/components/sections/keys/KeyForm.tsx` from the project's `Input`, `Label`, `Button` and `StatusNote`, with the short instructions for creating each key (reuse the text of `TokenSteps` and `JiraSteps`, without the `.env` steps)
-- [ ] T035 [US2] Create `src/app/welcome/page.tsx`; outside the desktop app it redirects to `/`
-- [ ] T036 [US2] In `desktop/main.ts` open `/welcome` while the first-start row is absent, otherwise `/`
-- [ ] T037 [US2] Extend `scripts/desktop-smoke.ts`: save a key against the fixture GitHub server, restart, and confirm it is still connected and `/welcome` does not come back
+- [X] T030 [P] [US2] Create `src/lib/keys/schema.ts` and `src/lib/keys/messages.ts`
+- [X] T031 [US2] Let `checkGithub` in `src/server/connections/github.ts` and `checkJira` in `src/server/connections/jira.ts` take a candidate key, through the existing GitHub and Jira modules
+- [X] T032 [US2] Create `src/server/keys.ts`: check, then save through the bridge, then update the server's copy only after `ok`; the first-start row in `app_meta`
+- [X] T033 [US2] Create `src/app/welcome/actions.ts` (`saveKeys`, `finishWelcome`); an action answers "not available" outside the desktop app and logs only a fixed name on failure
+- [X] T034 [US2] Create `src/components/sections/keys/KeyForm.tsx` from the project's `Input`, `Label`, `Button` and `StatusNote`, with the short instructions for creating each key (reuse the text of `TokenSteps` and `JiraSteps`, without the `.env` steps)
+- [X] T035 [US2] Create `src/app/welcome/page.tsx`; outside the desktop app it redirects to `/`
+- [X] T036 [US2] In `desktop/main.ts` open `/welcome` while the first-start row is absent, otherwise `/`
+- [X] T037 [US2] Extend `scripts/desktop-smoke.ts`: save a key against the fixture GitHub server, restart, and confirm it is still connected and `/welcome` does not come back
 
 ### Page quality gates for User Story 2 (constitution IV, VI, VII, VIII)
 
-- [ ] T038 [US2] Add `/welcome` to `scripts/sloplint-gate.mjs` and `lighthouserc.json` (simulated bridge on); run the Hallmark gate: zero FAIL, each REFLEX fixed or waived with a reason
-- [ ] T039 [US2] Add `/welcome` to `tests/e2e/a11y.spec.ts` and `tests/e2e/responsive.spec.ts` (both themes, 375, 768 and 1280 px)
-- [ ] T040 [US2] Add visual baselines of `/welcome` (empty, one error, GitHub saved) with `npm run test:visual:update` and review each image
+- [X] T038 [US2] Add `/welcome` to `scripts/sloplint-gate.mjs` and `lighthouserc.json` (simulated bridge on); run the Hallmark gate: zero FAIL, each REFLEX fixed or waived with a reason
+- [X] T039 [US2] Add `/welcome` to `tests/e2e/a11y.spec.ts` and `tests/e2e/responsive.spec.ts` (both themes, 375, 768 and 1280 px)
+- [X] T040 [US2] Add visual baselines of `/welcome` (empty, one error, GitHub saved) with `npm run test:visual:update` and review each image
 
 **Checkpoint**: a new user gets from the installer to their inbox.
 
@@ -178,7 +178,7 @@ description: "Task list for Feature 014: Desktop app"
 - [ ] T054 [P] [US5] Extend `tests/unit/notifier.test.ts` and `tests/unit/autostart.test.ts` with the desktop forms: the notification goes through the bridge with counts only; the registered command is the quoted app path, with `--background` unless the window should open
 - [ ] T055 [P] [US5] Add `tests/integration/busy.test.ts` for a `busySentences()` in `src/server/runs/`: running review and resolve runs and a push are named, finished ones are not. Extend `tests/unit/desktop/quit.test.ts`: when the user keeps the app running, `--quit` answers 1 and nothing is stopped
 - [ ] T056 [US5] Create `desktop/tray.ts` and extend `desktop/main.ts`: hide on close with a one-time notice, **Open** and **Quit**, the question when something is running (also for `--quit`), `--background`, and a clean stop when Windows signs out or shuts down
-- [ ] T057 [US5] Add the desktop forms to `src/server/notifier.ts` and `src/server/autostart.ts`, and create `src/server/desktop.ts`, which answers `busy?` and is registered from `src/instrumentation.ts`
+- [ ] T057 [US5] Add the desktop forms to `src/server/notifier.ts` and `src/server/autostart.ts`, and create `src/server/desktop.ts`, which answers `busy?` and is registered from `src/instrumentation.ts`. Until then `autostartSupported()` answers false in the desktop app, because the script it would register is not shipped; take that condition out here, and give installations from before it the sign-in default as well
 - [ ] T058 [US5] Change the text of the second switch in `src/components/sections/setup/SignInControls.tsx` in the desktop app to "Open the window at sign-in", and add the state to `tests/e2e/setup-schedule-signin.spec.ts`
 - [ ] T059 [US5] Run the Hallmark gate, axe and a visual baseline for `/setup/schedule` in desktop mode
 

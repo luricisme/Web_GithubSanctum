@@ -1,10 +1,11 @@
 {
   "ci": {
     "collect": {
-      "startServerCommand": "npm run stack:fixture",
+      "startServerCommand": "npm run stack:fixture -- --desktop",
       "url": [
         "http://127.0.0.1:3000/",
         "http://127.0.0.1:3000/?state=empty-none",
+        "http://127.0.0.1:3000/welcome",
         "http://127.0.0.1:3000/setup/connections",
         "http://127.0.0.1:3000/setup/schedule",
         "http://127.0.0.1:3000/setup/repositories",

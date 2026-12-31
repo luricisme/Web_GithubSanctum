@@ -4,6 +4,9 @@ import { z } from "zod";
 // (specs/014-desktop-app/contracts/desktop-shell.md, "Bridge"), and the key set they carry
 // (data-model.md, "Saved key set"). Both sides parse what they receive with these.
 
+/** The `app_meta` row that is there once the first-start screen was finished or skipped. */
+export const FIRST_START = "first_start";
+
 const filled = z.string().trim().min(1);
 const httpsUrl = z.url({ protocol: /^https$/ });
 

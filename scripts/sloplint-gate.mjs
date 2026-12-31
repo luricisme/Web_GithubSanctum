@@ -2,7 +2,7 @@
 // production server and fails unless the render tier ran, with zero FAIL and zero unwaived REFLEX.
 // sloplint alone exits 0 when it cannot render; this wrapper turns that into a failure.
 import { execFile, spawn, spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { PAGES } from "./inbox-pages.mjs";
@@ -69,6 +69,11 @@ const files = createServer(({ url }, response) => {
 await new Promise((resolve) => files.once("listening", resolve));
 const STARTING = `http://127.0.0.1:${files.address().port}/starting.html`;
 
+// While this file is there the app behaves as in the desktop app (tests/e2e/helpers/stack.ts). It is
+// written just before `/welcome`, which exists only there, is judged.
+const DESKTOP = "tests/support/fixture-desktop.override.json";
+const WELCOME = "/welcome";
+
 // One production server; each inbox view is rendered in turn and any view that fails fails the gate.
 let problems = [];
 try {
@@ -79,7 +84,12 @@ try {
     ...SETUP_EXTRA_PAGES,
     ...PR_PAGES,
     STARTING,
+    WELCOME,
   ]) {
+    if (page === WELCOME) {
+      const keys = { version: 1, github: { token: "fixture-token" } };
+      writeFileSync(DESKTOP, JSON.stringify(keys));
+    }
     // The PR pages are judged with the review set up and a draft on F2 (feature 007), so the AI run
     // panel and the draft boxes are part of what is checked.
     if (page === PR_PAGES[0]) {
@@ -143,6 +153,7 @@ try {
   problems.push(error instanceof Error ? error.message : String(error));
 } finally {
   files.close();
+  rmSync(DESKTOP, { force: true });
   stopServer();
 }
 

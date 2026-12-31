@@ -9,7 +9,7 @@ function Select({ className, ...props }: React.ComponentProps<"select">) {
     <select
       data-slot="select"
       className={cn(
-        "h-10 rounded-control bw-hair border-input bg-paper-3 px-3 text-sm shadow-soft text-ink transition-colors duration-(--duration-fast) ease-standard disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive",
+        "h-10 rounded-control bw-hair border-input bg-paper-3 px-3 text-sm shadow-soft text-ink transition-colors duration-(--duration-fast) ease-standard disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-ink",
         className,
       )}
       {...props}

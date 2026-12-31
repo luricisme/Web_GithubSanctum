@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyDefaultAutostart,
   getAutostart,
   parseQuery,
   RUN_KEY,
@@ -8,6 +9,7 @@ import {
   VALUE_NAME,
 } from "@/server/autostart";
 import type { CommandResult, ToolRunner } from "@/server/exec";
+import { installBridge, removeBridge } from "../support/desktop-bridge";
 
 // A stand-in for reg.exe that keeps one value in memory and records every command line.
 function fakeRegistry(initial: string | null = null, keepWrites = true) {
@@ -181,6 +183,17 @@ describe("setAutostart", () => {
     });
     expect(result.ok).toBe(false);
     expect(reg.calls).toEqual([]);
+  });
+
+  it("is unsupported in the desktop app, which has no script to register", async () => {
+    installBridge();
+    try {
+      const reg = fakeRegistry();
+      await applyDefaultAutostart({ runner: reg.runner, cwd: FOLDER });
+      expect(reg.calls).toEqual([]);
+    } finally {
+      removeBridge();
+    }
   });
 
   it("does nothing where it is unsupported", async () => {

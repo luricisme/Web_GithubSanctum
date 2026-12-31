@@ -5,6 +5,7 @@
  * (specs/003-github-connection-inbox/contracts/ci-checks.md). `npm run build` must have run first.
  *
  *   npm run stack:fixture
+ *   npm run stack:fixture -- --desktop   (as in the desktop app, with only a GitHub key saved)
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -13,11 +14,16 @@ import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
+import { FIRST_START } from "../src/lib/desktop/messages";
 import { SAMPLE_NOW } from "../src/lib/inbox/sample-data";
 import { buildPrFixtures, f2Files } from "../tests/support/build-pr-fixtures";
 import { parsePatch } from "../src/lib/pr/patch";
 import { buildSampleFixtures } from "../tests/support/seed-from-sample";
 import { startFixtureServer } from "../tests/support/github-fixture-server";
+import {
+  clearFixtureDesktop,
+  setFixtureDesktop,
+} from "../tests/e2e/helpers/stack";
 import { ensureDatabase } from "../tests/support/test-database";
 
 const APP_PORT = Number(process.env.E2E_PORT ?? 3000);
@@ -28,6 +34,11 @@ async function main() {
   if (!existsSync(".next/BUILD_ID")) {
     throw new Error("No production build. Run `npm run build` first.");
   }
+
+  // An earlier run may have been stopped before it could clean up.
+  if (process.argv.includes("--desktop"))
+    setFixtureDesktop({ github: { token: "fixture-token" } });
+  else clearFixtureDesktop();
 
   // The app and the seed both read these; set before any server module touches them.
   const databaseUrl = await ensureDatabase(DATABASE);
@@ -51,6 +62,9 @@ async function main() {
   async function seed({ empty = false }: { empty?: boolean } = {}) {
     await drizzle(client).execute(
       sql`truncate fetch_runs, pull_requests, known_repositories, scope_rules, settings, pr_detail_cache, pr_open_state, pr_viewed_files, pr_done_items, rule_sets, rule_set_repos, rules, model_settings, review_drafts, review_runs, finding_outcomes, activity_entries, linked_issue_repos, resolve_runs, resolve_proposals, resolve_pushes, resolve_replies, resolve_quick_checks, quick_check_commands restart identity cascade`,
+    );
+    await drizzle(client).execute(
+      sql`delete from app_meta where key = ${FIRST_START}`,
     );
     if (empty) return;
     const deps = defaultDeps();
