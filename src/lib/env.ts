@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { databaseUrl, isDesktop, keys } from "./desktop/bridge"; // relative: scripts load this file from other folders
 
 const serverEnvSchema = z.object({
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
@@ -7,6 +8,7 @@ const serverEnvSchema = z.object({
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 
 function loadDotEnv() {
+  if (isDesktop()) return; // an installed app never reads a .env file (constitution XIII)
   try {
     process.loadEnvFile(); // .env in the working directory; never overrides variables already set
   } catch {
@@ -20,7 +22,9 @@ function loadDotEnv() {
  */
 export function getEnv(): ServerEnv {
   loadDotEnv();
-  return serverEnvSchema.parse(process.env);
+  return serverEnvSchema.parse({
+    DATABASE_URL: databaseUrl() ?? process.env.DATABASE_URL,
+  });
 }
 
 type EnvLike = Record<string, string | undefined>;
@@ -31,19 +35,36 @@ function processEnv(): EnvLike {
 }
 
 /**
- * The GitHub token from the gitignored .env, trimmed, or undefined when missing or empty.
+ * Where the keys come from: the desktop shell in the installed app (feature 014), otherwise .env.
+ * The shell's keys take the names of the .env variables, so the readers below serve both.
+ */
+function keyEnv(): EnvLike {
+  if (!isDesktop()) return processEnv();
+  const { github, jira, zephyr } = keys();
+  return {
+    SANCTUM_BACKGROUND: process.env.SANCTUM_BACKGROUND,
+    GITHUB_TOKEN: github?.token,
+    JIRA_BASE_URL: jira?.baseUrl,
+    JIRA_EMAIL: jira?.email,
+    JIRA_API_TOKEN: jira?.apiToken,
+    ZEPHYR_BASE_URL: zephyr?.baseUrl,
+    ZEPHYR_ACCESS_KEY: zephyr?.accessKey,
+    ZEPHYR_SECRET_KEY: zephyr?.secretKey,
+  };
+}
+
+/**
+ * The GitHub token from the desktop app or the gitignored .env, trimmed, or undefined when missing or empty.
  * Imported only by src/server/github/client.ts (contracts/github-operations.md); the value never
  * goes to the browser, the database, a log or a child process (constitution XIII).
  */
-export function getGithubToken(
-  env: EnvLike = processEnv(),
-): string | undefined {
+export function getGithubToken(env: EnvLike = keyEnv()): string | undefined {
   const token = env.GITHUB_TOKEN?.trim();
   return token ? token : undefined;
 }
 
 /** An `https://` origin with no path, query or credentials; loopback `http` only for the fixture stack. */
-function parseOrigin(
+export function parseOrigin(
   value: string | undefined,
   allowLoopback: boolean,
   allowPath = false,
@@ -81,12 +102,12 @@ export type JiraCredentials = {
 };
 
 /**
- * The Jira values from the gitignored .env (feature 011, constitution XIII), or the NAMES that are missing.
+ * The Jira values from the desktop app or the gitignored .env (feature 011, constitution XIII), or the NAMES that are missing.
  * `EMAIL` and `API_TOKEN` are read only when the `JIRA_*` name is absent. Imported only by
  * src/server/issues; no value goes to the browser, the database, a log or a child process.
  */
 export function getJiraCredentials(
-  env: EnvLike = processEnv(),
+  env: EnvLike = keyEnv(),
 ): JiraCredentials | { missing: string[] } {
   const loopbackOk = env.SANCTUM_BACKGROUND === "off";
   const baseUrl = parseOrigin(trimmed(env.JIRA_BASE_URL), loopbackOk);
@@ -120,7 +141,7 @@ export type ZephyrCredentials = {
 
 /** Both Zephyr keys and a base URL, or null (Zephyr only ever adds test steps). */
 export function getZephyrCredentials(
-  env: EnvLike = processEnv(),
+  env: EnvLike = keyEnv(),
 ): ZephyrCredentials | null {
   const accessKey = trimmed(env.ZEPHYR_ACCESS_KEY);
   const secretKey = trimmed(env.ZEPHYR_SECRET_KEY);
@@ -131,6 +152,19 @@ export function getZephyrCredentials(
   );
   if (!accessKey || !secretKey || !baseUrl) return null;
   return { baseUrl, accessKey, secretKey };
+}
+
+/** Which services have a complete set of keys; never a value. */
+export function savedKeys(): {
+  github: boolean;
+  jira: boolean;
+  zephyr: boolean;
+} {
+  return {
+    github: getGithubToken() !== undefined,
+    jira: !("missing" in getJiraCredentials()),
+    zephyr: getZephyrCredentials() !== null,
+  };
 }
 
 export type RuntimeConfig = {

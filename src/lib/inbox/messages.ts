@@ -36,7 +36,7 @@ const COPY: Record<ErrorCode, Copy> = {
   },
   token_rejected: {
     sentence: "GitHub did not accept your token.",
-    next: "Create a new classic token and put it in the .env file.",
+    next: "Create a new classic token and replace it in Setup, Connections.",
   },
   missing_scope: {
     sentence: "Your token is missing a permission the app needs.",

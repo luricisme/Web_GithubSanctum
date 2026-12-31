@@ -5,8 +5,15 @@
 
 import { isAlive } from "@/server/ai/process-tree";
 
-export type ActiveRun = { cancel: () => Promise<void> };
-/** A review run id (a number) or `resolve:<id>` (feature 009), so the two kinds of run never collide. */
+export type ActiveRun = {
+  cancel: () => Promise<void>;
+  /** Names it in the desktop app's question before quitting. Left out: it may be stopped unasked. */
+  what?: string;
+};
+/**
+ * A review run id (a number) or `resolve:<id>` (feature 009), so the two kinds of run never collide;
+ * `check:` for a quick check and `push:` for a commit and its push.
+ */
 export type RunKey = number | string;
 
 const globalKey = Symbol.for("sanctum.review.active-runs");
@@ -23,6 +30,10 @@ export const registerRun = (id: RunKey, run: ActiveRun) =>
 export const unregisterRun = (id: RunKey) => void runs().delete(id);
 export const isLiveRun = (id: RunKey) => runs().has(id);
 
+/** The AI runs and pushes under way, as sentences (feature 014, FR-024). */
+export const busySentences = (): string[] =>
+  [...runs().values()].flatMap((run) => run.what ?? []);
+
 export async function cancelActiveRun(id: RunKey): Promise<boolean> {
   const run = runs().get(id);
   if (!run) return false;
@@ -33,9 +44,9 @@ export async function cancelActiveRun(id: RunKey): Promise<boolean> {
 /** Copilot runs that may work at the same time across PRs, in this process (REVIEW.md finding 11). */
 export const MAX_CONCURRENT_RUNS = 3;
 
-/** Quick checks are registered here too, under `check:`, and do not count. */
+/** Quick checks and pushes are registered here too and do not count. */
 export const atRunLimit = () =>
-  [...runs().keys()].filter((key) => !String(key).startsWith("check:"))
+  [...runs().keys()].filter((key) => !/^(check|push):/.test(String(key)))
     .length >= MAX_CONCURRENT_RUNS;
 
 /**

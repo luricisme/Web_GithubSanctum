@@ -1,6 +1,7 @@
 import { formatLocalDate } from "@/lib/inbox/format";
 import { sentenceFor, type ErrorCode } from "@/lib/inbox/messages";
 import { nextInstant } from "@/lib/settings/schedule";
+import { isDesktop } from "@/lib/desktop/bridge";
 import { getRuntimeConfig } from "@/lib/env";
 import { now as clockNow } from "@/server/clock";
 import { getAutostart } from "@/server/autostart";
@@ -43,9 +44,11 @@ async function signInState(stored: {
   autostart: boolean;
   openBrowser: boolean;
 }): Promise<SchedulePage["signIn"]> {
+  const desktop = isDesktop();
   const availability = notificationsAvailability();
   if (!availability.available) {
     return {
+      desktop,
       disabledReason: availability.reason,
       autostart: stored.autostart,
       openBrowser: stored.openBrowser,
@@ -55,6 +58,7 @@ async function signInState(stored: {
   const status = await getAutostart();
   if (status === "unsupported") {
     return {
+      desktop,
       disabledReason: "Disabled in this environment",
       autostart: stored.autostart,
       openBrowser: stored.openBrowser,
@@ -65,6 +69,7 @@ async function signInState(stored: {
     status.enabled !== stored.autostart ||
     (status.enabled && status.openBrowser !== stored.openBrowser);
   return {
+    desktop,
     disabledReason: null,
     autostart: status.enabled,
     openBrowser: status.openBrowser,

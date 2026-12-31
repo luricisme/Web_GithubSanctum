@@ -84,12 +84,14 @@ export function createGithubClient(options: GithubClientOptions): GithubClient {
 }
 
 /**
- * A client for the token in .env and the loopback-only base URL override, or null when no token
+ * A client for the saved token and the loopback-only base URL override, or null when no token
  * is set. This is the only place outside the GitHub module that the token is read; the fetch
- * pipeline and the connection check both get their client here.
+ * pipeline and the connection check both get their client here. A `token` that is given instead is
+ * one the user has just entered, to be checked before it is saved.
  */
-export function getConfiguredClient(): GithubClient | null {
-  const token = getGithubToken();
+export function getConfiguredClient(
+  token = getGithubToken(),
+): GithubClient | null {
   if (!token) return null;
   return createGithubClient({
     token,

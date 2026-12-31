@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { KeyForm } from "@/components/sections/keys/KeyForm";
 import {
   ConnectionRow,
   ConnectionSkeleton,
@@ -10,8 +11,11 @@ import {
   JiraSteps,
   TokenSteps,
 } from "@/components/sections/setup/ConnectionsPanel";
+import { DataFolderRow } from "@/components/sections/setup/DataFolderRow";
 import { extraScopesLine, githubText } from "@/lib/connections/github-status";
-import { jiraText } from "@/lib/issues/status";
+import { dataFolder, isDesktop } from "@/lib/desktop/bridge";
+import { savedKeys } from "@/lib/env";
+import { jiraText, zephyrText } from "@/lib/issues/status";
 import {
   copilotText,
   COPILOT_HELP_URL,
@@ -37,7 +41,11 @@ async function GithubRow() {
   return (
     <ConnectionRow title="GitHub" text={githubText(status)}>
       {extra ? <p className="m-0 text-sm text-ink-2">{extra}</p> : null}
-      {needsToken ? <TokenSteps envPath={join(process.cwd(), ".env")} /> : null}
+      {isDesktop() ? (
+        <KeyForm service="github" saved={savedKeys().github} />
+      ) : needsToken ? (
+        <TokenSteps envPath={join(process.cwd(), ".env")} />
+      ) : null}
     </ConnectionRow>
   );
 }
@@ -80,11 +88,31 @@ async function JiraRow() {
   await connection();
   const status = await checkJira();
   return (
-    <ConnectionRow title="Jira" text={jiraText(status)}>
-      {status.kind === "not_configured" || status.kind === "rejected" ? (
+    <ConnectionRow title="Jira" text={jiraText(status, isDesktop())}>
+      {isDesktop() ? (
+        <KeyForm service="jira" saved={savedKeys().jira} />
+      ) : status.kind === "not_configured" || status.kind === "rejected" ? (
         <JiraSteps envPath={join(process.cwd(), ".env")} />
       ) : null}
     </ConnectionRow>
+  );
+}
+
+// Only in the desktop app (feature 014); elsewhere the Jira steps name the Zephyr variables.
+async function DesktopRows() {
+  await connection();
+  const folder = dataFolder();
+  if (!folder) return null;
+  const saved = savedKeys();
+  return (
+    <>
+      <ConnectionRow title="Zephyr" text={zephyrText(saved)}>
+        {saved.jira || saved.zephyr ? (
+          <KeyForm service="zephyr" saved={saved.zephyr} />
+        ) : null}
+      </ConnectionRow>
+      <DataFolderRow path={folder} />
+    </>
   );
 }
 
@@ -102,6 +130,9 @@ export default function ConnectionsPage() {
       </Suspense>
       <Suspense fallback={<ConnectionSkeleton title="Jira" />}>
         <JiraRow />
+      </Suspense>
+      <Suspense>
+        <DesktopRows />
       </Suspense>
     </ConnectionsPanel>
   );

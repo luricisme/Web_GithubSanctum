@@ -1,11 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  getEnv,
   getGithubToken,
   getJiraCredentials,
   getRuntimeConfig,
   getZephyrCredentials,
   parseLoopbackUrl,
 } from "@/lib/env";
+import { childEnv } from "@/server/exec";
+import { installBridge, removeBridge } from "../support/desktop-bridge";
 
 describe("getGithubToken", () => {
   it("returns the trimmed value", () => {
@@ -183,5 +186,76 @@ describe("Jira and Zephyr credentials (feature 011)", () => {
       getZephyrCredentials({ ...zephyr, ZEPHYR_SECRET_KEY: "" }),
     ).toBeNull();
     expect(getZephyrCredentials({ ZEPHYR_ACCESS_KEY: "ak" })).toBeNull();
+  });
+});
+
+describe("in the desktop app (feature 014, FR-021)", () => {
+  afterEach(() => {
+    removeBridge();
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+  const stubAll = () => {
+    vi.stubEnv("GITHUB_TOKEN", "env-github");
+    vi.stubEnv("JIRA_BASE_URL", "https://env.invalid");
+    vi.stubEnv("JIRA_EMAIL", "env@example.invalid");
+    vi.stubEnv("JIRA_API_TOKEN", "env-jira");
+    vi.stubEnv("ZEPHYR_BASE_URL", "https://env.invalid/connect");
+    vi.stubEnv("ZEPHYR_ACCESS_KEY", "env-access");
+    vi.stubEnv("ZEPHYR_SECRET_KEY", "env-secret");
+    vi.stubEnv("DATABASE_URL", "postgres://env@127.0.0.1:1/env");
+    return vi.spyOn(process, "loadEnvFile").mockImplementation(() => {});
+  };
+
+  it("takes keys and the database address from the shell only", () => {
+    const loadEnvFile = stubAll();
+    installBridge({
+      keys: {
+        version: 1,
+        github: { token: "fixture-key-github" },
+        jira: {
+          baseUrl: "https://jira.example.invalid",
+          email: "me@example.invalid",
+          apiToken: "fixture-key-jira",
+        },
+        zephyr: {
+          baseUrl: "https://zephyr.example.invalid/connect",
+          accessKey: "fixture-access",
+          secretKey: "fixture-secret",
+        },
+      },
+    });
+    expect(getGithubToken()).toBe("fixture-key-github");
+    expect(getJiraCredentials()).toMatchObject({
+      baseUrl: "https://jira.example.invalid",
+      email: "me@example.invalid",
+      apiToken: "fixture-key-jira",
+    });
+    expect(getZephyrCredentials()).toEqual({
+      baseUrl: "https://zephyr.example.invalid/connect",
+      accessKey: "fixture-access",
+      secretKey: "fixture-secret",
+    });
+    expect(getEnv().DATABASE_URL).toContain("fixture-pass");
+    getRuntimeConfig();
+    expect(loadEnvFile).not.toHaveBeenCalled();
+    expect(JSON.stringify(childEnv())).not.toMatch(/fixture-(key|pass|secret)/);
+  });
+
+  it("does not fall back to the environment for a key that is not saved", () => {
+    stubAll();
+    installBridge();
+    expect(getGithubToken()).toBeUndefined();
+    expect(getJiraCredentials()).toHaveProperty("missing");
+    expect(getZephyrCredentials()).toBeNull();
+  });
+
+  it("reads .env and the environment as before without the shell", () => {
+    const loadEnvFile = stubAll();
+    expect(getGithubToken()).toBe("env-github");
+    expect(getJiraCredentials()).toMatchObject({ apiToken: "env-jira" });
+    expect(getZephyrCredentials()).toMatchObject({ secretKey: "env-secret" });
+    expect(getEnv().DATABASE_URL).toBe("postgres://env@127.0.0.1:1/env");
+    expect(loadEnvFile).toHaveBeenCalled();
   });
 });

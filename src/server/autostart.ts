@@ -1,9 +1,11 @@
 import { join } from "node:path/win32";
+import { exePath } from "@/lib/desktop/bridge";
 import { getRuntimeConfig } from "@/lib/env";
 import { runCommand, type ToolRunner } from "@/server/exec";
 import { logSafe } from "@/server/log";
 
-// Start at Windows sign-in (contracts/background-service.md, "Sign-in start"). The only thing
+// Start at Windows sign-in (contracts/background-service.md, "Sign-in start"; for the desktop app
+// specs/014-desktop-app/contracts/desktop-shell.md, "Start at sign-in"). The only thing
 // written outside the database is one value under HKCU\...\Run, and only from the Schedule
 // switches, `npm run service:install`, or once as the stored default on the very first run.
 
@@ -39,9 +41,14 @@ function assertSafeFolder(folder: string): void {
   }
 }
 
-/** The command stored in the Run key; the open-browser choice is carried by its last flag. */
+/**
+ * The command stored in the Run key; the open-browser choice is carried by its last flag. The desktop
+ * app starts itself, and there the same choice opens its window.
+ */
 export function startCommand(folder: string, openBrowser: boolean): string {
-  assertSafeFolder(folder);
+  const exe = exePath();
+  assertSafeFolder(exe ?? folder);
+  if (exe) return `"${exe}"${openBrowser ? "" : " --background"}`;
   const script = join(folder, "scripts", "windows", "start-background.ps1");
   return (
     `powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "${script}"` +

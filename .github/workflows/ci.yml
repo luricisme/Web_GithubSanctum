@@ -197,12 +197,30 @@ jobs:
       - run: npm run build
       - run: npm run sloplint
 
+  # Feature 014: the Windows installer, really installed, started, updated and removed. No secret.
+  desktop:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npm run desktop:build
+      - run: npm run desktop:smoke
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: dist/GithubSanctum-Setup-*.exe
+          retention-days: 14
+
   ci-gate:
     # The only check branch protection requires. Adding or renaming a job above means
     # editing this list in the same pull request, where review sees it.
     name: CI gate
     if: always()
-    needs: [static, unit, ai, integration, e2e, visual, perf, sloplint]
+    needs: [static, unit, ai, integration, e2e, visual, perf, sloplint, desktop]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

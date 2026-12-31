@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { GithubKeyHelp, JiraKeyHelp } from "@/components/sections/keys/KeyHelp";
 import { CheckAgainButton } from "./CheckAgainButton";
 
 // The Connections section (contracts/setup-page.md): the three rows arrive as children, each inside
@@ -32,8 +33,7 @@ export function TokenSteps({ envPath }: { envPath: string }) {
   return (
     <ol className="m-0 flex list-decimal flex-col gap-1 pl-5 text-sm text-ink-2">
       <li>
-        On GitHub, create a <strong>classic</strong> personal access token with
-        only the <code>repo</code> and <code>read:org</code> permissions.
+        <GithubKeyHelp />
       </li>
       <li>
         Put it in the file{" "}
@@ -51,8 +51,7 @@ export function JiraSteps({ envPath }: { envPath: string }) {
   return (
     <ol className="m-0 flex list-decimal flex-col gap-1 pl-5 text-sm text-ink-2">
       <li>
-        In Jira, create an API token for a read-only account (Atlassian account
-        settings, Security).
+        <JiraKeyHelp />
       </li>
       <li>
         Put these in the file{" "}

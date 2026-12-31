@@ -10,9 +10,40 @@ const serverOnlyPatterns = [
   },
 ];
 
+// The desktop shell (feature 014) runs in another process. It and the web app share only
+// src/lib/desktop; a relative path out of src/ or an @/ path is how either would reach the other.
+const desktopPattern = {
+  regex: "^(\\.\\./)+desktop/",
+  message:
+    "The web app never imports the desktop shell. Shared code is in @/lib/desktop.",
+};
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: [desktopPattern] }],
+    },
+  },
+  {
+    files: ["desktop/**/*.{ts,mts,js,mjs}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^@/(?!lib/desktop/)|(^|/)src/(?!lib/desktop/)",
+              message:
+                "desktop/ imports only src/lib/desktop from the web app.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   {
     // Client code never loads server code (database, token, GitHub module). Entry points that run
     // only on the server (pages, layouts, server actions, route handlers) may import src/server;
@@ -31,13 +62,18 @@ const eslintConfig = defineConfig([
       "src/app/**/route.ts",
     ],
     rules: {
-      "no-restricted-imports": ["error", { patterns: serverOnlyPatterns }],
+      "no-restricted-imports": [
+        "error",
+        { patterns: [...serverOnlyPatterns, desktopPattern] },
+      ],
     },
   },
   globalIgnores([
     ".next/**",
     "out/**",
     "build/**",
+    "dist/**",
+    "desktop/dist/**",
     "next-env.d.ts",
     "drizzle/**",
     "playwright-report/**",

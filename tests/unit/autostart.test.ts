@@ -8,6 +8,7 @@ import {
   VALUE_NAME,
 } from "@/server/autostart";
 import type { CommandResult, ToolRunner } from "@/server/exec";
+import { installBridge, removeBridge } from "../support/desktop-bridge";
 
 // A stand-in for reg.exe that keeps one value in memory and records every command line.
 function fakeRegistry(initial: string | null = null, keepWrites = true) {
@@ -181,6 +182,23 @@ describe("setAutostart", () => {
     });
     expect(result.ok).toBe(false);
     expect(reg.calls).toEqual([]);
+  });
+
+  it("registers the installed program in the desktop app, without its window unless asked", async () => {
+    installBridge({ exePath: "C:\\My Apps\\GithubSanctum.exe" });
+    try {
+      const reg = fakeRegistry(null);
+      expect((await setAutostart(true, false, deps(reg.runner))).ok).toBe(true);
+      expect(reg.value()).toBe('"C:\\My Apps\\GithubSanctum.exe" --background');
+      expect((await setAutostart(true, true, deps(reg.runner))).ok).toBe(true);
+      expect(reg.value()).toBe('"C:\\My Apps\\GithubSanctum.exe"');
+      expect(await getAutostart(deps(reg.runner))).toEqual({
+        enabled: true,
+        openBrowser: true,
+      });
+    } finally {
+      removeBridge();
+    }
   });
 
   it("does nothing where it is unsupported", async () => {

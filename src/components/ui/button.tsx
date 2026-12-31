@@ -6,7 +6,7 @@ import { Slot } from "radix-ui";
 // Rounded, one hairline, weight 500 (design.md, Controls). Focus ring comes from the global
 // :focus-visible rule in globals.css, so no per-component ring classes.
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center rounded-control bw-hair font-medium whitespace-nowrap transition-colors duration-(--duration-fast) ease-standard select-none disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center rounded-control bw-hair font-medium whitespace-nowrap transition-colors duration-(--duration-fast) ease-standard select-none disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-ink [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {

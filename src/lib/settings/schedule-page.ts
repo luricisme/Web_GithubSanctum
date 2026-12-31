@@ -9,6 +9,8 @@ export type SchedulePage = {
   notifications: boolean;
   notificationsAvailability: NotificationsAvailability;
   signIn: {
+    /** In the desktop app the second switch opens its window instead of the browser. */
+    desktop: boolean;
     /** Why the switches cannot be used here, or null when they can. */
     disabledReason: string | null;
     autostart: boolean;

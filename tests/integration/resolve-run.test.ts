@@ -24,7 +24,7 @@ import {
   type StartedJob,
 } from "@/server/resolve/run";
 import { liveProposals } from "@/server/resolve/store";
-import { cancelActiveRun } from "@/server/runs/active-runs";
+import { busySentences, cancelActiveRun } from "@/server/runs/active-runs";
 import {
   fakeCommand,
   useFake,
@@ -382,8 +382,11 @@ describe("a resolve run", () => {
       db,
     )) as StartedJob;
     await new Promise((r) => setTimeout(r, 1500));
+    // What the desktop app names before it quits (feature 014), and no longer when it has ended.
+    expect(busySentences()).toEqual(["AI fix for octo/world#7"]);
     expect(await cancelActiveRun(resolveKey(started.runId))).toBe(true);
     await started.done;
+    expect(busySentences()).toEqual([]);
     const [row] = await db
       .select()
       .from(resolveRuns)

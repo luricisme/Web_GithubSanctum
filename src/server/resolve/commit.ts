@@ -9,6 +9,7 @@ import { pushHead } from "@/server/ai/push";
 import { acquireRunLock } from "@/server/ai/run-lock";
 import { now as clockNow } from "@/server/clock";
 import { recordActivity } from "@/server/activity/record";
+import { registerRun, unregisterRun } from "@/server/runs/active-runs";
 import {
   asState,
   insertPush,
@@ -231,6 +232,11 @@ export async function commitAndPush(
       message: "The worktree changed after the preview.",
     },
   } as const;
+  const running = `push:${input.nodeId}`;
+  registerRun(running, {
+    what: `Commit and push to ${audit.where}`,
+    cancel: async () => undefined,
+  });
   try {
     let commitOid: string;
     if (unpushed) {
@@ -381,6 +387,7 @@ export async function commitAndPush(
       proposalIds: base.proposalIds,
     };
   } finally {
+    unregisterRun(running);
     await lock.value();
   }
 }
