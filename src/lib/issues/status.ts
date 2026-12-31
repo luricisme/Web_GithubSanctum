@@ -15,7 +15,8 @@ export type JiraStatusView =
   | { kind: "rejected" }
   | { kind: "unreachable" };
 
-export function jiraText(status: JiraStatusView): RowText {
+/** `desktop`: the keys are entered under the row instead of in the .env file (feature 014). */
+export function jiraText(status: JiraStatusView, desktop = false): RowText {
   switch (status.kind) {
     case "connected": {
       const name = visibleEscapes(status.displayName);
@@ -33,24 +34,49 @@ export function jiraText(status: JiraStatusView): RowText {
       return {
         word: "Not connected",
         tone: "attention",
-        detail: `Missing in the .env file: ${status.missing.join(", ")}.`,
-        fix: "Add them as shown below, restart the app, then check again.",
+        detail: desktop
+          ? "No Jira key is saved, so AI reviews run without Jira issues."
+          : `Missing in the .env file: ${status.missing.join(", ")}.`,
+        fix: desktop
+          ? null
+          : "Add them as shown below, restart the app, then check again.",
       };
     case "rejected":
       return {
         word: "Not accepted",
         tone: "error",
         detail: "Jira did not accept the account email and API token.",
-        fix: "Check the values below, restart the app, then check again.",
+        fix: desktop
+          ? "Replace the saved values below."
+          : "Check the values below, restart the app, then check again.",
       };
     case "unreachable":
       return {
         word: "Unreachable",
         tone: "error",
         detail: "Jira could not be reached.",
-        fix: "Check your network and JIRA_BASE_URL, then check again.",
+        fix: desktop
+          ? "Check your network and the Jira address, then check again."
+          : "Check your network and JIRA_BASE_URL, then check again.",
       };
   }
+}
+
+/** The Zephyr row, which only the desktop app has. Zephyr itself is never asked (FR-016). */
+export function zephyrText(saved: { jira: boolean; zephyr: boolean }): RowText {
+  if (saved.jira && saved.zephyr)
+    return {
+      word: "Saved",
+      tone: "ok",
+      detail: "Zephyr test steps are added to Jira issues in AI reviews.",
+      fix: null,
+    };
+  return {
+    word: saved.zephyr ? "Not in use" : "Not connected",
+    tone: "attention",
+    detail: "Zephyr adds test steps to Jira issues.",
+    fix: saved.jira ? null : "Save Jira first.",
+  };
 }
 
 /** The line under a locked checkbox, or null when the box is not locked. */

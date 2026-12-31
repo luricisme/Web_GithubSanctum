@@ -70,9 +70,9 @@ await new Promise((resolve) => files.once("listening", resolve));
 const STARTING = `http://127.0.0.1:${files.address().port}/starting.html`;
 
 // While this file is there the app behaves as in the desktop app (tests/e2e/helpers/stack.ts). It is
-// written just before `/welcome`, which exists only there, is judged.
+// written just before the pages below, which are there or look like this only then, are judged.
 const DESKTOP = "tests/support/fixture-desktop.override.json";
-const WELCOME = "/welcome";
+const DESKTOP_PAGES = ["/welcome", "/setup/connections?in-the-desktop-app"];
 
 // One production server; each inbox view is rendered in turn and any view that fails fails the gate.
 let problems = [];
@@ -84,9 +84,9 @@ try {
     ...SETUP_EXTRA_PAGES,
     ...PR_PAGES,
     STARTING,
-    WELCOME,
+    ...DESKTOP_PAGES,
   ]) {
-    if (page === WELCOME) {
+    if (page === DESKTOP_PAGES[0]) {
       const keys = { version: 1, github: { token: "fixture-token" } };
       writeFileSync(DESKTOP, JSON.stringify(keys));
     }

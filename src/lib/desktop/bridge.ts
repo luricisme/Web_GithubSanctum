@@ -73,6 +73,14 @@ export function databaseUrl(): string | undefined {
   return real()?.state.databaseUrl;
 }
 
+/** Where the user's data is; undefined outside the desktop app. */
+export function dataFolder(): string | undefined {
+  return (
+    real()?.state.dataDir ??
+    (simulated() && "C:\\Users\\you\\AppData\\Local\\GithubSanctum\\data")
+  );
+}
+
 /** The value every request must carry (src/proxy.ts); undefined when nothing is to be checked. */
 export function session(): string | undefined {
   return real()?.state.session;
@@ -126,6 +134,11 @@ function pending(bridge: Bridge): Waiting {
     waiting = created;
   }
   return waiting;
+}
+
+/** Shows the data folder in File Explorer; the fixture stack has no shell to do it. */
+export async function openDataFolder(): Promise<void> {
+  if (real() || !simulated()) await send({ type: "openDataFolder" });
 }
 
 /** Saves or removes one service's keys. The server's own copy changes only after the shell's `ok`. */

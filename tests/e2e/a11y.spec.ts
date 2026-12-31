@@ -82,6 +82,26 @@ for (const colorScheme of SCHEMES) {
         expect(await violations(page), `saved at ${width}`).toEqual([]);
       }
     });
+
+    test("Connections with its key forms has no WCAG 2.2 AA violations", async ({
+      page,
+    }) => {
+      for (const width of [375, 768, 1280]) {
+        // GitHub saved, the other forms open, then the dialog that asks before a removal.
+        setFixtureDesktop({ github: { token: "fixture-key-github" } });
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto("/setup/connections");
+        await expect(page.locator("[data-connection-pending]")).toHaveCount(0);
+        await expect(page.getByLabel("Jira API token")).toBeVisible();
+        expect(await violations(page), `forms at ${width}`).toEqual([]);
+
+        await page
+          .getByRole("button", { name: "Remove the GitHub key" })
+          .click();
+        await expect(page.getByRole("dialog")).toBeVisible();
+        expect(await violations(page), `dialog at ${width}`).toEqual([]);
+      }
+    });
   });
 }
 

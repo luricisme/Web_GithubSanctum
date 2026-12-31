@@ -1,14 +1,28 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { removeKeys } from "@/app/setup/connections/key-actions";
 import { saveKeys, type SaveKeysResult } from "@/app/welcome/actions";
 import { StatusNote } from "@/components/sections/setup/StatusNote";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   KEY_FIELDS,
+  KEY_NAME,
   NO_ANSWER,
+  NO_ANSWER_REMOVE,
+  REMOVAL,
   ZEPHYR_SAVED,
   type KeyService,
 } from "@/lib/keys/messages";
@@ -24,7 +38,7 @@ const SAVED: Record<KeyService, string> = {
 // whether a key is saved, so there is nothing to prefill and nothing to show of it.
 export function KeyForm({
   service,
-  saved,
+  saved: savedAtFirst,
 }: {
   service: KeyService;
   saved: boolean;
@@ -32,6 +46,8 @@ export function KeyForm({
   const id = useId();
   const form = useRef<HTMLFormElement>(null);
   const status = useRef<HTMLDivElement>(null);
+  // Only this form changes its service's keys, so it knows before the page is rendered again.
+  const [saved, setSaved] = useState(savedAtFirst);
   const [step, setStep] = useState<"start" | "replacing" | "cancelled">(
     "start",
   );
@@ -66,31 +82,46 @@ export function KeyForm({
         if (secret)
           (element.elements.namedItem(name) as HTMLInputElement).value = "";
       setResult(answer);
-      if (answer.ok) setStep("start");
+      if (answer.ok) {
+        setSaved(true);
+        setStep("start");
+      }
     });
   }
+
+  function removed(message: string) {
+    setResult({ ok: true, message });
+    setSaved(false);
+    setStep("start");
+  }
+
+  const answer =
+    result?.ok && result.message ? (
+      <div ref={status} tabIndex={-1}>
+        <StatusNote kind="success">{result.message}</StatusNote>
+      </div>
+    ) : null;
 
   if (!open)
     return (
       <div className="flex flex-col items-start gap-3">
-        <div ref={status} tabIndex={-1}>
-          <StatusNote kind="success">
-            {(result?.ok && result.message) || SAVED[service]}
-          </StatusNote>
+        {answer ?? <p className="m-0 text-sm text-ink-2">{SAVED[service]}</p>}
+        <div className="flex flex-wrap gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            autoFocus={step === "cancelled"}
+            aria-label={`Replace the ${KEY_NAME[service]} key`}
+            onClick={() => {
+              setResult(null);
+              setStep("replacing");
+            }}
+          >
+            Replace
+          </Button>
+          <RemoveDialog service={service} onRemoved={removed} />
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          autoFocus={step === "cancelled"}
-          aria-label={`Replace the ${KEY_NAME[service]} key`}
-          onClick={() => {
-            setResult(null);
-            setStep("replacing");
-          }}
-        >
-          Replace
-        </Button>
       </div>
     );
 
@@ -105,6 +136,7 @@ export function KeyForm({
         submit(event.currentTarget);
       }}
     >
+      {answer}
       <p className="m-0 text-sm text-ink-2">{KEY_HELP[service]}</p>
       {KEY_FIELDS[service].map(({ name, label, secret }, index) => (
         <div key={name} className="flex flex-col gap-1">
@@ -157,8 +189,65 @@ export function KeyForm({
   );
 }
 
-const KEY_NAME: Record<KeyService, string> = {
-  github: "GitHub",
-  jira: "Jira",
-  zephyr: "Zephyr",
-};
+// Names what stops working before anything is deleted (FR-014). It stays open on a failure.
+function RemoveDialog({
+  service,
+  onRemoved,
+}: {
+  service: KeyService;
+  onRemoved: (message: string) => void;
+}) {
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const name = KEY_NAME[service];
+
+  function remove() {
+    startTransition(async () => {
+      const answer = await removeKeys(service).catch(() => ({
+        ok: false,
+        message: NO_ANSWER_REMOVE,
+      }));
+      if (answer.ok) onRemoved(answer.message);
+      else setError(answer.message);
+    });
+  }
+
+  return (
+    <Dialog onOpenChange={() => setError(null)}>
+      <DialogTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-label={`Remove the ${name} key`}
+        >
+          Remove
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Remove the {name} key?</DialogTitle>
+          <DialogDescription>
+            {REMOVAL[service]} Your drafts, rules and settings stay.
+          </DialogDescription>
+        </DialogHeader>
+        {error ? <StatusNote kind="error">{error}</StatusNote> : null}
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button type="button" variant="outline" disabled={pending}>
+              Cancel
+            </Button>
+          </DialogClose>
+          <Button
+            type="button"
+            variant="destructive"
+            disabled={pending}
+            onClick={remove}
+          >
+            {pending ? "Removing…" : `Remove ${name}`}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

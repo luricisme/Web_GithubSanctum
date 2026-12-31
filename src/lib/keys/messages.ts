@@ -24,6 +24,21 @@ export const KEY_FIELDS = {
 
 export type KeyService = keyof typeof KEY_FIELDS;
 
+export const KEY_NAME: Record<KeyService, string> = {
+  github: "GitHub",
+  jira: "Jira",
+  zephyr: "Zephyr",
+};
+
+/** What stops working, for the dialog that asks before a removal. */
+export const REMOVAL: Record<KeyService, string> = {
+  github:
+    "The key is deleted from this computer. Until you enter another one, the app cannot fetch pull requests or send reviews.",
+  jira: "The address, email and API token are deleted from this computer. AI reviews then run without Jira issues, and saved Zephyr keys are kept but not used.",
+  zephyr:
+    "The address and both keys are deleted from this computer. Jira issues then come without their Zephyr test steps.",
+};
+
 export type SaveOutcome =
   | Extract<
       GithubStatus,
@@ -42,6 +57,10 @@ export const NOT_AVAILABLE =
   "Keys are entered here only in the desktop app. This copy reads them from its .env file.";
 export const NO_ANSWER =
   "The app did not answer. Start it again, then check whether the key was saved.";
+export const NO_ANSWER_REMOVE =
+  "The app did not answer. Start it again, then check whether the key was removed.";
+export const REMOVE_FAILED =
+  "The data folder could not be written to, so the key was not removed and is still in use.";
 export const ZEPHYR_SAVED =
   "Saved. These values have not been tested with Zephyr.";
 

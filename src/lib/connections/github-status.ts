@@ -84,7 +84,7 @@ export type RowText = {
 const list = (names: string[]) => names.join(", ");
 
 const NEW_TOKEN_FIX =
-  "Create a classic token with only repo and read:org, replace it in .env, restart the app and check again.";
+  "Create a classic token with only repo and read:org, then replace it as shown below.";
 
 export function githubText(status: GithubStatus): RowText {
   switch (status.kind) {
@@ -101,13 +101,13 @@ export function githubText(status: GithubStatus): RowText {
         word: "Not connected",
         tone: "attention",
         detail: "No token was found, so nothing can be fetched yet.",
-        fix: "Add a classic token as described below, then check again.",
+        fix: "Add a classic token as described below.",
       };
     case "token_rejected":
       return {
         word: "Token rejected",
         tone: "error",
-        detail: "GitHub did not accept the token in your .env file.",
+        detail: "GitHub did not accept the saved token.",
         fix: NEW_TOKEN_FIX,
       };
     case "missing_scope":

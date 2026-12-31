@@ -1,9 +1,11 @@
 import { expect, test } from "./helpers/hydrated";
 import {
+  clearFixtureDesktop,
   clearFixtureJira,
   clearFixtureTools,
   fixtureAction,
   resetStack,
+  setFixtureDesktop,
   setFixtureJira,
   setFixtureTools,
 } from "./helpers/stack";
@@ -161,6 +163,45 @@ test(
     clearFixtureJira();
   },
 );
+
+// Feature 014: the key forms of the desktop app, with nothing saved and with everything saved.
+for (const [name, keys] of [
+  ["none-saved", {}],
+  [
+    "all-saved",
+    {
+      github: { token: "fixture-key-github" },
+      jira: {
+        baseUrl: "https://jira.example.invalid",
+        email: "reviewer@example.invalid",
+        apiToken: "fixture-key-jira",
+      },
+      zephyr: {
+        baseUrl: "https://zephyr.example.invalid",
+        accessKey: "fixture-key-access",
+        secretKey: "fixture-key-secret",
+      },
+    },
+  ],
+] as const)
+  test(
+    `connections in the desktop app, ${name}, matches the approved baseline`,
+    { tag: "@visual" },
+    async ({ page }) => {
+      await resetStack();
+      setFixtureDesktop(keys);
+      try {
+        await page.goto("/setup/connections");
+        await expect(page.locator("[data-connection-pending]")).toHaveCount(0);
+        await expect(
+          page.getByRole("region", { name: "Data folder" }),
+        ).toBeVisible();
+        await shot(page, `connections-desktop-${name}`);
+      } finally {
+        clearFixtureDesktop();
+      }
+    },
+  );
 
 test(
   "repositories with the linked-issues checkboxes matches the approved baseline",

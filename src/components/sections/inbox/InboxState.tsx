@@ -11,7 +11,7 @@ import { RefreshAction } from "./RefreshAction";
 type Props = {
   state: ForcedState;
   links: InboxView["links"];
-  /** The reason of the `failed` state, when the stored run has one. */
+  /** The reason, when the server knows a better one than the general sentence of the state. */
   failure: InboxView["failure"];
   onClearFilters: () => void;
 };
@@ -113,7 +113,7 @@ export function InboxState({ state, links, failure, onClearFilters }: Props) {
   }
 
   const copy = COPY[state];
-  const reason = state === "failed" && failure ? failure.text : copy.reason;
+  const reason = failure?.text ?? copy.reason;
   return (
     <section
       aria-labelledby="inbox-state-title"

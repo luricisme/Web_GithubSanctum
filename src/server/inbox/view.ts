@@ -10,6 +10,7 @@ import {
   type RunInfo,
 } from "@/lib/inbox/derive";
 import { formatExactDate } from "@/lib/inbox/format";
+import { isDesktop } from "@/lib/desktop/bridge";
 import { nextStepFor, sentenceFor, type ErrorCode } from "@/lib/inbox/messages";
 import { toInboxRow } from "@/lib/inbox/rows";
 import type { InboxView } from "@/lib/inbox/schema";
@@ -46,6 +47,10 @@ function failureOf(run: StoredRun): NonNullable<InboxView["failure"]> {
   return { code, text };
 }
 
+// The installed app has no .env file or database to start by hand (feature 014).
+const DATABASE_STOPPED =
+  "The app's database has stopped, so nothing can be shown. Your data is kept.";
+
 function emptyView(state: InboxState): InboxView {
   return {
     state,
@@ -53,7 +58,10 @@ function emptyView(state: InboxState): InboxView {
     repositories: { mine: [], review: [] },
     lastFetch: null,
     notice: null,
-    failure: null,
+    failure:
+      state === "service-down" && isDesktop()
+        ? { code: "database_unavailable", text: DATABASE_STOPPED }
+        : null,
     links: LINKS,
     running: false,
   };

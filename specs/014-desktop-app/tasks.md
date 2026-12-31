@@ -134,21 +134,21 @@ description: "Task list for Feature 014: Desktop app"
 
 ### Tests for User Story 3
 
-- [ ] T041 [P] [US3] Add `tests/unit/keys/server.test.ts` for `src/server/keys.ts`: a refused replacement or a failed save keeps the old key in use; removing clears it at once; removing Jira leaves Zephyr stored but unused
-- [ ] T042 [P] [US3] Add `tests/e2e/setup-keys.spec.ts` with the simulated bridge: story 3 scenarios 1 to 5, the removal dialog, Zephyr locked until Jira is saved, and drafts, rules and settings unchanged after a removal
-- [ ] T043 [P] [US3] Add `tests/integration/key-leak.test.ts` (pattern of `tests/integration/token-leak.test.ts`): after saving fake keys, none is found in any table, the captured log output, any page's HTML or `childEnv()` (SC-004)
+- [X] T041 [P] [US3] Add `tests/unit/keys/server.test.ts` for `src/server/keys.ts`: a refused replacement or a failed save keeps the old key in use; removing clears it at once; removing Jira leaves Zephyr stored but unused
+- [X] T042 [P] [US3] Add `tests/e2e/setup-keys.spec.ts` with the simulated bridge: story 3 scenarios 1 to 5, the removal dialog, Zephyr locked until Jira is saved, and drafts, rules and settings unchanged after a removal
+- [X] T043 [P] [US3] Add `tests/integration/key-leak.test.ts` (pattern of `tests/integration/token-leak.test.ts`): after saving fake keys, none is found in any table, the captured log output, any answer to the window or `childEnv()` (SC-004); page HTML is searched by `tests/e2e/setup-keys.spec.ts`
 
 ### Implementation for User Story 3
 
-- [ ] T044 [US3] Add `removeKeys` to `src/server/keys.ts` and to `src/app/setup/connections/key-actions.ts`, together with `openDataFolder`
-- [ ] T045 [US3] Extend `KeyForm.tsx` with the saved state, **Replace**, and **Remove** with a confirmation `Dialog`
-- [ ] T046 [US3] In `src/app/setup/connections/page.tsx` show the forms, a Zephyr row and the data folder row with **Open folder** in the desktop app; keep the `.env` steps otherwise
-- [ ] T047 [US3] Give the messages in `src/lib/connections/github-status.ts`, `src/lib/issues/status.ts`, `src/lib/inbox/messages.ts`, `src/components/sections/inbox/InboxState.tsx` and `src/components/sections/setup/ServiceDownHelp.tsx` a desktop wording that points to the action in the app (FR-022); add a test that no page in desktop mode mentions `.env`, Podman, `npm` or restarting the app
+- [X] T044 [US3] Add `removeKeys` to `src/server/keys.ts` and to `src/app/setup/connections/key-actions.ts`, together with `openDataFolder`
+- [X] T045 [US3] Extend `KeyForm.tsx` with the saved state, **Replace**, and **Remove** with a confirmation `Dialog`
+- [X] T046 [US3] In `src/app/setup/connections/page.tsx` show the forms, a Zephyr row and the data folder row with **Open folder** in the desktop app; keep the `.env` steps otherwise
+- [X] T047 [US3] Give the messages in `src/lib/connections/github-status.ts`, `src/lib/issues/status.ts`, `src/lib/inbox/messages.ts`, `src/components/sections/inbox/InboxState.tsx` and `src/components/sections/setup/ServiceDownHelp.tsx` a desktop wording that points to the action in the app (FR-022); add a test that no page in desktop mode mentions `.env`, Podman, `npm` or restarting the app
 
 ### Page quality gates for User Story 3
 
-- [ ] T048 [US3] Run the Hallmark gate, axe and the responsive checks for `/setup/connections` in desktop mode (`scripts/sloplint-gate.mjs`, `tests/e2e/a11y.spec.ts`, `tests/e2e/responsive.spec.ts`)
-- [ ] T049 [US3] Add visual baselines of `/setup/connections` in desktop mode (nothing saved, all saved) in `tests/e2e/visual-setup-states.spec.ts` and review each image
+- [X] T048 [US3] Run the Hallmark gate, axe and the responsive checks for `/setup/connections` in desktop mode (`scripts/sloplint-gate.mjs`, `tests/e2e/a11y.spec.ts`, `tests/e2e/responsive.spec.ts`)
+- [X] T049 [US3] Add visual baselines of `/setup/connections` in desktop mode (nothing saved, all saved) in `tests/e2e/visual-setup-states.spec.ts` and review each image
 
 **Checkpoint**: all P1 stories work. This is the first version worth giving to a colleague.
 

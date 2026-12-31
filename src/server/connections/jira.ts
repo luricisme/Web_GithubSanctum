@@ -9,7 +9,7 @@ import { checkJira as realCheckJira, type JiraStatus } from "@/server/issues";
 export async function checkJira(
   candidate?: Omit<JiraCredentials, "usedNames">,
 ): Promise<JiraStatus> {
-  if (fixtureJiraOn()) return cannedJiraStatus();
+  if (fixtureJiraOn()) return cannedJiraStatus(candidate !== undefined);
   return realCheckJira(
     candidate && { credentials: { ...candidate, usedNames: [] } },
   );

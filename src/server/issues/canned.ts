@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { getRuntimeConfig } from "@/lib/env";
+import { isDesktop } from "@/lib/desktop/bridge";
+import { getRuntimeConfig, savedKeys } from "@/lib/env";
 import { issueToMarkdown } from "@/lib/issues/markdown";
 import type { LoadedIssue } from "@/lib/issues/schema";
 import type { JiraStatus } from "./index";
@@ -31,19 +32,26 @@ export function cannedJiraMode(): CannedJiraMode {
     : "connected";
 }
 
-const off = () => cannedJiraMode() === "not_configured";
+// In the simulated desktop app Jira is there once its keys were entered.
+const off = () =>
+  cannedJiraMode() === "not_configured" || (isDesktop() && !savedKeys().jira);
 
 export const fixtureJiraOn = () => Boolean(getRuntimeConfig().fixtureToolsPath);
 
-export function cannedJiraStatus(): JiraStatus {
+/** `candidate`: values about to be saved are checked, so none has to be saved yet. */
+export function cannedJiraStatus(candidate = false): JiraStatus {
   const mode = cannedJiraMode();
-  if (mode === "not_configured")
+  if (!candidate && off())
     return {
       kind: "not_configured",
       missing: ["JIRA_BASE_URL", "JIRA_EMAIL", "JIRA_API_TOKEN"],
     };
   if (mode === "unauthorized") return { kind: "rejected" };
-  return { kind: "connected", displayName: "Test Reviewer", zephyr: "ready" };
+  return {
+    kind: "connected",
+    displayName: "Test Reviewer",
+    zephyr: isDesktop() && !savedKeys().zephyr ? "not_configured" : "ready",
+  };
 }
 
 /** The fixture stack's stand-in for "the Jira values are present". */

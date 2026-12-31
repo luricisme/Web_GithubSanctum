@@ -1,7 +1,7 @@
 import { saveKeys as saveInShell } from "@/lib/desktop/bridge";
 import { FIRST_START } from "@/lib/desktop/messages";
 import { savedKeys } from "@/lib/env";
-import type { SaveOutcome } from "@/lib/keys/messages";
+import type { KeyService, SaveOutcome } from "@/lib/keys/messages";
 import type { NewKeys } from "@/lib/keys/schema";
 import { checkGithub } from "@/server/connections/github";
 import { checkJira } from "@/server/connections/jira";
@@ -51,6 +51,11 @@ export async function saveKeys(keys: NewKeys): Promise<SaveOutcome> {
   if (!ACCEPTED.includes(outcome.kind)) return outcome;
   const saved = await saveInShell(keys);
   return saved.ok ? outcome : { kind: saved.reason };
+}
+
+/** Deletes the keys of one service; false when the shell could not, and then they stay in use. */
+export async function removeKeys(service: KeyService): Promise<boolean> {
+  return (await saveInShell({ service, value: null })).ok;
 }
 
 /** From now on the desktop shell opens the inbox instead of the first-start screen. */

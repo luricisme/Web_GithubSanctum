@@ -172,6 +172,19 @@ async function seeConnection(window: Page) {
   check("the saved GitHub key is in use", true);
 }
 
+async function removeGithubKey(window: Page) {
+  await seeConnection(window);
+  await window.getByRole("button", { name: "Remove the GitHub key" }).click();
+  await window.getByRole("button", { name: "Remove GitHub" }).click();
+  await window.getByText("The GitHub key was removed.").waitFor();
+}
+
+async function seeNoConnection(window: Page) {
+  await window.goto(new URL("/setup/connections", window.url()).href);
+  await window.getByLabel("GitHub token").waitFor();
+  check("a removed GitHub key does not come back", true);
+}
+
 /** The key must be readable in no file of the data folder: keys, database, logs. */
 function checkKeyIsHidden(dataFolder: string) {
   const found = files(dataFolder).filter((name) =>
@@ -217,8 +230,10 @@ async function main() {
 
   // The kept folder wins over /DATADIR=.
   await timed("installation over kept data", () => install(second));
-  await start(INBOX, seeConnection);
+  await start(INBOX, removeGithubKey);
   check("the kept data is used", !existsSync(second));
+  quit();
+  await start(INBOX, seeNoConnection);
   quit();
 
   rmSync(join(installed, "ffmpeg.dll"));

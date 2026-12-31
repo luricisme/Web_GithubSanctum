@@ -31,21 +31,23 @@ for (const width of WIDTHS) {
   });
 }
 
-test("no horizontal scroll on the first-start screen at any width @stateful", async ({
+test("no horizontal scroll on the key forms at any width @stateful", async ({
   page,
 }) => {
   setFixtureDesktop();
   try {
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 800 });
-      await page.goto("/welcome");
-      await expect(page.getByLabel("GitHub token")).toBeVisible();
-      const overflow = await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth -
-          document.documentElement.clientWidth,
-      );
-      expect(overflow, `${width}px`).toBeLessThanOrEqual(0);
+      for (const path of ["/welcome", "/setup/connections"]) {
+        await page.goto(path);
+        await expect(page.getByLabel("GitHub token")).toBeVisible();
+        const overflow = await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        );
+        expect(overflow, `${path} at ${width}px`).toBeLessThanOrEqual(0);
+      }
     }
   } finally {
     clearFixtureDesktop();
