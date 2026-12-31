@@ -143,8 +143,8 @@ const TABLE: Record<AiFailureReason, { message: string; changed: Changed }> = {
   },
   review_modified_files: {
     message:
-      "The review run changed files, which it must not do. Its changes were discarded and no findings were kept.",
-    changed: "nothing",
+      "Files in the worktree changed during the run, so no results were kept. Nothing was undone: open the worktree and keep or discard the changes.",
+    changed: "worktree",
   },
   copilot_failed: {
     message: "Copilot CLI stopped with an error.",

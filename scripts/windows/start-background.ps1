@@ -93,15 +93,22 @@ try {
   }
   if (-not (Wait-Port $dbPort 90)) { throw "The database did not answer on port $dbPort within 90 seconds." }
 
-  # 4. Bring the schema up to date.
-  $code = Invoke-Tool 'npm.cmd' @('run', 'db:migrate')
-  if ($code -ne 0) { throw "db:migrate failed with exit code $code" }
-
-  # 5. Build only when there is no build yet.
-  if (-not (Test-Path (Join-Path $root '.next\BUILD_ID'))) {
+  # 4. Build when there is no build, or the checkout moved since the last one: old code must not run on a
+  #    newer schema.
+  $head = (& git rev-parse HEAD 2>$null)
+  $marker = Join-Path $root '.next\SANCTUM_COMMIT'
+  $built = if (Test-Path $marker) { (Get-Content $marker -TotalCount 1) } else { '' }
+  if (-not (Test-Path (Join-Path $root '.next\BUILD_ID')) -or $built -ne $head) {
     $code = Invoke-Tool 'npm.cmd' @('run', 'build')
     if ($code -ne 0) { throw "build failed with exit code $code" }
+    Set-Content -Path $marker -Value $head
   }
+
+  # 5. A backup, then bring the schema up to date. Without a backup nothing is migrated.
+  $code = Invoke-Tool 'npm.cmd' @('run', 'db:backup')
+  if ($code -ne 0) { throw "db:backup failed with exit code $code" }
+  $code = Invoke-Tool 'npm.cmd' @('run', 'db:migrate')
+  if ($code -ne 0) { throw "db:migrate failed with exit code $code" }
 
   # 6. The app, hidden, its output appended to the log.
   Start-Process -FilePath 'cmd.exe' `

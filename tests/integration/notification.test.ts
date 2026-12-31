@@ -1,6 +1,6 @@
 import { desc, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import type { Notifier } from "@/server/background/notifier";
+import type { Notifier } from "@/server/notifier";
 import { getDb } from "@/server/db/client";
 import { fetchRuns } from "@/server/db/schema";
 import { GithubError } from "@/server/github";

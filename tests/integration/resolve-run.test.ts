@@ -24,7 +24,7 @@ import {
   type StartedJob,
 } from "@/server/resolve/run";
 import { liveProposals } from "@/server/resolve/store";
-import { cancelActiveRun } from "@/server/review/active-runs";
+import { cancelActiveRun } from "@/server/runs/active-runs";
 import {
   fakeCommand,
   useFake,

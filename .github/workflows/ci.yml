@@ -202,7 +202,7 @@ jobs:
     # editing this list in the same pull request, where review sees it.
     name: CI gate
     if: always()
-    needs: [static, unit, integration, e2e, visual, perf, sloplint]
+    needs: [static, unit, ai, integration, e2e, visual, perf, sloplint]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

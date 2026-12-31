@@ -8,7 +8,7 @@ import {
   stripLineComments,
 } from "@/lib/connections/tools";
 import { copilotText, gitText } from "@/lib/connections/tool-status";
-import { checkCopilot } from "@/server/connections/copilot";
+import { checkCopilot } from "@/server/copilot-config";
 import { checkGit } from "@/server/connections/git";
 import type { CommandResult, ToolRunner } from "@/server/exec";
 

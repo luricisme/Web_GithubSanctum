@@ -6,7 +6,7 @@ import {
   setAutostart,
   startCommand,
   VALUE_NAME,
-} from "@/server/background/autostart";
+} from "@/server/autostart";
 import type { CommandResult, ToolRunner } from "@/server/exec";
 
 // A stand-in for reg.exe that keeps one value in memory and records every command line.

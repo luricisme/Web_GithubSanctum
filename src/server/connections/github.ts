@@ -5,7 +5,7 @@ import {
   type GithubCheck,
   type GithubStatus,
 } from "@/lib/connections/github-status";
-import { readLatestRuns } from "@/server/inbox/store";
+import { readLatestRuns } from "@/server/db/inbox-store";
 import { logSafe } from "@/server/log";
 
 const CHECK_TIMEOUT_MS = 10_000;

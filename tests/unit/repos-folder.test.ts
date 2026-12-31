@@ -10,11 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { reposFolderSchema } from "@/lib/settings/schema";
-import {
-  checkFolder,
-  findClones,
-  probeFolder,
-} from "@/server/connections/repos-folder";
+import { checkFolder, findClones, probeFolder } from "@/server/repos-folder";
 
 let root: string;
 beforeEach(async () => {

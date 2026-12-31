@@ -1,7 +1,7 @@
 import { toRow, type RuleSetsPage } from "@/lib/rules/rows";
 import type { RuleSetView } from "@/lib/rules/schema";
 import { loadRuleStats } from "@/server/activity/read";
-import { readKnownRepositories } from "@/server/inbox/store";
+import { readKnownRepositories } from "@/server/db/inbox-store";
 import { getRuleSet, listRuleSets } from "@/server/rules/store";
 
 // What the Rule sets pages load (specs/006-setup-rules-models/contracts/setup-actions.md).

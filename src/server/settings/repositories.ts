@@ -6,7 +6,7 @@ import {
 } from "@/lib/settings/repositories";
 import { getDb } from "@/server/db/client";
 import { knownRepositories } from "@/server/db/schema";
-import { readKnownRepositories, readRows } from "@/server/inbox/store";
+import { readKnownRepositories, readRows } from "@/server/db/inbox-store";
 import { jiraBaseUrl } from "@/server/issues/ready";
 import { readLinkedIssueRepos } from "./linked-issues";
 import { readQuickChecks } from "./quick-check";

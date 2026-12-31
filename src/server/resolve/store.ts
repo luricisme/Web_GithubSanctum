@@ -14,6 +14,7 @@ import {
 // Database access of the resolve flow (specs/009-resolve-comments-flow/data-model.md). No credential and no
 // comment text beyond what the proposal itself holds ever goes through here.
 
+import { isDeadRun } from "@/server/runs/active-runs";
 export type Db = ReturnType<typeof getDb>;
 export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 type Exec = Db | Tx;
@@ -39,10 +40,26 @@ export type NewRun = Pick<
   | "baseOid"
   | "targetCount"
   | "startedAt"
+  | "ownerPid"
+  | "status"
 >;
 
 export async function insertRun(db: Exec, run: NewRun): Promise<RunRow> {
-  const [row] = await db.insert(resolveRuns).values(run).returning();
+  const row = await insertRunIfIdle(db, run);
+  if (!row) throw new Error("this pull request already has a running run");
+  return row;
+}
+
+/** Undefined when another run of this PR is already `running`. */
+export async function insertRunIfIdle(
+  db: Exec,
+  run: NewRun,
+): Promise<RunRow | undefined> {
+  const [row] = await db
+    .insert(resolveRuns)
+    .values(run)
+    .onConflictDoNothing()
+    .returning();
   return row;
 }
 
@@ -89,12 +106,14 @@ export async function sweepInterrupted(
   at: Date,
 ): Promise<void> {
   const rows = await db
-    .select({ id: resolveRuns.id })
+    .select({ id: resolveRuns.id, ownerPid: resolveRuns.ownerPid })
     .from(resolveRuns)
     .where(
       and(eq(resolveRuns.nodeId, nodeId), eq(resolveRuns.status, "running")),
     );
-  const dead = rows.filter((row) => !isLive(row.id)).map((row) => row.id);
+  const dead = rows
+    .filter((row) => isDeadRun(row, isLive))
+    .map((row) => row.id);
   if (dead.length > 0)
     await db
       .update(resolveRuns)

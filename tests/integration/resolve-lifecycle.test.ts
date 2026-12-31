@@ -10,11 +10,16 @@ import {
   resolvePushes,
   resolveRuns,
 } from "@/server/db/schema";
-import { recordActivity } from "@/server/review/activity";
-import { cleanupEndedPr } from "@/server/resolve/lifecycle";
+import { recordActivity } from "@/server/activity/record";
+import type { GithubClient } from "@/server/github";
+import {
+  cleanupEndedPr,
+  cleanupEndedWorktrees,
+} from "@/server/resolve/lifecycle";
 import { insertProposals, insertPush, insertRun } from "@/server/resolve/store";
 import { worktreePathFor } from "@/server/resolve/worktree-info";
 import {
+  git,
   makeResolveWorld,
   publishPullRef,
   targetFor,
@@ -31,6 +36,7 @@ let world: World;
 
 async function seed() {
   const run = await insertRun(db, {
+    status: "done",
     nodeId: NODE,
     owner: "octo",
     repo: "world",
@@ -148,6 +154,56 @@ describe("cleanupEndedPr", () => {
       reposFolder: async () => world.reposFolder,
     });
     expect(existsSync(path)).toBe(false);
+  });
+
+  it("keeps a worktree that holds a commit I have not pushed", async () => {
+    const made = await ensureWorktree(world.reposFolder, targetFor(world));
+    if (!made.ok) throw new Error("worktree");
+    const path = worktreePathFor(world.reposFolder, targetFor(world));
+    git(path, "commit", "-q", "--allow-empty", "-m", "not pushed");
+    await seed();
+    await cleanupEndedPr(db, REF, {
+      reposFolder: async () => world.reposFolder,
+    });
+    expect(existsSync(path)).toBe(true);
+
+    // The same commit, once it is pushed, is no longer only here.
+    await seed();
+    await insertPush(
+      db,
+      {
+        nodeId: NODE,
+        owner: "octo",
+        repo: "world",
+        number: 7,
+        branch: "f",
+        message: "m",
+        outcome: "pushed",
+        commitOid: git(path, "rev-parse", "HEAD"),
+      },
+      new Date(),
+    );
+    await cleanupEndedPr(db, REF, {
+      reposFolder: async () => world.reposFolder,
+    });
+    expect(existsSync(path)).toBe(false);
+  });
+
+  it("after a fetch, cleans up only a PR that GitHub says has ended", async () => {
+    const made = await ensureWorktree(world.reposFolder, targetFor(world));
+    if (!made.ok) throw new Error("worktree");
+    await seed();
+    const cleaned: number[] = [];
+    const run = (state: "open" | "merged") =>
+      cleanupEndedWorktrees({} as GithubClient, db, {
+        reposFolder: async () => world.reposFolder,
+        fetchStates: async () => ({ [NODE]: state }),
+        cleanup: async (_db, ref) => void cleaned.push(ref.number),
+      });
+    await run("open");
+    expect(cleaned).toEqual([]);
+    await run("merged");
+    expect(cleaned).toEqual([7]);
   });
 
   it("does nothing for a PR it knows nothing about", async () => {

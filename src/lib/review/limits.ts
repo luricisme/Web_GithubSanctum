@@ -14,7 +14,7 @@ export const CLOSED_DRAFT_DAYS = 30;
 
 export const VERDICTS = ["COMMENT", "APPROVE", "REQUEST_CHANGES"] as const;
 export type Verdict = (typeof VERDICTS)[number];
-/** The one place to change when the Defaults section of Setup gets a feature (research R17). */
+/** The fallback; since feature 012 the default verdict is a setting. */
 export const DEFAULT_VERDICT: Verdict = "COMMENT";
 
 export const VERDICT_LABELS: Record<Verdict, string> = {

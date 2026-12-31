@@ -29,7 +29,7 @@ import {
   ensureClone,
   findClone,
 } from "@/server/ai/repo-lookup";
-import { findAllClones } from "@/server/connections/repos-folder";
+import { findAllClones } from "@/server/repos-folder";
 
 // One detached worktree per PR, made from the clone in the repos folder, outside every user
 // checkout (spec FR-003 to FR-005; research R2, R10). The user's own checkout, its branches, index
@@ -157,12 +157,34 @@ export async function isWorktreeDirty(
   return ok({ dirty: files.length > 0, files });
 }
 
+const busyRepos = new Map<string, Promise<unknown>>();
+
+/** Runs `run` after whatever else works on the same repository in this process. */
+function perRepo<T>(key: string, run: () => Promise<T>): Promise<T> {
+  const next = (busyRepos.get(key) ?? Promise.resolve()).then(run);
+  const settled = next.catch(() => undefined);
+  busyRepos.set(key, settled);
+  void settled.then(() => {
+    if (busyRepos.get(key) === settled) busyRepos.delete(key);
+  });
+  return next;
+}
+
+export async function ensureWorktree(
+  reposFolder: string | null | undefined,
+  target: PrTarget,
+  onProgress?: (line: string) => void,
+): Promise<Result<Worktree>> {
+  const key = `${reposFolder}|${target.owner}/${target.repo}`.toLowerCase();
+  return perRepo(key, () => prepareWorktree(reposFolder, target, onProgress));
+}
+
 /**
  * Prepare the PR's worktree: find or clone the repository, fetch the PR head, then create, reuse or
  * move the detached worktree at exactly `target.headOid`. A worktree with uncommitted changes is
  * never moved (`worktree_dirty`).
  */
-export async function ensureWorktree(
+async function prepareWorktree(
   reposFolder: string | null | undefined,
   target: PrTarget,
   onProgress?: (line: string) => void,

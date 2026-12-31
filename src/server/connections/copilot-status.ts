@@ -2,7 +2,10 @@ import { getRuntimeConfig } from "@/lib/env";
 import { parseCopilotLogin } from "@/lib/connections/tools";
 import type { CopilotStatus } from "@/lib/connections/tool-status";
 import { checkCopilot as resolvedCheck } from "@/server/ai/copilot-check";
-import { checkCopilot as cannedCheck, readConfig } from "./copilot";
+import {
+  checkCopilot as cannedCheck,
+  readConfig,
+} from "@/server/copilot-config";
 
 // The Copilot row of Setup, Connections, on the same resolved executable and version that AI runs
 // and the model list use (follow-up 7 of the 005 decision record). In the fixture stack it keeps

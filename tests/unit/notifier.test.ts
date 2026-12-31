@@ -9,7 +9,7 @@ import {
   sendTestToast,
   toastLines,
   toastScript,
-} from "@/server/background/notifier";
+} from "@/server/notifier";
 import type { CommandResult, ToolRunner } from "@/server/exec";
 
 afterEach(() => {

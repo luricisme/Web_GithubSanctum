@@ -13,12 +13,13 @@ import {
   type GithubClient,
 } from "@/server/github";
 import { logSafe } from "@/server/log";
-import { purgeClosedDrafts, reconcileDrafts } from "@/server/review/lifecycle";
+import { cleanupEndedWorktrees } from "@/server/resolve/lifecycle";
 import {
-  getNotifier,
-  notifyCounts,
-  type Notifier,
-} from "@/server/background/notifier";
+  clearOldRunIssues,
+  purgeClosedDrafts,
+  reconcileDrafts,
+} from "@/server/review/lifecycle";
+import { getNotifier, notifyCounts, type Notifier } from "@/server/notifier";
 import { getSettings, listRules } from "@/server/settings/store";
 import { computeNewItems, sumNewItems, type NewCounts } from "./diff";
 import {
@@ -27,7 +28,7 @@ import {
   readSnapshots,
   replaceInbox,
   toSnapshots,
-} from "./store";
+} from "@/server/db/inbox-store";
 
 // The fetch pipeline (contracts/github-operations.md, data-model.md): read-only toward GitHub,
 // one run at a time, the stored lists replaced as a whole, and only a failure code ever recorded.
@@ -256,6 +257,10 @@ async function fetchAndStore(
   await reconcileDrafts(client, at);
   await purgeClosedDrafts(at).catch((error) =>
     logSafe("old drafts of closed pull requests were not purged", error),
+  );
+  await cleanupEndedWorktrees(client, db);
+  await clearOldRunIssues(at).catch((error) =>
+    logSafe("the issue copies of old review runs were not cleared", error),
   );
   return outcome;
 

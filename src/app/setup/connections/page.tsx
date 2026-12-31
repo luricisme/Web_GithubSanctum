@@ -21,7 +21,7 @@ import { copilotStatus } from "@/server/connections/copilot-status";
 import { checkGit } from "@/server/connections/git";
 import { checkGithub } from "@/server/connections/github";
 import { checkJira } from "@/server/connections/jira";
-import { readRows } from "@/server/inbox/store";
+import { readRows } from "@/server/db/inbox-store";
 
 // Each row runs its own read-only check inside its own Suspense boundary (contracts/setup-page.md).
 

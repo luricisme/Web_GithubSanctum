@@ -5,7 +5,8 @@ no hosted deployment. Product context is in [docs/product.md](docs/product.md) a
 rules are in the [constitution](.specify/memory/constitution.md).
 
 This is a working local app: it fetches your open pull requests and the ones waiting for your review
-from GitHub (read-only), stores them in a local PostgreSQL database and shows them as an inbox. It
+from GitHub, stores them in a local PostgreSQL database and shows them as an inbox. You can review them,
+answer review comments and push the fixes; nothing is written to GitHub before you confirm it. It
 fetches once a day by itself and can start in the background when you sign in to Windows
 ([Background app](#background-app)).
 
@@ -58,7 +59,8 @@ the home page says so and points to how to start it.
    single sign-on, authorise the token for it on GitHub.
 4. Open the inbox and press **Refresh** for the first fetch.
 
-The app only reads from GitHub. Git and the Copilot CLI use their own sign-ins; the app never gives
+The app writes to GitHub only after you confirm: a review, replies and resolved threads, and a normal
+(never forced) push to the pull request branch. Git and the Copilot CLI use their own sign-ins; the app never gives
 them the token.
 
 ## Background app
@@ -73,7 +75,8 @@ but GitHub.
   `npm run service:uninstall` and `npm run service:status`. They add, remove and read one value
   under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`; nothing else outside the project changes.
 - The start script is [scripts/windows/start-background.ps1](scripts/windows/start-background.ps1). It
-  starts Podman and the database, applies migrations and starts the app. Its log is
+  starts Podman and the database, builds the app when the checkout has moved, backs up the database,
+  applies migrations and starts the app. Its log is
   `%LOCALAPPDATA%\GithubSanctum\logs\background.log` (rotated at 5 MB).
 - If the computer was off at the fetch time, the first fetch after it is back catches up once.
 - Only one copy schedules at a time. The app answers on `127.0.0.1` only and refuses a request whose
@@ -92,8 +95,18 @@ npm run db:migrate          # applies versioned migrations; safe to run again
 
 Stop it with `podman compose stop`. The schema is in
 [src/server/db/schema.ts](src/server/db/schema.ts) and documented in
-[data-model.md](specs/001-project-scaffold/data-model.md). Change it only through a new
+the `data-model.md` files under [specs/](specs/) that the schema file names. Change it only through a new
 migration: edit the schema, then `npx drizzle-kit generate`, and commit the SQL in `drizzle/`.
+
+### Back up and restore
+
+`npm run db:backup` writes a dump to `%LOCALAPPDATA%\GithubSanctum\backups` and keeps the last five. The
+sign-in start script runs it before every migration. To restore one, stop the app, then (PowerShell):
+
+```sh
+podman compose cp <dump.sql> db:/tmp/restore.sql
+podman compose exec db psql -U sanctum -d sanctum -v ON_ERROR_STOP=1 -f /tmp/restore.sql
+```
 
 ## Checks
 
@@ -103,7 +116,7 @@ request result. Exit code 0 is a pass.
 | Script                       | What it checks                                                                    | Fails when                                                              |
 | ---------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | `npm run typecheck`          | strict TypeScript                                                                 | any type error (file, line, message)                                    |
-| `npm run lint`               | ESLint, including "pages never import `src/server`"                               | any lint error (file, line, rule)                                       |
+| `npm run lint`               | ESLint, including "client code never imports `src/server`"                        | any lint error (file, line, rule)                                       |
 | `npm run format:check`       | Prettier                                                                          | any unformatted file (run `npx prettier --write .`)                     |
 | `npm run lockfile:check`     | npm is the only package manager                                                   | a lockfile other than `package-lock.json` is tracked                    |
 | `npm run check:tokens`       | no raw colour, font, size or spacing value outside `src/styles/tokens.css`        | a literal value (file:line and the value)                               |
@@ -178,7 +191,7 @@ a database of its own and the production build, with no token and no network.
 ## Continuous integration
 
 [.github/workflows/ci.yml](.github/workflows/ci.yml) runs on every pull request with the jobs
-`static`, `unit`, `integration`, `e2e`, `visual`, `perf` and `sloplint`, then `CI gate`, which
+`static`, `unit`, `ai`, `integration`, `e2e`, `visual`, `perf` and `sloplint`, then `CI gate`, which
 fails unless every one of them succeeded. No job needs a secret, so pull requests from forks run
 the full set.
 

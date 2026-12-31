@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { runQuickCheck } from "@/app/pr/resolve-actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { POLL_MS } from "@/lib/resolve/schema";
 import { StatusNote } from "../setup/StatusNote";
 import { useResolve } from "./ResolveProvider";
 
@@ -16,6 +17,25 @@ export function QuickCheckPanel() {
   const ctx = useResolve();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const running = ctx?.panel?.quickCheck.running ?? false;
+  const status = ctx?.panel?.quickCheck.status ?? null;
+  const reload = ctx?.reload;
+  const announce = ctx?.announce;
+  const wasRunning = useRef(false);
+
+  // The check runs on the server; ask until it is done. The panel is replaced each time, so this re-arms.
+  useEffect(() => {
+    if (!running) {
+      if (wasRunning.current && status)
+        announce?.(`Quick check ${WORD[status]}.`);
+      wasRunning.current = false;
+      return;
+    }
+    wasRunning.current = true;
+    const timer = setInterval(() => void reload?.(), POLL_MS);
+    return () => clearInterval(timer);
+  }, [running, status, reload, announce]);
+
   if (!ctx?.panel) return null;
   const { quickCheck } = ctx.panel;
 
@@ -30,7 +50,8 @@ export function QuickCheckPanel() {
     setBusy(false);
     if (!result.ok) return setError(result.message);
     ctx.setState({ ...ctx.panel!, quickCheck: result.quickCheck });
-    ctx.announce(`Quick check ${WORD[result.quickCheck.status ?? "failed"]}.`);
+    if (!result.quickCheck.running && result.quickCheck.status)
+      ctx.announce(`Quick check ${WORD[result.quickCheck.status]}.`);
   };
 
   if (!quickCheck.configured)
@@ -54,10 +75,10 @@ export function QuickCheckPanel() {
           type="button"
           size="sm"
           variant="outline"
-          disabled={busy || ctx.running}
+          disabled={busy || running || ctx.running}
           onClick={run}
         >
-          {busy ? "Running…" : "Run quick check"}
+          {busy || running ? "Running…" : "Run quick check"}
         </Button>
         {quickCheck.status ? (
           <Badge

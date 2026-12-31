@@ -8,7 +8,7 @@ import { git } from "@/server/ai/git";
 import { pushHead } from "@/server/ai/push";
 import { acquireRunLock } from "@/server/ai/run-lock";
 import { now as clockNow } from "@/server/clock";
-import { recordActivity } from "@/server/review/activity";
+import { recordActivity } from "@/server/activity/record";
 import {
   asState,
   insertPush,
@@ -18,7 +18,13 @@ import {
   type ProposalRow,
   type PushRow,
 } from "./store";
-import { combinedDiff, resetIndex, type Combined } from "./apply";
+import {
+  combinedDiff,
+  diffText,
+  fingerprintOf,
+  resetIndex,
+  type Combined,
+} from "./apply";
 import { markFindingsFixed } from "./findings";
 
 // The one commit and the one push of the flow (specs/009-resolve-comments-flow/research.md R5 and R6). Both
@@ -29,7 +35,11 @@ import { markFindingsFixed } from "./findings";
 const GIT_MS = 120_000;
 
 export type CommitFailure =
-  | { code: "stale_head" | "nothing_to_commit" | "not_ready"; message: string }
+  | {
+      code:
+        "stale_head" | "nothing_to_commit" | "not_ready" | "preview_changed";
+      message: string;
+    }
   | { code: "ai"; failure: AiFailure };
 
 export type CommitPreview = {
@@ -38,6 +48,8 @@ export type CommitPreview = {
   branch: string;
   repo: string;
   combined: Combined;
+  /** What the confirm sends back: the diff's hash, or the id of the commit that waits to be pushed. */
+  fingerprint: string;
   /** A commit from an earlier attempt waits to be pushed (the push failed after the commit). */
   unpushedCommit: boolean;
 };
@@ -91,8 +103,8 @@ export async function prepareCommit(
   const combined = await combinedDiff(
     worktree,
     applied.map((p) => p.diff),
+    unpushed ? [target.headOid, "HEAD"] : undefined,
   );
-  await resetIndex(worktree);
   if (combined.files.length === 0 && !unpushed)
     return {
       ok: false,
@@ -110,6 +122,7 @@ export async function prepareCommit(
       branch: branch.value.branch,
       repo: target.headRepo,
       combined,
+      fingerprint: unpushed ? worktree.headOid : combined.fingerprint,
       unpushedCommit: unpushed,
     },
   };
@@ -170,7 +183,12 @@ async function branchCheckedOutInClone(
  */
 export async function commitAndPush(
   db: Db,
-  input: { nodeId: string; ref: PrRef; message: string },
+  input: {
+    nodeId: string;
+    ref: PrRef;
+    message: string;
+    fingerprint: string;
+  },
   worktree: Worktree,
   target: PrTarget,
   deps: CommitDeps = realCommitDeps(),
@@ -206,9 +224,17 @@ export async function commitAndPush(
     number: input.ref.number,
     where: `${input.ref.owner}/${input.ref.repo}#${input.ref.number}`,
   };
+  const changed = {
+    ok: false,
+    failure: {
+      code: "preview_changed",
+      message: "The worktree changed after the preview.",
+    },
+  } as const;
   try {
     let commitOid: string;
     if (unpushed) {
+      if (input.fingerprint !== worktree.headOid) return changed;
       // The commit of an earlier attempt: push it as it is, never make a second one.
       commitOid = worktree.headOid;
     } else {
@@ -248,6 +274,12 @@ export async function commitAndPush(
             message: "There is nothing to commit.",
           },
         };
+      // What is staged is what was shown, or nothing is committed (constitution XI).
+      const shown = await diffText(worktree, ["--cached", "HEAD"]);
+      if (fingerprintOf(shown) !== input.fingerprint) {
+        await resetIndex(worktree);
+        return changed;
+      }
       const made = await git(["commit", "--no-verify", "-q", "-m", message], {
         cwd: worktree.path,
         timeoutMs: GIT_MS,

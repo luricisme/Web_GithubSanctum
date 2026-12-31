@@ -7,8 +7,9 @@ import {
 import { resolveFailureView, targetFailureText } from "@/lib/resolve/view";
 import { now as clockNow } from "@/server/clock";
 import { getDb } from "@/server/db/client";
+import { withDetail } from "@/server/runs/detail";
 import { resolveRuns } from "@/server/db/schema";
-import { isLiveRun } from "@/server/review/active-runs";
+import { isDeadRun, isLiveRun } from "@/server/runs/active-runs";
 import { resolveKey } from "./run";
 import type { Db } from "./store";
 
@@ -29,7 +30,7 @@ export async function readResolveStatus(
     .limit(1);
   if (!row) return null;
   let { status, failureReason } = row;
-  if (status === "running" && !isLive(id)) {
+  if (status === "running" && isDeadRun(row, isLive)) {
     status = "failed";
     failureReason = "interrupted";
     await db
@@ -51,7 +52,9 @@ export async function readResolveStatus(
       reason: f.reason,
       message: targetFailureText(f.reason),
     })),
-    failure: failureReason ? resolveFailureView(failureReason) : null,
+    failure: failureReason
+      ? withDetail(resolveFailureView(failureReason), row.failureDetail)
+      : null,
     noRules: row.noRules,
   };
 }

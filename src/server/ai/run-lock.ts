@@ -1,6 +1,7 @@
 import { mkdir, unlink, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { err, fail, ok, type Result } from "@/lib/ai/failures";
+import { WorktreeBusyError } from "@/server/busy";
 import { lockPathFor, readLock } from "@/server/ai/lock-file";
 import { canonicalPath } from "@/server/ai/worktree";
 
@@ -55,4 +56,19 @@ export async function acquireRunLock(
   }
   held.delete(key);
   return err(fail("internal", "could not take the run lock"));
+}
+
+/** Every operation that writes to a worktree runs inside this (REVIEW.md finding 4). It fails fast. */
+export async function withWorktreeLock<T>(
+  worktreePath: string,
+  kind: string,
+  run: () => Promise<T>,
+): Promise<T> {
+  const lock = await acquireRunLock(worktreePath, kind);
+  if (!lock.ok) throw new WorktreeBusyError(lock.failure.message);
+  try {
+    return await run();
+  } finally {
+    await lock.value();
+  }
 }

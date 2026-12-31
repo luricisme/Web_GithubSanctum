@@ -13,6 +13,8 @@ export type ResolveActionCode =
   | "not_mine"
   | "fork_unsupported"
   | "run_in_progress"
+  | "too_many_runs"
+  | "preview_changed"
   | "preflight"
   | "worktree_changed"
   | "no_worktree"
@@ -57,7 +59,11 @@ const MESSAGES: Record<ResolveActionCode, string> = {
   not_mine: "Resolve with AI is only for pull requests you wrote.",
   fork_unsupported:
     "This pull request comes from a fork, so a fix cannot be pushed to it (not supported yet). You can still reply by hand.",
+  too_many_runs:
+    "Three runs are already working. Wait for one to finish, or cancel it.",
   run_in_progress: "A run is already working on this pull request.",
+  preview_changed:
+    "The worktree changed after the preview. Check the new diff, then confirm again.",
   preflight: "The run cannot start yet. See what is missing in the panel.",
   worktree_changed:
     "The worktree of this pull request has changes that are not pushed. Push or discard them first.",
@@ -117,6 +123,7 @@ export type CommitPreviewView = {
   repo: string;
   files: CombinedFileView[];
   unpushedCommit: boolean;
+  fingerprint: string;
 };
 
 export type PushView = {
@@ -153,6 +160,8 @@ export type QuickCheckView = {
   ranAt: string | null;
   /** The worktree changed since the check ran. */
   outOfDate: boolean;
+  /** A check is running now; the fields above are the last finished one. */
+  running: boolean;
 };
 
 /** The part of the panel that changes while I work (contracts/actions-and-status.md, `getResolveState`). */

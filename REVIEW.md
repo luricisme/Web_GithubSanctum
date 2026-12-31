@@ -2,7 +2,9 @@
 
 - **Date:** 2026-12-29
 - **Reviewed at:** `main`, commit `0d9b40d` (features 001 to 012 merged)
-- **Status:** findings 1 to 15 are open. List A of the dead code was deleted on 2026-12-29.
+- **Status:** fixed on 2026-12-31 on branch `013-review-fixes`
+  ([spec](specs/013-review-fixes/spec.md)), 13 in part. List A of the dead code was deleted on 2026-12-29 and
+  list D is corrected. List B is open.
 
 This file is a backlog for later sessions. Line numbers match the commit above, so check that a
 finding still holds before you work on it, and update its **Status** when it is fixed. The
@@ -33,21 +35,21 @@ Evidence: **Reproduced** = shown by running code. **Read** = concluded from the 
 
 | #   | Priority | Finding                                                    | Size | Evidence   | Status |
 | --- | -------- | ---------------------------------------------------------- | ---- | ---------- | ------ |
-| 1   | P0       | An AI run deletes edits the user made while it was running | S    | Reproduced | Open   |
-| 2   | P0       | The commit is not tied to the preview                      | S    | Read       | Open   |
-| 3   | P0       | `ci-gate` does not require the `ai` job                    | S    | Read       | Open   |
-| 4   | P1       | Most worktree operations do not take the lock              | M    | Read       | Open   |
-| 5   | P1       | "One run per PR" is not atomic, and liveness is in memory  | M    | Read       | Open   |
-| 6   | P1       | A stale build can run on a newer schema                    | S    | Read       | Open   |
-| 7   | P1       | The database has no backup                                 | S    | Read       | Open   |
-| 8   | P1       | No protection against framing (clickjacking)               | S    | Read       | Open   |
-| 9   | P2       | The quick check blocks a server action for up to 5 minutes | M    | Read       | Open   |
-| 10  | P2       | Worktrees of ended PRs are rarely removed                  | M    | Read       | Open   |
-| 11  | P2       | Two first runs on one repository can clone it twice        | S    | Read       | Open   |
-| 12  | P2       | `review_runs` rows are never deleted                       | S    | Read       | Open   |
-| 13  | P3       | Review and resolve duplicate their orchestration           | L    | Read       | Open   |
-| 14  | P3       | Nine of 14 server modules form one dependency cycle        | M    | Measured   | Open   |
-| 15  | P3       | No `.gitattributes`, and the README is out of date         | S    | Reproduced | Open   |
+| 1   | P0       | An AI run deletes edits the user made while it was running | S    | Reproduced | Fixed  |
+| 2   | P0       | The commit is not tied to the preview                      | S    | Read       | Fixed  |
+| 3   | P0       | `ci-gate` does not require the `ai` job                    | S    | Read       | Fixed  |
+| 4   | P1       | Most worktree operations do not take the lock              | M    | Read       | Fixed  |
+| 5   | P1       | "One run per PR" is not atomic, and liveness is in memory  | M    | Read       | Fixed  |
+| 6   | P1       | A stale build can run on a newer schema                    | S    | Read       | Fixed  |
+| 7   | P1       | The database has no backup                                 | S    | Read       | Fixed  |
+| 8   | P1       | No protection against framing (clickjacking)               | S    | Read       | Fixed  |
+| 9   | P2       | The quick check blocks a server action for up to 5 minutes | M    | Read       | Fixed  |
+| 10  | P2       | Worktrees of ended PRs are rarely removed                  | M    | Read       | Fixed  |
+| 11  | P2       | Two first runs on one repository can clone it twice        | S    | Read       | Fixed  |
+| 12  | P2       | `review_runs` rows are never deleted                       | S    | Read       | Fixed  |
+| 13  | P3       | Review and resolve duplicate their orchestration           | L    | Read       | Part   |
+| 14  | P3       | Nine of 14 server modules form one dependency cycle        | M    | Measured   | Fixed  |
+| 15  | P3       | No `.gitattributes`, and the README is out of date         | S    | Reproduced | Fixed  |
 
 ## P0: fix first
 
@@ -179,6 +181,8 @@ Evidence: **Reproduced** = shown by running code. **Read** = concluded from the 
   `src/app/pr/resolve-actions.ts` (761), `src/app/pr/review-actions.ts` (615)
 - **Problem:** the sweep, registration, cancel, worktree preparation and audit steps exist twice.
 - **Fix:** move the shared parts to `src/server/runs`, together with finding 5. Keep the actions thin.
+- **Done:** the run registry, dead-run rule and worktree log entries are shared. Still open: the two run
+  orchestrations and the long action files.
 
 ### 14. Nine of 14 server modules form one dependency cycle
 
@@ -241,7 +245,7 @@ FR-024, the reason for the REFLEX 23 waiver and three decisions still open for t
   The first guards Principle XII.
 - **`tests/fixtures/`.** Loaded by folder, not by name, so a text search finds no use.
 
-### D. Out of date: correct, do not delete
+### D. Out of date: corrected on 2026-12-31
 
 | Where                                                       | What is wrong                                                                                                     |
 | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |

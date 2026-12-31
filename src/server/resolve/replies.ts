@@ -19,7 +19,7 @@ import {
   resolveThread,
   type PrDetailResult,
 } from "@/server/github";
-import { recordActivity } from "@/server/review/activity";
+import { recordActivity } from "@/server/activity/record";
 import { logSafe } from "@/server/log";
 import {
   asState,

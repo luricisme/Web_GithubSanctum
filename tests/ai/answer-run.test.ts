@@ -166,12 +166,12 @@ describe("a review run's answer", () => {
     expect(why(result)).toBe("no_usable_output");
   });
 
-  it("review_modified_files wins over a valid answer, and the change is undone", async () => {
+  it("review_modified_files wins over a valid answer, and the change is left in place", async () => {
     answer(JSON.stringify({ findings: [finding()] }));
     fake.set({ FAKE_COPILOT_SCENARIO: "modify-file" });
     const result = await run();
     expect(why(result)).toBe("review_modified_files");
-    expect(existsSync(join(worktree.path, "modified.txt"))).toBe(false);
+    expect(existsSync(join(worktree.path, "modified.txt"))).toBe(true);
   });
 
   it("does not read the answer of a run that timed out or failed", async () => {
@@ -238,11 +238,11 @@ describe("a fix run's answer", () => {
     );
   });
 
-  it("fails a run whose model changed a file, and undoes the change", async () => {
+  it("fails a run whose model changed a file, and leaves the change in place", async () => {
     answer(JSON.stringify({ proposals: [proposal()] }));
     fake.set({ FAKE_COPILOT_SCENARIO: "modify-file" });
     const result = await run({ kind: "fix", refs: ["thread:t1"] });
     expect(why(result)).toBe("review_modified_files");
-    expect(existsSync(join(worktree.path, "modified.txt"))).toBe(false);
+    expect(existsSync(join(worktree.path, "modified.txt"))).toBe(true);
   });
 });

@@ -1,9 +1,14 @@
-import { and, eq, lt, sql } from "drizzle-orm";
+import { and, eq, lt, sql, isNotNull } from "drizzle-orm";
 import type { ClosedDraftView } from "@/lib/review/closed-drafts";
 import { CLOSED_DRAFT_DAYS } from "@/lib/review/limits";
 import { now as clockNow } from "@/server/clock";
 import { getDb } from "@/server/db/client";
-import { draftComments, pullRequests, reviewDrafts } from "@/server/db/schema";
+import {
+  draftComments,
+  pullRequests,
+  reviewDrafts,
+  reviewRuns,
+} from "@/server/db/schema";
 import {
   fetchPrStates,
   getConfiguredClient,
@@ -147,6 +152,28 @@ export async function purgeClosedDrafts(
     });
   }
   return old.length;
+}
+
+/**
+ * The copy of Jira issues a run used (descriptions, comments) is not kept for good (REVIEW.md finding 12). The
+ * row itself stays: the metrics and the rule statistics use it.
+ */
+export async function clearOldRunIssues(
+  at: Date = clockNow(),
+  db: Db = getDb(),
+): Promise<void> {
+  await db
+    .update(reviewRuns)
+    .set({ linkedIssues: null })
+    .where(
+      and(
+        lt(
+          reviewRuns.startedAt,
+          new Date(at.getTime() - CLOSED_DRAFT_DAYS * DAY),
+        ),
+        isNotNull(reviewRuns.linkedIssues),
+      ),
+    );
 }
 
 /** The drafts kept read-only after their PR closed, newest first, with their unsent comments. */

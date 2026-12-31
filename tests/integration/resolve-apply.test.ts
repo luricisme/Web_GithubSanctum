@@ -73,6 +73,7 @@ async function propose(
   const made = await diffOfProposal(worktree, p);
   if (!made.ok) throw new Error("diff");
   const run = await insertRun(db, {
+    status: "done",
     nodeId: NODE,
     owner: "octo",
     repo: "world",

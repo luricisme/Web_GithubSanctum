@@ -5,7 +5,7 @@ import { draftCommitMessage } from "@/lib/resolve/draft-text";
 import type { TargetKind } from "@/lib/resolve/schema";
 import { now as clockNow } from "@/server/clock";
 import { resolveQuickChecks } from "@/server/db/schema";
-import { recordActivity } from "@/server/review/activity";
+import { recordActivity } from "@/server/activity/record";
 import { readQuickCheck } from "@/server/settings/quick-check";
 import type { Combined } from "./apply";
 import type { OpsCtx, ResolveOps } from "./ops";
@@ -125,6 +125,7 @@ export const cannedOps: ResolveOps = {
         branch: c.target.headRefName,
         repo: c.target.headRepo,
         combined: combinedOf(list.map((p) => p.diff)),
+        fingerprint: combinedOf(list.map((p) => p.diff)).fingerprint,
         unpushedCommit: false,
       },
     };
@@ -231,6 +232,7 @@ export const cannedOps: ResolveOps = {
         durationMs: values.durationMs,
         ranAt: at.toISOString(),
         outOfDate: false,
+        running: false,
       },
     };
   },
@@ -247,6 +249,7 @@ export const cannedOps: ResolveOps = {
         durationMs: 0,
         ranAt: null,
         outOfDate: false,
+        running: false,
       };
     return {
       configured,
@@ -255,6 +258,7 @@ export const cannedOps: ResolveOps = {
       durationMs: row.durationMs,
       ranAt: row.ranAt.toISOString(),
       outOfDate: row.fingerprint !== (await combinedNow(c)).fingerprint,
+      running: false,
     };
   },
   async openInVsCode(c) {

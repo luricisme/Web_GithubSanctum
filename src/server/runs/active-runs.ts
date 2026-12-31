@@ -3,6 +3,8 @@
 // reader reports it as interrupted. One run per PR is also enforced by 005's lock file; this map only
 // lets the UI cancel a run and tell a live run from a dead row.
 
+import { isAlive } from "@/server/ai/process-tree";
+
 export type ActiveRun = { cancel: () => Promise<void> };
 /** A review run id (a number) or `resolve:<id>` (feature 009), so the two kinds of run never collide. */
 export type RunKey = number | string;
@@ -27,3 +29,24 @@ export async function cancelActiveRun(id: RunKey): Promise<boolean> {
   await run.cancel();
   return true;
 }
+
+/** Copilot runs that may work at the same time across PRs, in this process (REVIEW.md finding 11). */
+export const MAX_CONCURRENT_RUNS = 3;
+
+/** Quick checks are registered here too, under `check:`, and do not count. */
+export const atRunLimit = () =>
+  [...runs().keys()].filter((key) => !String(key).startsWith("check:"))
+    .length >= MAX_CONCURRENT_RUNS;
+
+/**
+ * A `running` row is dead when this process owns it and has no handle for it, or its owner is gone. Another live
+ * process (a dev server beside the background app) keeps its own runs.
+ */
+export const isDeadRun = (
+  row: { id: number; ownerPid: number | null },
+  isLive: (id: number) => boolean,
+) =>
+  !isLive(row.id) &&
+  (row.ownerPid === null ||
+    row.ownerPid === process.pid ||
+    !isAlive(row.ownerPid));

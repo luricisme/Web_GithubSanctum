@@ -3,9 +3,9 @@ import { sentenceFor, type ErrorCode } from "@/lib/inbox/messages";
 import { nextInstant } from "@/lib/settings/schedule";
 import { getRuntimeConfig } from "@/lib/env";
 import { now as clockNow } from "@/server/clock";
-import { getAutostart } from "@/server/background/autostart";
+import { getAutostart } from "@/server/autostart";
 import { hasGithubToken } from "@/server/github";
-import { readLatestRuns } from "@/server/inbox/store";
+import { readLatestRuns } from "@/server/db/inbox-store";
 import type {
   NotificationsAvailability,
   SchedulePage,

@@ -11,7 +11,8 @@ import type { RunStatusView } from "@/lib/review/schema";
 import { now as clockNow } from "@/server/clock";
 import { getDb } from "@/server/db/client";
 import { reviewRuns } from "@/server/db/schema";
-import { isLiveRun } from "./active-runs";
+import { withDetail } from "@/server/runs/detail";
+import { isDeadRun, isLiveRun } from "@/server/runs/active-runs";
 import type { Db } from "./store";
 
 // The status of one run for the browser to poll (specs/007-ai-review-line-comments/research.md R2). A
@@ -31,7 +32,7 @@ export async function readRunStatus(
     .limit(1);
   if (!row) return null;
   let { status, failureReason } = row;
-  if (status === "running" && !isLive(id)) {
+  if (status === "running" && isDeadRun(row, isLive)) {
     status = "failed";
     failureReason = "interrupted";
     await db
@@ -56,9 +57,12 @@ export async function readRunStatus(
       reason: d.reason,
     })),
     failure: failureReason
-      ? failureView(
-          failureReason,
-          known ? fail(failureReason as AiFailureReason).message : undefined,
+      ? withDetail(
+          failureView(
+            failureReason,
+            known ? fail(failureReason as AiFailureReason).message : undefined,
+          ),
+          row.failureDetail,
         )
       : null,
     noRules: row.noRules,

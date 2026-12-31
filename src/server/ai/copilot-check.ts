@@ -10,7 +10,7 @@ import {
   spawnSafe,
   killTree,
 } from "@/server/ai/process-tree";
-import { readConfig } from "@/server/connections/copilot";
+import { readConfig } from "@/server/copilot-config";
 
 // Which Copilot CLI the app would start, its version, and whether its config shows a sign-in
 // (specs/005-copilot-cli-spike/research.md R0, spec FR-028). It never starts an AI session, and it

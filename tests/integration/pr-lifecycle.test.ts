@@ -11,7 +11,7 @@ import {
 import { GithubError, type GithubClient } from "@/server/github";
 import type { InboxPullRequests, PullRequestRecord } from "@/server/github";
 import { runFetch, startFetch, type FetchDeps } from "@/server/inbox/fetch-run";
-import { replaceInbox } from "@/server/inbox/store";
+import { replaceInbox } from "@/server/db/inbox-store";
 import { writeCache } from "@/server/pr/cache";
 import { loadPrPage } from "@/server/pr/load";
 import { prDetailSchema } from "@/lib/pr/schema";

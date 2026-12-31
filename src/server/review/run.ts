@@ -59,9 +59,14 @@ import { jiraBaseUrl } from "@/server/issues/ready";
 import { linkedIssuesOn as readLinkedIssuesOn } from "@/server/settings/linked-issues";
 import { listRuleSets } from "@/server/rules/store";
 import { getRuntimeConfig } from "@/lib/env";
-import { recordActivity } from "./activity";
+import { recordWorktreePrepared } from "@/server/runs/audit";
 import { cannedReviewDeps } from "./canned";
-import { registerRun, unregisterRun } from "./active-runs";
+import {
+  atRunLimit,
+  isDeadRun,
+  registerRun,
+  unregisterRun,
+} from "@/server/runs/active-runs";
 import { removeUneditedAiComments } from "./edit";
 import { ensureDraft, insertComments, type Db } from "./store";
 
@@ -202,7 +207,7 @@ export type StartedJob = {
 
 export type StartFailure = {
   ok: false;
-  code: "pr_ended" | "run_in_progress" | "invalid_input";
+  code: "pr_ended" | "run_in_progress" | "too_many_runs" | "invalid_input";
   github?: GithubError;
   /** Plain words for the person, when the code alone does not say it. */
   message?: string;
@@ -222,6 +227,8 @@ const FATAL = new Set<AiFailureReason>([
   "git_credentials",
   "head_missing",
   "worktree_dirty",
+  // The worktree has changed: every later batch would refuse to start.
+  "review_modified_files",
   "worktree_locked",
   "worktree_not_managed",
 ]);
@@ -246,12 +253,14 @@ export async function sweepInterrupted(
   at: Date,
 ): Promise<void> {
   const rows = await db
-    .select({ id: reviewRuns.id })
+    .select({ id: reviewRuns.id, ownerPid: reviewRuns.ownerPid })
     .from(reviewRuns)
     .where(
       and(eq(reviewRuns.nodeId, nodeId), eq(reviewRuns.status, "running")),
     );
-  const dead = rows.filter((row) => !isLive(row.id)).map((row) => row.id);
+  const dead = rows
+    .filter((row) => isDeadRun(row, isLive))
+    .map((row) => row.id);
   if (dead.length > 0)
     await db
       .update(reviewRuns)
@@ -372,11 +381,13 @@ export async function startReviewJob(
     )
     .limit(1);
   if (running.length > 0) return { ok: false, code: "run_in_progress" };
+  if (atRunLimit()) return { ok: false, code: "too_many_runs" };
 
   const [row] = await db
     .insert(reviewRuns)
     .values({
       nodeId: input.nodeId,
+      ownerPid: process.pid,
       owner: input.ref.owner,
       repo: input.ref.repo,
       number: input.ref.number,
@@ -392,7 +403,9 @@ export async function startReviewJob(
       retryOf: input.retryOf ?? null,
       startedAt: deps.now(),
     })
+    .onConflictDoNothing()
     .returning();
+  if (!row) return { ok: false, code: "run_in_progress" };
 
   const cancel = {
     requested: false,
@@ -493,34 +506,14 @@ async function executeRun(
   );
   if (!prepared.ok) return finish("failed", prepared.failure.reason);
   const worktree: Worktree = prepared.value;
-  const where = `${target.owner}/${target.repo}#${target.number}`;
-  const audit = {
-    owner: target.owner,
-    repo: target.repo,
-    number: target.number,
-    source: `run ${row.id}, ${input.model}`,
-  };
   try {
-    if (cloned)
-      await recordActivity(db, {
-        ...audit,
-        kind: "clone",
-        what: "Cloned the repository into the repos folder",
-        where: target.baseRepo,
-        detail: { clonePath: worktree.clonePath },
-      });
-    if (worktree.outcome !== "reused")
-      await recordActivity(db, {
-        ...audit,
-        kind: "worktree_prepared",
-        what: `Prepared a worktree (${worktree.outcome})`,
-        where,
-        detail: {
-          headOid: worktree.headOid,
-          path: worktree.path,
-          outcome: worktree.outcome,
-        },
-      });
+    await recordWorktreePrepared(
+      db,
+      `run ${row.id}, ${input.model}`,
+      target,
+      worktree,
+      cloned,
+    );
   } catch (error) {
     logSafe("the activity of the worktree was not recorded", error);
   }
@@ -656,7 +649,12 @@ async function executeRun(
     cliPath,
   };
   if (cancel.requested) return finish("cancelled", "cancelled", extra);
-  if (aborted) return finish("failed", aborted.reason, extra);
+  if (aborted)
+    return finish("failed", aborted.reason, {
+      ...extra,
+      failureDetail:
+        aborted.reason === "review_modified_files" ? aborted.detail : null,
+    });
   if (
     batches.length > 0 &&
     failedBatches.filter((f) => f.reason !== "too_many_files").length ===

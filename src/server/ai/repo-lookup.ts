@@ -5,7 +5,7 @@ import { err, fail, ok, type AiFailure, type Result } from "@/lib/ai/failures";
 import { CLONE_FETCH_MS } from "@/lib/ai/limits";
 import { normaliseRemoteUrl } from "@/lib/ai/remote-url";
 import type { PrTarget } from "@/lib/ai/types";
-import { findAllClones, probeFolder } from "@/server/connections/repos-folder";
+import { findAllClones, probeFolder } from "@/server/repos-folder";
 import { git } from "@/server/ai/git";
 
 // Finding a PR's repository in the repos folder by its remote, and cloning it there when missing

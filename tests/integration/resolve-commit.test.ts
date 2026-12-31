@@ -62,6 +62,7 @@ async function approvedAndApplied(
   const made = await diffOfProposal(worktree, p);
   if (!made.ok) throw new Error("diff");
   const run = await insertRun(db, {
+    status: "done",
     nodeId: NODE,
     owner: "octo",
     repo: "world",
@@ -125,13 +126,19 @@ afterAll(async () => {
   await db.$client.end();
 });
 
-const input = (
+/** What the confirm would send: the preview's fingerprint of the worktree as it is now. */
+const input = async (
   message = "Address review comments\n\n- src/cart.js:4: Renamed the total.",
-) => ({
-  nodeId: NODE,
-  ref: REF,
-  message,
-});
+  at = worktree,
+) => {
+  const prepared = await prepareCommit(db, NODE, at, target());
+  return {
+    nodeId: NODE,
+    ref: REF,
+    message,
+    fingerprint: prepared.ok ? prepared.preview.fingerprint : "0".repeat(64),
+  };
+};
 const target = () => targetFor(world);
 
 describe("prepareCommit", () => {
@@ -192,7 +199,12 @@ describe("commitAndPush", () => {
     await applyAll();
     const mainBefore = originTip("main");
     const message = "Address review comments\n\n- two things";
-    const result = await commitAndPush(db, input(message), worktree, target());
+    const result = await commitAndPush(
+      db,
+      await input(message),
+      worktree,
+      target(),
+    );
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(originTip("feat/x")).toBe(result.commitOid);
@@ -240,6 +252,24 @@ describe("commitAndPush", () => {
     expect(JSON.stringify(entry)).not.toContain(message);
   });
 
+  it("commits nothing when the worktree changed after the preview", async () => {
+    await approvedAndApplied("thread:1", "src/cart.js", (t) =>
+      t.replace("let sum = 0;", "let total = 0;"),
+    );
+    await applyAll();
+    writeFileSync(join(worktree.path, "new.txt"), "shown\n");
+    const confirmed = await input();
+    writeFileSync(join(worktree.path, "new.txt"), "not shown\n");
+    const result = await commitAndPush(db, confirmed, worktree, target());
+    expect(result).toMatchObject({
+      ok: false,
+      failure: { code: "preview_changed" },
+    });
+    expect(git(worktree.path, "rev-parse", "HEAD")).toBe(world.featSha);
+    expect(originTip("feat/x")).toBe(world.featSha);
+    expect(git(worktree.path, "diff", "--cached", "--name-only")).toBe("");
+  });
+
   it("does not run a repository hook", async () => {
     await approvedAndApplied("thread:1", "src/cart.js", (t) =>
       t.replace("let sum = 0;", "let total = 0;"),
@@ -248,7 +278,7 @@ describe("commitAndPush", () => {
     const hook = join(world.clone, ".git", "hooks", "pre-commit");
     writeFileSync(hook, "#!/bin/sh\necho blocked >&2\nexit 1\n");
     chmodSync(hook, 0o755);
-    const result = await commitAndPush(db, input(), worktree, target());
+    const result = await commitAndPush(db, await input(), worktree, target());
     expect(result.ok).toBe(true);
   });
 
@@ -262,7 +292,7 @@ describe("commitAndPush", () => {
     writeFileSync(empty, "");
     process.env.GIT_CONFIG_GLOBAL = empty;
     try {
-      const result = await commitAndPush(db, input(), worktree, target());
+      const result = await commitAndPush(db, await input(), worktree, target());
       expect(result).toMatchObject({
         ok: false,
         failure: { code: "ai", failure: { reason: "commit_failed" } },
@@ -280,7 +310,7 @@ describe("commitAndPush", () => {
     );
     await applyAll();
     const moved = advanceRemote(world, "feat/x");
-    const result = await commitAndPush(db, input(), worktree, target());
+    const result = await commitAndPush(db, await input(), worktree, target());
     expect(result).toMatchObject({
       ok: false,
       failure: { code: "ai", failure: { reason: "push_branch_moved" } },
@@ -323,7 +353,7 @@ describe("commitAndPush", () => {
     );
     const retry = await commitAndPush(
       db,
-      input(),
+      await input(undefined, { ...worktree, headOid: local }),
       { ...worktree, headOid: local },
       target(),
     );
@@ -339,7 +369,7 @@ describe("commitAndPush", () => {
     );
     await applyAll();
     expect(
-      await commitAndPush(db, input(), worktree, {
+      await commitAndPush(db, await input(), worktree, {
         ...target(),
         headOid: "c".repeat(40),
       }),
@@ -348,7 +378,7 @@ describe("commitAndPush", () => {
       failure: { code: "stale_head" },
     });
     expect(
-      await commitAndPush(db, input(), worktree, {
+      await commitAndPush(db, await input(), worktree, {
         ...target(),
         headRepo: "other/world",
       }),
@@ -357,7 +387,7 @@ describe("commitAndPush", () => {
       failure: { code: "ai", failure: { reason: "fork_unsupported" } },
     });
     expect(
-      await commitAndPush(db, input("   "), worktree, target()),
+      await commitAndPush(db, await input("   "), worktree, target()),
     ).toMatchObject({
       ok: false,
       failure: { code: "not_ready" },
@@ -372,13 +402,17 @@ describe("commitAndPush", () => {
     await applyAll();
     const lock = await acquireRunLock(worktree.path, "fix");
     if (!lock.ok) throw new Error("lock");
-    expect(await commitAndPush(db, input(), worktree, target())).toMatchObject({
+    expect(
+      await commitAndPush(db, await input(), worktree, target()),
+    ).toMatchObject({
       ok: false,
       failure: { code: "ai", failure: { reason: "run_in_progress" } },
     });
     await lock.value();
     git(worktree.path, "checkout", "--", ".");
-    expect(await commitAndPush(db, input(), worktree, target())).toMatchObject({
+    expect(
+      await commitAndPush(db, await input(), worktree, target()),
+    ).toMatchObject({
       ok: false,
       failure: { code: "nothing_to_commit" },
     });

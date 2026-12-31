@@ -4,7 +4,7 @@ import { getDb } from "@/server/db/client";
 import type { GithubClient } from "@/server/github";
 import { runFetch, startFetch, type FetchDeps } from "@/server/inbox/fetch-run";
 import { loadPrPage } from "@/server/pr/load";
-import { recordActivity } from "@/server/review/activity";
+import { recordActivity } from "@/server/activity/record";
 import { editComment } from "@/server/review/edit";
 import { ensureDraft, insertComments } from "@/server/review/store";
 import {

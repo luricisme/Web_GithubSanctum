@@ -32,6 +32,7 @@ import {
 } from "@/lib/resolve/schema";
 import { canUserSet } from "@/lib/resolve/state";
 import { now } from "@/server/clock";
+import { WorktreeBusyError } from "@/server/busy";
 import { getDb } from "@/server/db/client";
 import {
   fetchPrDetail,
@@ -66,7 +67,7 @@ import {
   transition,
   type PushRow,
 } from "@/server/resolve/store";
-import { cancelActiveRun, isLiveRun } from "@/server/review/active-runs";
+import { cancelActiveRun, isLiveRun } from "@/server/runs/active-runs";
 import { preflightReview } from "@/server/review/preflight";
 import { listRuleSets } from "@/server/rules/store";
 import { readQuickCheck } from "@/server/settings/quick-check";
@@ -109,6 +110,7 @@ async function guard<T>(
     return await run();
   } catch (error) {
     if (error instanceof GithubError) return fromGithub(error);
+    if (error instanceof WorktreeBusyError) return failure("run_in_progress");
     logSafe(`the resolve action "${what}" failed`, error);
     return failure("unavailable");
   }
@@ -537,6 +539,7 @@ function commitFailure(f: Failure): Fail {
   if (f.code === "stale_head") return failure("stale_head");
   if (f.code === "nothing_to_commit") return failure("nothing_to_commit");
   if (f.code === "no_worktree") return failure("no_worktree");
+  if (f.code === "preview_changed") return failure("preview_changed");
   if (f.code === "not_ready")
     return failure("not_ready", { message: f.message ?? "" });
   const reason = f.failure?.reason ?? "internal";
@@ -573,6 +576,7 @@ export async function prepareCommit(
         repo: preview.repo,
         files: filesOf(preview.combined.files),
         unpushedCommit: preview.unpushedCommit,
+        fingerprint: preview.fingerprint,
       },
     };
   }) as Promise<ResolveActionResult<{ preview: CommitPreviewView }>>;
@@ -594,7 +598,11 @@ export async function commitAndPush(
       (await markOutOfDate(ctx.db, ctx.nodeId, ctx.target.headOid, now())) > 0
     )
       return failure("stale_head");
-    const result = await getOps().commitAndPush(ctx, parsed.data.message);
+    const result = await getOps().commitAndPush(
+      ctx,
+      parsed.data.message,
+      parsed.data.fingerprint,
+    );
     if (!result.ok) return commitFailure(result.failure as Failure);
     return {
       ok: true as const,
