@@ -194,10 +194,10 @@ T060 to T062 would have imported a v0.1.0 database. Decided on 2026-12-31: the d
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 
-- [ ] T063 Rewrite `README.md` for two readers: people who install the app (what Windows may warn about, the keys, where the data is, that Git and Copilot CLI are separate) and developers (today's setup); update the comments in `.env.example` to say it is for development only
-- [ ] T064 [P] Remove the "Planned" note in `docs/product.md` 6.0 and correct D26 if anything was built differently
-- [ ] T065 [P] Remove the README and `.env.example` follow-up from the Sync Impact Report in `.specify/memory/constitution.md`
-- [ ] T066 Run every step of `npm run verify`, plus `test:integration` and `test:visual:podman`, and compare with v0.1.0 (SC-007). Run independent suites side by side, but keep `@stateful` on one worker
+- [X] T063 Rewrite `README.md` for two readers: people who install the app (what Windows may warn about, the keys, where the data is, that Git and Copilot CLI are separate) and developers (today's setup); update the comments in `.env.example` to say it is for development only
+- [X] T064 [P] Remove the "Planned" note in `docs/product.md` 6.0 and correct D26 if anything was built differently
+- [X] T065 [P] Remove the README and `.env.example` follow-up from the Sync Impact Report in `.specify/memory/constitution.md`
+- [X] T066 Run every step of `npm run verify`, plus `test:integration` and `test:visual:podman`, and compare with v0.1.0 (SC-007). Run independent suites side by side, but keep `@stateful` on one worker
 - [ ] T067 **User**: walk through `specs/014-desktop-app/quickstart.md` "By hand, on a clean machine", with no C++ runtime installed; time SC-001 and SC-003. An agent cannot do this one
 - [ ] T068 Set the status in `specs/014-desktop-app/spec.md`, record what T067 found, and prepare the version number and release notes. Publishing the release needs the user's go-ahead
 

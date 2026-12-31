@@ -22,9 +22,8 @@ Source: user decision of 2026-12-31, docs/product.md D26, feature 014 Desktop ap
 Templates and agent files updated with this amendment:
   - .specify/templates/plan-template.md (Storage, Target Platform, Constitution Check XIII).
   - .claude/CLAUDE.md and .github/copilot-instructions.md (Local-first credentials and Stack lines).
-Follow-up TODOs:
-  - README.md, .env.example and the code still describe and implement 1.5.0; feature 014 changes
-    them. Until it ships, release v0.1.0 and `main` run under the 1.5.0 rules.
+Follow-up TODOs: none. Feature 014 brought README.md, .env.example and the code in line; release v0.1.0
+  was made under the 1.5.0 rules.
 -->
 
 <!--
