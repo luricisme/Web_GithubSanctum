@@ -1,14 +1,14 @@
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join, win32 } from "node:path";
 import { promisify } from "node:util";
 
 // The data folder and location.txt, which names it (specs/014-desktop-app/data-model.md, "Files").
 
 const run = promisify(execFile);
 const system = (program: string) =>
-  join(process.env.SystemRoot ?? "C:\\Windows", "System32", program);
+  win32.join(process.env.SystemRoot ?? "C:\\Windows", "System32", program);
 
 /** The one place that does not move: location.txt, the Chromium profile and the default data folder. */
 export function homeFolder(): string {

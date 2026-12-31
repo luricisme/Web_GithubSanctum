@@ -227,6 +227,8 @@ async function addRuleSet(window: Page) {
   await window.goto(new URL("/setup/rule-sets", window.url()).href);
   await window.getByLabel("New rule set").fill(RULE_SET);
   await window.getByRole("button", { name: "Create", exact: true }).click();
+  // The app opens the new set once it is saved; leaving earlier would stop the request.
+  await window.waitForURL(/\/setup\/rule-sets\/\d+$/);
   await seeRuleSet(window);
 }
 
