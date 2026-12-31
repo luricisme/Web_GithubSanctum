@@ -43,11 +43,11 @@ import {
   getConfiguredClient,
   GithubError,
 } from "@/server/github";
-import { linkedIssuesLine } from "@/server/issues/panel-line";
+import { linkedIssuesLine } from "@/server/review/panel-line";
 import { logSafe } from "@/server/log";
 import { loadModelSettings } from "@/server/models/store";
 import { listRuleSets } from "@/server/rules/store";
-import { cancelActiveRun, isLiveRun } from "@/server/review/active-runs";
+import { cancelActiveRun, isLiveRun } from "@/server/runs/active-runs";
 import {
   addMineComment,
   deleteComment as deleteCommentRow,

@@ -1,5 +1,5 @@
 import { BATCH_DIFF_CHARS } from "@/lib/review/limits";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { eq, sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
@@ -30,7 +30,7 @@ import {
   reviewDrafts,
   reviewRuns,
 } from "@/server/db/schema";
-import { cancelActiveRun, isLiveRun } from "@/server/review/active-runs";
+import { cancelActiveRun, isLiveRun } from "@/server/runs/active-runs";
 import { deleteComment, editComment } from "@/server/review/edit";
 import {
   startReviewJob,
@@ -329,7 +329,12 @@ describe("a review run", () => {
     const { row } = await run(depsFor([{ scenario: "modify-file" }]));
     expect(row.status).toBe("failed");
     expect(row.failureReason).toBe("review_modified_files");
+    expect(row.failureDetail).toContain("modified.txt");
     expect(await commentsOf()).toHaveLength(0);
+    // The change is left for me to decide about; the next test starts from a clean worktree again.
+    const root = worktreesRoot(world.reposFolder);
+    for (const name of readdirSync(root))
+      if (!name.endsWith(".lock")) git(join(root, name), "clean", "-fdq");
   });
 
   it("refuses a blank model before anything is started", async () => {

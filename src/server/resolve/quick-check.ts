@@ -4,9 +4,11 @@ import { redactText } from "@/lib/ai/redact";
 import type { Worktree } from "@/lib/ai/types";
 import type { QuickCheckView } from "@/lib/resolve/actions";
 import { killTree, spawnSafe } from "@/server/ai/process-tree";
+import { acquireRunLock } from "@/server/ai/run-lock";
+import { WorktreeBusyError } from "@/server/busy";
 import { now as clockNow } from "@/server/clock";
 import { resolveQuickChecks } from "@/server/db/schema";
-import { recordActivity } from "@/server/review/activity";
+import { recordActivity } from "@/server/activity/record";
 import {
   readQuickCheck,
   resolveQuickCheck,
@@ -109,13 +111,25 @@ export type QuickCheckOutcome =
   | { ok: true; view: QuickCheckView }
   | { ok: false; reason: "not_configured" | "cannot_start"; message: string };
 
-/** Runs the repository's quick check on the worktree and stores the result with the worktree's fingerprint. */
-export async function runQuickCheck(
+type CheckInput = {
+  nodeId: string;
+  owner: string;
+  repo: string;
+  number: number;
+};
+
+type CannotStart = Extract<QuickCheckOutcome, { ok: false }>;
+
+/**
+ * Checks that the command can start and takes the worktree lock, then runs it. `done` settles when the result is
+ * stored and the lock is free again.
+ */
+export async function startQuickCheck(
   db: Db,
-  input: { nodeId: string; owner: string; repo: string; number: number },
+  input: CheckInput,
   worktree: Pick<Worktree, "path">,
   limits: QuickCheckLimits = LIMITS,
-): Promise<QuickCheckOutcome> {
+): Promise<{ ok: true; done: Promise<QuickCheckView> } | CannotStart> {
   const text = await readQuickCheck(input.owner, input.repo);
   if (text === null)
     return {
@@ -126,6 +140,32 @@ export async function runQuickCheck(
   const command = resolveQuickCheck(text);
   if (!command.ok)
     return { ok: false, reason: "cannot_start", message: command.error };
+  const lock = await acquireRunLock(worktree.path, "check");
+  if (!lock.ok) throw new WorktreeBusyError(lock.failure.message);
+  const done = runAndStore(db, input, worktree, command, limits).finally(
+    lock.value,
+  );
+  return { ok: true, done };
+}
+
+/** Runs the repository's quick check on the worktree and stores the result with the worktree's fingerprint. */
+export async function runQuickCheck(
+  db: Db,
+  input: CheckInput,
+  worktree: Pick<Worktree, "path">,
+  limits: QuickCheckLimits = LIMITS,
+): Promise<QuickCheckOutcome> {
+  const started = await startQuickCheck(db, input, worktree, limits);
+  return started.ok ? { ok: true, view: await started.done } : started;
+}
+
+async function runAndStore(
+  db: Db,
+  input: CheckInput,
+  worktree: Pick<Worktree, "path">,
+  command: { file: string; args: string[] },
+  limits: QuickCheckLimits,
+): Promise<QuickCheckView> {
   const before = (await combinedDiff(worktree, [])).fingerprint;
   const result = await runCommand(
     command.file,
@@ -159,15 +199,13 @@ export async function runQuickCheck(
     at,
   });
   return {
-    ok: true,
-    view: {
-      configured: true,
-      status: result.status,
-      outputTail: result.outputTail,
-      durationMs: result.durationMs,
-      ranAt: at.toISOString(),
-      outOfDate: false,
-    },
+    configured: true,
+    status: result.status,
+    outputTail: result.outputTail,
+    durationMs: result.durationMs,
+    ranAt: at.toISOString(),
+    outOfDate: false,
+    running: false,
   };
 }
 
@@ -190,6 +228,7 @@ export async function quickCheckView(
       durationMs: 0,
       ranAt: null,
       outOfDate: false,
+      running: false,
     };
   return {
     configured,
@@ -199,5 +238,6 @@ export async function quickCheckView(
     ranAt: row.ranAt.toISOString(),
     outOfDate:
       currentFingerprint !== null && currentFingerprint !== row.fingerprint,
+    running: false,
   };
 }

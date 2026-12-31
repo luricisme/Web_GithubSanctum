@@ -94,6 +94,8 @@ export const editProposalDiffInput = z.strictObject({
 export const commitAndPushInput = z.strictObject({
   ...pr,
   message: z.string().trim().min(1).max(MAX_COMMIT_MESSAGE),
+  /** From the preview that was confirmed. */
+  fingerprint: z.string().regex(/^[0-9a-f]{40,64}$/),
 });
 export const saveReplyDraftInput = z.strictObject({
   replyId: id,

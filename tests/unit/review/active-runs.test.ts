@@ -4,7 +4,7 @@ import {
   isLiveRun,
   registerRun,
   unregisterRun,
-} from "@/server/review/active-runs";
+} from "@/server/runs/active-runs";
 
 afterEach(() => {
   unregisterRun(5);

@@ -21,7 +21,7 @@ import {
   readOpenStates,
   readRows,
   type StoredRun,
-} from "./store";
+} from "@/server/db/inbox-store";
 
 const LINKS: InboxView["links"] = {
   connections: "/setup/connections",

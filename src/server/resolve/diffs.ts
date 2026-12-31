@@ -100,6 +100,9 @@ export async function buildProposalDiffs(
   proposals: FixProposal[],
 ): Promise<Result<{ ref: string; diff: string | null }[]>> {
   const out: { ref: string; diff: string | null }[] = [];
+  // The diffs are made by writing and restoring files: never over changes that are already there.
+  if (!(await worktreeIsClean(worktree)))
+    return err(fail("review_modified_files", undefined, "worktree"));
   for (const proposal of proposals) {
     const made = await diffOfProposal(worktree, proposal);
     out.push({ ref: proposal.ref, diff: made.ok ? made.value : null });

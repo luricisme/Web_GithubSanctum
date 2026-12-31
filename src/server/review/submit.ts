@@ -23,7 +23,7 @@ import {
   type GithubClient,
 } from "@/server/github";
 import { logSafe } from "@/server/log";
-import { recordActivity, recordFindingOutcome } from "./activity";
+import { recordActivity, recordFindingOutcome } from "@/server/activity/record";
 import { closeDraft } from "./lifecycle";
 import { readPendingForSubmit } from "./pending-sync";
 import { readLive, type Live } from "./live";

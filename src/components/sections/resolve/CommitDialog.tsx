@@ -41,6 +41,7 @@ export function CommitDialog({
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reread, setReread] = useState(0);
   const owner = ctx?.pr.owner;
   const repo = ctx?.pr.repo;
   const number = ctx?.pr.number;
@@ -59,7 +60,8 @@ export function CommitDialog({
       if (!live) return;
       if (!result.ok)
         return setPhase({ kind: "failed", message: result.message });
-      setMessage(result.preview.message);
+      // A re-read keeps the message I already edited.
+      setMessage((current) => current || result.preview.message);
       setPhase({ kind: "ready", preview: result.preview });
     });
     return () => {
@@ -67,19 +69,44 @@ export function CommitDialog({
       // Closed again: the next opening reads the worktree afresh.
       setPhase({ kind: "loading" });
       setError(null);
+      setMessage("");
     };
   }, [open, owner, repo, number]);
+
+  // The worktree moved under the preview: show what is there now, with my message and the reason.
+  useEffect(() => {
+    if (
+      reread === 0 ||
+      owner === undefined ||
+      repo === undefined ||
+      number === undefined
+    )
+      return;
+    void prepareCommit({ owner, repo, number }).then((result) =>
+      setPhase(
+        result.ok
+          ? { kind: "ready", preview: result.preview }
+          : { kind: "failed", message: result.message },
+      ),
+    );
+  }, [reread, owner, repo, number]);
 
   if (!ctx) return null;
   const pr = { owner: ctx.pr.owner, repo: ctx.pr.repo, number: ctx.pr.number };
 
   const confirm = async () => {
+    if (phase.kind !== "ready") return;
     setSending(true);
     setError(null);
-    const result = await commitAndPush({ ...pr, message });
+    const result = await commitAndPush({
+      ...pr,
+      message,
+      fingerprint: phase.preview.fingerprint,
+    });
     setSending(false);
     if (!result.ok) {
       setError(result.message);
+      if (result.code === "preview_changed") setReread((n) => n + 1);
       await ctx.reload(); // a failed push may still have left a commit
       return;
     }

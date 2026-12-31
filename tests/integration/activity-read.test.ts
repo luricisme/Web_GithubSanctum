@@ -3,7 +3,7 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loadActivity, loadRuleStats } from "@/server/activity/read";
 import { getDb } from "@/server/db/client";
-import { recordActivity, recordFindingOutcome } from "@/server/review/activity";
+import { recordActivity, recordFindingOutcome } from "@/server/activity/record";
 
 const db = getDb();
 const reset = async () => {

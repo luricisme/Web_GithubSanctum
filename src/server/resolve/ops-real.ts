@@ -1,8 +1,15 @@
 import { fail } from "@/lib/ai/failures";
 import type { Worktree } from "@/lib/ai/types";
 import { git } from "@/server/ai/git";
+import { withWorktreeLock } from "@/server/ai/run-lock";
 import { discardWorktree, ensureWorktree } from "@/server/ai/worktree";
 import { now as clockNow } from "@/server/clock";
+import { logSafe } from "@/server/log";
+import {
+  isLiveRun,
+  registerRun,
+  unregisterRun,
+} from "@/server/runs/active-runs";
 import {
   applyApproved,
   backToProposals,
@@ -12,7 +19,7 @@ import {
 } from "./apply";
 import { commitAndPush, prepareCommit } from "./commit";
 import type { OpsCtx, ResolveOps } from "./ops";
-import { quickCheckView, runQuickCheck } from "./quick-check";
+import { quickCheckView, startQuickCheck } from "./quick-check";
 import { asState, liveProposals } from "./store";
 import { openFolderInVsCode } from "./vscode";
 import {
@@ -36,14 +43,12 @@ const appliedDiffs = async (c: OpsCtx) =>
     .filter((p) => asState(p) === "applied")
     .map((p) => p.diff);
 
-async function currentCombined(
+const currentCombined = async (
   c: OpsCtx,
   worktree: Worktree,
-): Promise<Combined> {
-  const combined = await combinedDiff(worktree, await appliedDiffs(c));
-  await git(["reset", "-q"], { cwd: worktree.path });
-  return combined;
-}
+): Promise<Combined> => combinedDiff(worktree, await appliedDiffs(c));
+
+const checkKey = (c: OpsCtx) => `check:${c.nodeId}`;
 
 export const realOps: ResolveOps = {
   async worktreeState(c) {
@@ -52,14 +57,25 @@ export const realOps: ResolveOps = {
   async applyApproved(c) {
     const worktree = await open(c);
     if (!worktree) return NO;
-    const results = await applyApproved(c.db, c.nodeId, worktree, clockNow());
-    return { ok: true, results, combined: await currentCombined(c, worktree) };
+    return withWorktreeLock(worktree.path, "apply", async () => {
+      const results = await applyApproved(c.db, c.nodeId, worktree, clockNow());
+      const combined = await currentCombined(c, worktree);
+      return { ok: true, results, combined };
+    });
   },
   async backToProposals(c) {
     const worktree = await open(c);
     if (!worktree) return NO;
-    const results = await backToProposals(c.db, c.nodeId, worktree, clockNow());
-    return { ok: true, results, combined: await currentCombined(c, worktree) };
+    return withWorktreeLock(worktree.path, "apply", async () => {
+      const results = await backToProposals(
+        c.db,
+        c.nodeId,
+        worktree,
+        clockNow(),
+      );
+      const combined = await currentCombined(c, worktree);
+      return { ok: true, results, combined };
+    });
   },
   async combined(c) {
     const worktree = await open(c);
@@ -73,7 +89,9 @@ export const realOps: ResolveOps = {
         code: "no_worktree",
         error: "There is no worktree yet.",
       };
-    return editDiff(c.db, proposal, diff, worktree, clockNow());
+    return withWorktreeLock(worktree.path, "edit", () =>
+      editDiff(c.db, proposal, diff, worktree, clockNow()),
+    );
   },
   async prepareCommit(c) {
     const worktree = await open(c);
@@ -84,7 +102,7 @@ export const realOps: ResolveOps = {
       };
     return prepareCommit(c.db, c.nodeId, worktree, c.target);
   },
-  async commitAndPush(c, message) {
+  async commitAndPush(c, message, fingerprint) {
     const worktree = await open(c);
     if (!worktree)
       return {
@@ -93,7 +111,7 @@ export const realOps: ResolveOps = {
       };
     return commitAndPush(
       c.db,
-      { nodeId: c.nodeId, ref: c.ref, message },
+      { nodeId: c.nodeId, ref: c.ref, message, fingerprint },
       worktree,
       c.target,
     );
@@ -106,7 +124,7 @@ export const realOps: ResolveOps = {
         reason: "no_worktree",
         message: "There is no worktree yet.",
       };
-    return runQuickCheck(
+    const started = await startQuickCheck(
       c.db,
       {
         nodeId: c.nodeId,
@@ -116,14 +134,22 @@ export const realOps: ResolveOps = {
       },
       worktree,
     );
+    if (!started.ok) return started;
+    // It runs on after this action returns (finding 9); the browser asks until `running` is false.
+    registerRun(checkKey(c), { cancel: async () => undefined });
+    void started.done
+      .catch((error) => logSafe("a quick check failed inside the app", error))
+      .finally(() => unregisterRun(checkKey(c)));
+    const view = await quickCheckView(c.db, c.nodeId, true, null);
+    return { ok: true, view: { ...view, running: true } };
   },
   async quickCheckView(c, configured) {
     const worktree = await open(c);
     const fingerprint = worktree
       ? (await combinedDiff(worktree, [])).fingerprint
       : null;
-    if (worktree) await git(["reset", "-q"], { cwd: worktree.path });
-    return quickCheckView(c.db, c.nodeId, configured, fingerprint);
+    const view = await quickCheckView(c.db, c.nodeId, configured, fingerprint);
+    return { ...view, running: isLiveRun(checkKey(c)) };
   },
   async openInVsCode(c) {
     if (!c.reposFolder)
@@ -189,7 +215,12 @@ export const realOps: ResolveOps = {
         code: "worktree_changed",
         message: "Push or discard the changes in the worktree first.",
       };
-    const made = await ensureWorktree(c.reposFolder, c.target);
+    const folder = c.reposFolder;
+    const made = await withWorktreeLock(
+      worktreePathFor(folder, c.target),
+      "refresh",
+      () => ensureWorktree(folder, c.target),
+    );
     return made.ok
       ? { ok: true }
       : { ok: false, code: "failed", message: made.failure.message };

@@ -21,6 +21,7 @@
     "db:up": "podman compose up -d",
     "db:migrate": "drizzle-kit migrate",
     "db:check": "tsx scripts/db-check.ts",
+    "db:backup": "tsx scripts/db-backup.ts",
     "test:visual:update": "node scripts/visual-update.mjs",
     "stack:fixture": "tsx scripts/fixture-stack.ts",
     "check:bundle": "node scripts/check-bundle.mjs",

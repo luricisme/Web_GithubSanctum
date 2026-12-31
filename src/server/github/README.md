@@ -11,8 +11,9 @@ Everything else, including future REST and GraphQL operations and Octokit, goes 
   review flow), with `GithubError`. Nothing else is exported;
   `tests/unit/github/exports.test.ts` keeps it that way until a feature adds operations through its
   own spec.
-- **Reads, and two writes**: every GraphQL document is a `query` and every REST call a `GET`, except the
-  two writes of feature 007, which exist only so a reviewer can post a review: `createReview`
+- **Reads, and five writes**: every GraphQL document is a `query` and every REST call a `GET`, except the
+  three writes of feature 009 in `operations/thread-writes.ts` (thread reply, thread resolve, PR comment; each
+  only after its confirm step) and the two writes of feature 007, which exist only so a reviewer can post a review: `createReview`
   (`POST /repos/{o}/{r}/pulls/{n}/reviews`, one request with all the comments) and `deletePendingReview`
   (`DELETE .../reviews/{id}`, my own pending review, only inside a confirmed submit). Both are called
   only by `src/server/review/submit.ts` after the Submit confirm step (constitution XI).

@@ -179,6 +179,7 @@ export type ReviewActionCode =
   | "not_submittable"
   | "submit_pending"
   | "run_in_progress"
+  | "too_many_runs"
   | "blocked"
   | "preflight"
   | "token_rejected"
@@ -224,6 +225,8 @@ const MESSAGES: Record<ReviewActionCode, string> = {
     "Findings on your own pull request are only for you and are never sent.",
   submit_pending:
     "Waiting to learn whether GitHub accepted the last review. It is checked again before you can send another.",
+  too_many_runs:
+    "Three runs are already working. Wait for one to finish, or cancel it.",
   run_in_progress: "A review is already running for this pull request.",
   blocked: "Some comments cannot be sent yet. Re-anchor or drop them first.",
   preflight: "A review cannot start yet. See what is missing in the panel.",

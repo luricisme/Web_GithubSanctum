@@ -25,9 +25,15 @@ it("keeps the Design checks step in the static job without adding a job", () => 
   expect(ci).toMatch(
     /name: Design checks\s+run: npm run check:tokens && npm run check:contrast && npm run check:hairline/,
   );
-  expect(ci).toMatch(
-    /needs: \[static, unit, integration, e2e, visual, perf, sloplint\]/,
-  );
+});
+
+it("makes the CI gate wait for every other job", () => {
+  const ci = read(".github/workflows/ci.yml").replace(/\r\n/g, "\n");
+  const jobs = [
+    ...ci.slice(ci.indexOf("\njobs:\n")).matchAll(/^ {2}([a-z0-9_-]+):$/gm),
+  ].map((m) => m[1]);
+  const needs = /ci-gate:[\s\S]*?needs: \[([^\]]+)\]/.exec(ci)![1].split(", ");
+  expect([...needs].sort()).toEqual(jobs.filter((j) => j !== "ci-gate").sort());
 });
 
 it("gives every job that runs the app a database and builds before the bundle check (Feature 003)", () => {

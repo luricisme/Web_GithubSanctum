@@ -10,11 +10,11 @@ import {
   startFetch,
   type FetchDeps,
 } from "@/server/inbox/fetch-run";
-import { readLastGoodRun } from "@/server/inbox/store";
+import { readLastGoodRun } from "@/server/db/inbox-store";
 import { logSafe } from "@/server/log";
 import { getSettings } from "@/server/settings/store";
 import { createBackgroundLock, type BackgroundLock } from "./lock";
-import { applyDefaultAutostart } from "./autostart";
+import { applyDefaultAutostart } from "@/server/autostart";
 
 // The daily fetch (contracts/background-service.md, "Scheduler"). A 60-second heartbeat compares
 // wall-clock time with the fetch time, so a sleeping computer or a changed clock needs no timer

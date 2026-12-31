@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it } from "vitest";
-import { applyDefaultAutostart, RUN_KEY } from "@/server/background/autostart";
+import { applyDefaultAutostart, RUN_KEY } from "@/server/autostart";
 import { createBackgroundLock } from "@/server/background/lock";
 import { createScheduler } from "@/server/background/scheduler";
 import { getDb } from "@/server/db/client";

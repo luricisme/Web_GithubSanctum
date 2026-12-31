@@ -1,4 +1,7 @@
 import { createHash } from "node:crypto";
+import { copyFile, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import type { Worktree } from "@/lib/ai/types";
 import { pathsInDiff } from "@/lib/ai/anchor";
 import { git } from "@/server/ai/git";
@@ -16,7 +19,7 @@ import {
 // worktree one at a time with `git apply`, in the order they were approved, and taken out again with
 // `git apply -R` in the reverse order. Nothing is ever applied with a 3-way merge or overwritten: a proposal
 // that does not apply is named and left alone. The index is kept equal to HEAD except for intent-to-add entries
-// made to show new files in the combined diff.
+// made to show new files in the combined diff, which live in a throwaway index.
 
 const GIT_MS = 120_000;
 const KEEP = 16 * 1024 * 1024;
@@ -187,30 +190,71 @@ const countOf = (diff: string, sign: "+" | "-") =>
     .filter((l) => l.startsWith(sign) && !l.startsWith(`${sign}${sign}${sign}`))
     .length;
 
+const DIFF = [
+  "-c",
+  "core.quotepath=false",
+  "diff",
+  "--no-color",
+  "--no-ext-diff",
+  "--no-renames",
+];
+
+/** `git diff <range>` as text, with the flags the preview and the commit check share. */
+export async function diffText(
+  worktree: Pick<Worktree, "path">,
+  range: string[],
+  env?: Record<string, string>,
+): Promise<string> {
+  const result = await git([...DIFF, ...range], {
+    cwd: worktree.path,
+    timeoutMs: GIT_MS,
+    raw: true,
+    keep: KEEP,
+    env,
+  });
+  if (!result.ok) throw new Error(`git diff failed: ${result.stderr}`);
+  return result.stdout;
+}
+
+export const fingerprintOf = (text: string) =>
+  createHash("sha256").update(text).digest("hex");
+
+/** `git diff HEAD` with new files included, made in a throwaway index so a read never touches the real one. */
+async function worktreeDiff(worktree: Pick<Worktree, "path">): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), "sanctum-index-"));
+  const env = { GIT_INDEX_FILE: join(dir, "index") };
+  const run = (args: string[]) =>
+    git(args, { cwd: worktree.path, timeoutMs: GIT_MS, env });
+  try {
+    // A copy of the real index keeps its file stats, so unchanged files are not read again.
+    const real = await git(["rev-parse", "--git-path", "index"], {
+      cwd: worktree.path,
+      timeoutMs: GIT_MS,
+    });
+    if (!real.ok) throw new Error(`git rev-parse failed: ${real.stderr}`);
+    await copyFile(resolve(worktree.path, real.stdout), env.GIT_INDEX_FILE);
+    const added = await run(["add", "-A", "-N"]);
+    if (!added.ok) throw new Error(`git add failed: ${added.stderr}`);
+    return await diffText(worktree, ["HEAD"], env);
+  } finally {
+    await rm(dir, { recursive: true, force: true }).catch(() => undefined);
+  }
+}
+
 /**
- * Everything the commit would contain: `git diff HEAD` of the worktree, split by file. A file is "ai" when an
- * applied proposal's diff names it, and "hand" otherwise.
+ * Everything the commit would contain: `git diff HEAD` of the worktree (or `range`, for a commit that waits to
+ * be pushed), split by file. A file is "ai" when an applied proposal's diff names it, and "hand" otherwise.
  * shortcut: a hand edit to a file that an applied proposal also changed shows as "ai"; store a snapshot taken
  * right after the apply step if that ever matters.
  */
 export async function combinedDiff(
   worktree: Pick<Worktree, "path">,
   appliedDiffs: string[],
+  range?: string[],
 ): Promise<Combined> {
-  await git(["add", "-A", "-N"], { cwd: worktree.path, timeoutMs: GIT_MS });
-  const result = await git(
-    [
-      "-c",
-      "core.quotepath=false",
-      "diff",
-      "--no-color",
-      "--no-ext-diff",
-      "--no-renames",
-      "HEAD",
-    ],
-    { cwd: worktree.path, timeoutMs: GIT_MS, raw: true, keep: KEEP },
-  );
-  const text = result.ok ? result.stdout : "";
+  const text = range
+    ? await diffText(worktree, range)
+    : await worktreeDiff(worktree);
   const ai = new Set(appliedDiffs.flatMap((d) => pathsInDiff(d)));
   const files = filesOf(text).map(({ path, diff }): CombinedFile => ({
     path,
@@ -219,10 +263,7 @@ export async function combinedDiff(
     added: countOf(diff, "+"),
     removed: countOf(diff, "-"),
   }));
-  return {
-    files,
-    fingerprint: createHash("sha256").update(text).digest("hex"),
-  };
+  return { files, fingerprint: fingerprintOf(text) };
 }
 
 /** The approval number for the next approved proposal of a PR. */

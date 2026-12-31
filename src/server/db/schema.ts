@@ -403,6 +403,9 @@ export const reviewRuns = pgTable(
     retryOf: integer("retry_of"),
     /** Feature 011: the issues loaded for this run (an IssueSnapshot, src/lib/issues/schema.ts); null = none. */
     linkedIssues: jsonb("linked_issues").$type<unknown>(),
+    /** The process that runs it: a row is swept only when that process is gone. */
+    ownerPid: integer("owner_pid"),
+    failureDetail: text("failure_detail"),
     cliVersion: text("cli_version"),
     cliPath: text("cli_path"),
     startedAt: timestamp("started_at", { withTimezone: true })
@@ -419,6 +422,10 @@ export const reviewRuns = pgTable(
     ),
     check("review_runs_range", sql`${t.range} in ('whole', 'since_last')`),
     index("review_runs_node").on(t.nodeId, t.id.desc()),
+    // One running run per PR, as a database fact.
+    uniqueIndex("review_runs_one_running")
+      .on(t.nodeId)
+      .where(sql`${t.status} = 'running'`),
   ],
 );
 
@@ -582,7 +589,7 @@ export const findingOutcomes = pgTable(
   ],
 );
 
-/** The local record of every write (constitution XI); feature 009 adds the page that reads it. */
+/** The local record of every write (constitution XI); feature 010 added the page that reads it. */
 export const activityEntries = pgTable(
   "activity_entries",
   {
@@ -652,6 +659,8 @@ export const resolveRuns = pgTable(
     instruction: text("instruction"),
     headOid: text("head_oid").notNull(),
     baseOid: text("base_oid").notNull(),
+    ownerPid: integer("owner_pid"),
+    failureDetail: text("failure_detail"),
     targetCount: integer("target_count").notNull().default(0),
     proposalsKept: integer("proposals_kept").notNull().default(0),
     proposalsFailed: integer("proposals_failed").notNull().default(0),
@@ -675,6 +684,10 @@ export const resolveRuns = pgTable(
     ),
     check("resolve_runs_targets", sql`${t.targetCount} between 0 and 20`),
     index("resolve_runs_node").on(t.nodeId, t.id.desc()),
+    // One running run per PR, as a database fact.
+    uniqueIndex("resolve_runs_one_running")
+      .on(t.nodeId)
+      .where(sql`${t.status} = 'running'`),
   ],
 );
 

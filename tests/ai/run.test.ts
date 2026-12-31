@@ -329,17 +329,18 @@ describe("what a run may change", () => {
     fake.set({ FAKE_COPILOT_SCENARIO: "modify-file" });
     const fix = await run({ kind: "fix" }).done;
     expect(reason(fix)).toBe("review_modified_files");
-    expect(existsSync(join(first.path, "modified.txt"))).toBe(false);
+    expect(existsSync(join(first.path, "modified.txt"))).toBe(true);
     expect(snapshot(world.clone)).toEqual(before);
   });
 
-  it("a review run that changed a file fails, the change is undone and no findings are kept", async () => {
+  it("a review run that changed a file fails, the change is left in place and no findings are kept", async () => {
     fake.set({ FAKE_COPILOT_SCENARIO: "modify-file" });
     const result = await run({ kind: "review" }).done;
     expect(reason(result)).toBe("review_modified_files");
-    expect(existsSync(join(first.path, "modified.txt"))).toBe(false);
-    expect(git(first.path, "status", "--porcelain")).toBe("");
-    expect(result.meta.filesChanged).toEqual([]);
+    expect(existsSync(join(first.path, "modified.txt"))).toBe(true);
+    expect(result.ok === false && result.failure.detail).toContain(
+      "modified.txt",
+    );
   });
 
   it("a review run does not start on a worktree with uncommitted changes (it could not undo its own)", async () => {
@@ -363,12 +364,30 @@ describe("what a run may change", () => {
     );
   });
 
-  it("a fix run that changed a file is undone and fails", async () => {
+  it("a fix run that changed a file fails and the change stays", async () => {
     fixAnswer();
     fake.set({ FAKE_COPILOT_SCENARIO: "modify-file" });
     const result = await run({ kind: "fix" }).done;
     expect(reason(result)).toBe("review_modified_files");
-    expect(git(first.path, "status", "--porcelain")).toBe("");
+    expect(git(first.path, "status", "--porcelain")).toContain("modified.txt");
+  });
+});
+
+describe("edits I make while a run is working", () => {
+  it.each([
+    ["a cancel", { timeoutMs: 30_000, idleMs: 60_000 }, true],
+    ["a timeout", { timeoutMs: 2_500, idleMs: 60_000 }, false],
+  ])("survive %s", async (_name, limits, cancel) => {
+    fake.set({ FAKE_COPILOT_SCENARIO: "hang" });
+    const handle = run({ limits });
+    await new Promise((r) => setTimeout(r, 1_000));
+    writeFileSync(join(first.path, "mine.txt"), "my work\n");
+    if (cancel) await handle.cancel();
+    const result = await handle.done;
+    expect(result.ok).toBe(false);
+    expect(readFileSync(join(first.path, "mine.txt"), "utf8")).toBe(
+      "my work\n",
+    );
   });
 });
 

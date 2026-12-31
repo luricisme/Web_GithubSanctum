@@ -2,7 +2,7 @@ import { findKeys } from "@/lib/issues/keys";
 import type { LinkedIssuesLine } from "@/lib/issues/schema";
 import { fetchPrFiles, type GithubClient } from "@/server/github";
 import { linkedIssuesOn } from "@/server/settings/linked-issues";
-import { jiraBaseUrl } from "./ready";
+import { jiraBaseUrl } from "@/server/issues/ready";
 
 /** What `getRunPanel` knows about the PR for the preview. */
 export type PanelTarget = { headRefName: string; title: string; body: string };

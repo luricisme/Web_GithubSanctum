@@ -55,6 +55,7 @@ export type ResolveOps = {
   commitAndPush(
     c: OpsCtx,
     message: string,
+    fingerprint: string,
   ): Promise<
     | CommitOutcome
     | { ok: false; failure: { code: "no_worktree"; message: string } }

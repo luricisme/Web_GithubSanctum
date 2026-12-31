@@ -2,7 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import type { PromptTarget } from "@/lib/resolve/prompt";
 import { makeRef } from "@/lib/resolve/schema";
 import { draftComments, reviewDrafts } from "@/server/db/schema";
-import { recordFindingOutcome } from "@/server/review/activity";
+import { recordFindingOutcome } from "@/server/activity/record";
 import type { Db, ProposalRow } from "./store";
 
 // Self-review findings as targets of a fix run, and what becomes of a finding whose fix was pushed (feature 009,

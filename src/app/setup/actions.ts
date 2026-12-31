@@ -15,13 +15,10 @@ import {
 import { fetchTimeSchema, reposFolderSchema } from "@/lib/settings/schema";
 import { folderLines, folderUsable } from "@/lib/connections/folder-lines";
 import { visibleRows } from "@/lib/settings/scope";
-import { checkFolder } from "@/server/connections/repos-folder";
-import { setAutostart as registerAutostart } from "@/server/background/autostart";
-import {
-  notificationsSupported,
-  sendTestToast,
-} from "@/server/background/notifier";
-import { readKnownRepositories, readRows } from "@/server/inbox/store";
+import { checkFolder } from "@/server/repos-folder";
+import { setAutostart as registerAutostart } from "@/server/autostart";
+import { notificationsSupported, sendTestToast } from "@/server/notifier";
+import { readKnownRepositories, readRows } from "@/server/db/inbox-store";
 import { jiraBaseUrl } from "@/server/issues/ready";
 import { logSafe } from "@/server/log";
 import { setLinkedIssueRepo } from "@/server/settings/linked-issues";

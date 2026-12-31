@@ -71,6 +71,7 @@ async function proposal(
   over: Partial<FixProposal> = {},
 ) {
   const run = await insertRun(db, {
+    status: "done",
     nodeId: NODE,
     owner: "octo",
     repo: "world",

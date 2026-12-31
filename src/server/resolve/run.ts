@@ -29,18 +29,20 @@ import {
 import { logSafe } from "@/server/log";
 import { listRuleSets } from "@/server/rules/store";
 import {
+  atRunLimit,
   registerRun,
   unregisterRun,
   isLiveRun,
-} from "@/server/review/active-runs";
-import { recordActivity } from "@/server/review/activity";
+} from "@/server/runs/active-runs";
+import { recordWorktreePrepared } from "@/server/runs/audit";
 import { promptRulesOf } from "@/server/review/run";
 import { cannedResolveDeps } from "./canned";
 import { readFindingTargets } from "./findings";
 import { buildProposalDiffs } from "./diffs";
+import { withWorktreeLock } from "@/server/ai/run-lock";
 import {
   insertProposals,
-  insertRun,
+  insertRunIfIdle,
   patchRun,
   runningRunId,
   sweepInterrupted,
@@ -139,6 +141,7 @@ export type StartFailure = {
   code:
     | "pr_ended"
     | "run_in_progress"
+    | "too_many_runs"
     | "invalid_input"
     | "not_mine"
     | "fork_unsupported";
@@ -188,8 +191,10 @@ export async function startResolveJob(
     return { ok: false, code: "run_in_progress" };
 
   const onlyFindings = input.targets.every((r) => r.startsWith("finding:"));
-  const row = await insertRun(db, {
+  if (atRunLimit()) return { ok: false, code: "too_many_runs" };
+  const row = await insertRunIfIdle(db, {
     nodeId: input.nodeId,
+    ownerPid: process.pid,
     owner: input.ref.owner,
     repo: input.ref.repo,
     number: input.ref.number,
@@ -202,6 +207,7 @@ export async function startResolveJob(
     targetCount: input.targets.length,
     startedAt: deps.now(),
   });
+  if (!row) return { ok: false, code: "run_in_progress" };
 
   const cancel = { requested: false, handle: null as RunHandle | null };
   registerRun(resolveKey(row.id), {
@@ -305,34 +311,14 @@ async function executeRun(
   );
   if (!prepared.ok) return finish("failed", prepared.failure.reason);
   const worktree = prepared.value;
-  const where = `${target.owner}/${target.repo}#${target.number}`;
-  const audit = {
-    owner: target.owner,
-    repo: target.repo,
-    number: target.number,
-    source: `resolve run ${row.id}, ${input.model}`,
-  };
   try {
-    if (cloned)
-      await recordActivity(db, {
-        ...audit,
-        kind: "clone",
-        what: "Cloned the repository into the repos folder",
-        where: target.baseRepo,
-        detail: { clonePath: worktree.clonePath },
-      });
-    if (worktree.outcome !== "reused")
-      await recordActivity(db, {
-        ...audit,
-        kind: "worktree_prepared",
-        what: `Prepared a worktree (${worktree.outcome})`,
-        where,
-        detail: {
-          headOid: worktree.headOid,
-          path: worktree.path,
-          outcome: worktree.outcome,
-        },
-      });
+    await recordWorktreePrepared(
+      db,
+      `resolve run ${row.id}, ${input.model}`,
+      target,
+      worktree,
+      cloned,
+    );
   } catch (error) {
     logSafe("the activity entry of a resolve run could not be written", error);
   }
@@ -377,6 +363,10 @@ async function executeRun(
       return finish("cancelled", "cancelled", meta);
     return finish("failed", result.failure.reason, {
       ...meta,
+      failureDetail:
+        result.failure.reason === "review_modified_files"
+          ? result.failure.detail
+          : null,
       failed,
       proposalsFailed: failed.length,
     });
@@ -385,7 +375,9 @@ async function executeRun(
   // 4. a git diff for each proposal, against the clean head
   await patchRun(db, row.id, { stage: "preparing" });
   const answer = result.output as FixAnswer;
-  const diffs = await deps.buildDiffs(worktree, answer.proposals);
+  const diffs = await withWorktreeLock(worktree.path, "diffs", () =>
+    deps.buildDiffs(worktree, answer.proposals),
+  );
   if (!diffs.ok) return finish("failed", diffs.failure.reason, meta);
   const byRef = new Map(diffs.value.map((d) => [d.ref, d.diff]));
   const targetOf = new Map(targets.map((t) => [t.ref, t]));

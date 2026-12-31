@@ -5,7 +5,7 @@ import {
   autostartSupported,
   getAutostart,
   setAutostart,
-} from "../src/server/background/autostart";
+} from "../src/server/autostart";
 
 const [command, ...flags] = process.argv.slice(2);
 

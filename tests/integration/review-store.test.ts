@@ -8,7 +8,7 @@ import {
   findingOutcomes,
   reviewDrafts,
 } from "@/server/db/schema";
-import { recordActivity, recordFindingOutcome } from "@/server/review/activity";
+import { recordActivity, recordFindingOutcome } from "@/server/activity/record";
 import {
   addMineComment,
   deleteComment,

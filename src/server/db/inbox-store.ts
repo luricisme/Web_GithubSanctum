@@ -15,7 +15,7 @@ import type {
   PullRequestRecord,
   ReviewRecord,
 } from "@/server/github";
-import type { PrSnapshot } from "./diff";
+import type { PrSnapshot } from "@/server/inbox/diff";
 
 type Db = ReturnType<typeof getDb>;
 export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];

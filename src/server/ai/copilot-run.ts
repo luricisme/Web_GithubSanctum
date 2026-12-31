@@ -337,20 +337,12 @@ async function execute(
       failure = fail("output_too_large", `over ${limits.maxOutputBytes} bytes`);
     else failure = classifyEnd({ exitCode, stderr, events, spawnErrorCode });
 
+    // Nothing is undone: Copilot has no write tool, so the likely author is the user (constitution XI).
     if (filesChanged.length > 0) {
-      // A review or fix run changes nothing: undo whatever it did, in this worktree only.
-      await git(["checkout", "--", "."], {
-        cwd: worktreePath,
-        timeoutMs: QUICK_MS,
-      });
-      await git(["clean", "-fd"], { cwd: worktreePath, timeoutMs: QUICK_MS });
-      if (failure === null)
-        failure = fail(
-          "review_modified_files",
-          filesChanged.slice(0, 20).join(", "),
-        );
-    } else if (failure && filesChanged.length > 0) {
-      failure = { ...failure, changed: "worktree" };
+      const names = filesChanged.slice(0, 20).join(", ");
+      failure = failure
+        ? { ...failure, changed: "worktree" }
+        : fail("review_modified_files", names);
     }
 
     // 7. the answer: read, checked against the schema and the diff, or a classified failure. A review

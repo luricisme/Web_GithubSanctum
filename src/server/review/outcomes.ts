@@ -1,6 +1,9 @@
 import { eq } from "drizzle-orm";
 import { findingOutcomes } from "@/server/db/schema";
-import { recordFindingOutcome, removeProvisionalOutcome } from "./activity";
+import {
+  recordFindingOutcome,
+  removeProvisionalOutcome,
+} from "@/server/activity/record";
 import type { CommentRow, DraftRow, Db, Tx } from "./store";
 
 // What became of each AI finding (specs/007-ai-review-line-comments/data-model.md, `finding_outcomes`):
