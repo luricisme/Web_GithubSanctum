@@ -27,10 +27,10 @@ What both sides share is in `src/lib/desktop/`: `messages.ts` (the messages belo
 | shell → server | `init { databaseUrl, keys, session, exePath, dataDir }` | |
 | server → shell | `saveKeys { service, value \| null }` | `{ ok }` or `{ ok: false, reason: "encryption_unavailable" \| "write_failed" }` |
 | server → shell | `notify { title, lines }` | `shown` or `failed`; a click opens the window at `/` |
-| server → shell | `openDataFolder` | |
+| server → shell | `openDataFolder` | `null` when done |
 | shell → server | `busy?` | the list of running AI runs and pushes, as sentences |
 
-The server's copy of the keys changes only after the shell answered `ok`.
+Every request carries an `id` that its answer repeats; one without an answer after 10 s fails. The server's copy of the keys changes only after the shell answered `ok`.
 
 ## Window
 

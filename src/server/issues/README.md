@@ -12,7 +12,7 @@
   fixture stack only).
 - **Credentials**: read by `getJiraCredentials()` / `getZephyrCredentials()` in `src/lib/env.ts`; used here
   to build the Basic header and the Zephyr JWT and nowhere else. They are never logged, stored, returned to
-  the browser or inherited by a child process (`TOKEN_VARIABLES` in `src/server/exec.ts`).
+  the browser or inherited by a child process (`TOKEN_VARIABLES` in `src/lib/desktop/scrubbed-names.ts`).
 - **Server-only**: import it from `src/server/**`, server actions, route handlers or a server page.
   ESLint blocks imports from components and `src/lib`.
 - **Failures**: a Jira problem is a `JiraError` code (`unauthorized`, `forbidden`, `not_found`, `unavailable`,

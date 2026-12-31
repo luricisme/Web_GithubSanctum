@@ -73,3 +73,28 @@ it("blocks client code from importing the Jira module", async () => {
 it("allows a server action to import the Jira module", async () => {
   expect(await lint("src/app/setup/actions.ts", importIssues)).toHaveLength(0);
 });
+
+// Feature 014: the desktop shell and the web app share src/lib/desktop and nothing else.
+it("lets desktop/ import only the shared desktop folder", async () => {
+  expect(
+    await lint(
+      "desktop/x.ts",
+      'import { x } from "@/lib/desktop/messages";\nimport { y } from "../src/lib/desktop/messages";\nvoid x;\nvoid y;\n',
+    ),
+  ).toHaveLength(0);
+  for (const path of ["@/lib/env", "@/server/exec", "../src/server/exec"])
+    expect(
+      await lint("desktop/x.ts", `import * as x from "${path}";\nvoid x;\n`),
+    ).toHaveLength(1);
+});
+
+it("keeps the web app, its server code included, from importing the shell", async () => {
+  const code = 'import * as x from "../../desktop/keys";\nvoid x;\n';
+  for (const file of [
+    "src/server/x.ts",
+    "src/lib/x.ts",
+    "src/app/page.tsx",
+    "src/components/x.tsx",
+  ])
+    expect(await lint(file, code)).toHaveLength(1);
+});

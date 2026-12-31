@@ -9,18 +9,20 @@
 | Server | `.next/standalone`, built with `SANCTUM_DESKTOP_BUILD=1`. Only `server.js`, `package.json`, `.next` and `node_modules` are copied. The trace otherwise pulls in `tests`, `docs`, `specs` and `src` (over 50 MB in the trial); the build fails when anything else is in the server's folder |
 | Static files | `.next/static` |
 | Migrations | `drizzle/` |
-| PostgreSQL | `bin`, `lib`, `share` of `@embedded-postgres/windows-x64` 17.x, pinned exactly, without the `wx*` and `testplug` files |
+| PostgreSQL | `bin`, `lib`, `share` of `@embedded-postgres/windows-x64` 17.x, pinned exactly, without the `wx*` and `testplug` files, `share/locale`, `share/doc`, and every extension in `share/extension` except `plpgsql` |
 | C++ runtime | `vcruntime140.dll`, `vcruntime140_1.dll`, `msvcp140.dll` from the build machine, next to `postgres.exe` |
 
 The build then sets the UTF-8 code page in the manifest of `initdb.exe`, `pg_ctl.exe` and `postgres.exe`, and fails unless a cluster can be created and started from a folder named `Nguyễn Văn Đức`.
 
 The server's folder must not be called `app` under `resources`: Electron reserves that name.
 
-**Path length.** Next.js writes files up to 183 characters deep, and Windows paths end at 259. In the trial the installer reported success but had left out 9 files whose full path was longer. So the build fails when a packed file's relative path is longer than 185 characters, and the installation folder is fixed (`%LOCALAPPDATA%\Programs\GithubSanctum`), which leaves room for a profile folder name of about 30 characters. The installer checks the sum first and stops with a message when it is too long.
+**Path length.** Next.js writes files up to 183 characters deep, and Windows paths end at 259. In the trial the installer reported success but had left out 9 files whose full path was longer. So the build fails when a packed file's relative path is longer than 185 characters, and the installation folder is fixed (`%LOCALAPPDATA%\Programs\GithubSanctum`), which leaves room for a profile folder name of about 30 characters. The installer checks the sum first and stops with a message when it is too long; the message box of the unpacker would otherwise wait for an answer even in a silent install.
 
 ## Installer
 
 NSIS, for the current user only (the builder's default page that offers "all users" is switched off), no administrator rights, with these steps: **data folder**, install, finish. The installation folder is not a choice (path length, above).
+
+Two settings keep it fast (research R8): `useZip: true` with `differentialPackage: false`, and a `customRemoveFiles` in `desktop/installer.nsh` that renames the installation folder to `<folder>.old` in one step, stops with nothing changed when that fails, and then removes the renamed folder with `rd /s /q`.
 
 | Data folder step | |
 |---|---|

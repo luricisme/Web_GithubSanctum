@@ -42,7 +42,7 @@ Decisions come from a throwaway trial on 2026-12-31 on one Windows 11 machine: r
 
 **Note**: Electron 45 marks the synchronous `safeStorage` calls as deprecated; use the asynchronous ones.
 
-**Not covered**: the message bridge into the Next.js server. It is the first task.
+**Not covered by the trial**: the message bridge into the Next.js server. Settled later, see R11.
 
 **Database password**: in a file of its own, not in the encrypted key file. Rejected: encrypting it with the keys and resetting it when they cannot be read, because the reset opens the database without a password for a moment, or needs PostgreSQL's single-user mode, which refuses to run for an administrator account.
 
@@ -70,7 +70,16 @@ Decisions come from a throwaway trial on 2026-12-31 on one Windows 11 machine: r
 
 - The data folder step showed its default, created the folder and passed it on; a silent install took it from `/DATADIR=`. The installed app started from a Vietnamese path. Uninstalling kept the data.
 - **Missing files**: with a long installation path the installer reported success although files beyond 259 characters were left out. See the path length rule in contracts/packaging.md.
-- **Open problem, install time**: over 4 minutes on this machine, against 5 minutes for the whole of SC-001. The cause was not found; candidates are the number of small files, the virus scanner and the builder extracting twice. The first packaging task measures this again and reduces the file count. If it stays over 2 minutes, SC-001 has to change.
+- **Install time, settled in T007** (same machine, 2026-12-31, silent runs one after the other, normal compression, PostgreSQL without the files named in contracts/packaging.md; 2,690 files):
+
+| Package | Installer | Install | Install over it | Uninstall |
+|---|---|---|---|---|
+| Builder's default (7z) | 146 MB | 185 s, 185 s | not measured | 270 s |
+| `useZip` | 186 MB | 58 s, 65 s | not measured | 253 s, 249 s |
+| `useZip` and own `customRemoveFiles` | 186 MB | 55 s | 80 s, 78 s | 26 s |
+
+- **Why**: this machine needs about 23 ms for every small file copied. The default unpacks to a temporary folder and copies from there, so each file is written twice; `useZip` unpacks into place. The builder's uninstaller removes files one by one, and an update runs it first, so an update would have taken over 5 minutes.
+- **Decision**: the last row. `useZip` also ends with an error message when a path is too long, where the default left files out silently. It works for an installation folder with Vietnamese letters; the reduced PostgreSQL created a cluster there and ran all migrations. Bundling `node_modules` into fewer files was not tried, because the time is already under the 2 minutes set in T007.
 
 - **Running app** (read in the templates of app-builder-lib 26.18.0, not tried): the builder's check ends every process under the installation folder, by force when needed. `customCheckAppRunning` replaces it, in the installer and the uninstaller.
 
@@ -83,3 +92,11 @@ Decisions come from a throwaway trial on 2026-12-31 on one Windows 11 machine: r
 ## R10. What the data folder file is
 
 **Decision**: a small text file, not a registry value. `reg query` answers in the console code page and loses Vietnamese letters.
+
+## R11. The bridge into the Next.js server (T006)
+
+**Result**: works as designed; no contract changes. On 2026-12-31 a throwaway Electron 45.8.3 script started the standalone build of this branch through `desktop/server-entry.js`. A page, a server action, `src/instrumentation.ts` and `src/proxy.ts` ran in one process, saw the same bridge object (a mark set in one was read in the others), and `src/lib/env.ts` returned the key from it. The key, the database password and the session value were in neither `process.env` nor the arguments. The session header added by the shell reached `src/proxy.ts`.
+
+**Also seen**: the asynchronous `safeStorage` calls round-trip a text with Vietnamese letters.
+
+**For later tasks**: `next build` copies `.env` and `.env.production` of the checkout into `.next/standalone`. A developer's real keys would be shipped, so the rule in contracts/packaging.md, that only the four listed parts are copied and anything else fails the build, also protects keys.

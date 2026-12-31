@@ -1,5 +1,6 @@
 import { rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import type { KeySet } from "../../../src/lib/desktop/messages";
 import type {
   FixtureMode,
   LoggedRequest,
@@ -26,6 +27,17 @@ export function setFixtureJira(
 
 export function clearFixtureJira(): void {
   rmSync(JIRA_OVERRIDE, { force: true });
+}
+
+const DESKTOP_OVERRIDE = resolve("tests/support/fixture-desktop.override.json");
+
+/** The app behaves as in the desktop app (feature 014), with these keys saved, until `clearFixtureDesktop`. */
+export function setFixtureDesktop(keys: Omit<KeySet, "version"> = {}): void {
+  writeFileSync(DESKTOP_OVERRIDE, JSON.stringify({ version: 1, ...keys }));
+}
+
+export function clearFixtureDesktop(): void {
+  rmSync(DESKTOP_OVERRIDE, { force: true });
 }
 
 export function clearFixtureTools(): void {
