@@ -8,7 +8,7 @@ export async function fileList(page: Page): Promise<Locator> {
     const open = await disclosure.evaluate(
       (el) => (el as HTMLDetailsElement).open,
     );
-    if (!open) await disclosure.locator("summary").click();
+    if (!open) await disclosure.locator("> summary").click();
   }
   return page.getByRole("navigation", { name: "Changed files" });
 }
@@ -25,4 +25,12 @@ export async function openThreadStrip(page: Page) {
   if (!(await summary.isVisible())) return;
   const details = page.locator("details", { has: summary });
   if ((await details.getAttribute("open")) === null) await summary.click();
+}
+
+/** Opens the Rule sets field of an AI panel and returns the list, which is drawn over the page (feature 015). */
+export async function openRuleSets(panel: Locator): Promise<Locator> {
+  await panel.getByTestId("rule-sets-field").click();
+  const list = panel.page().getByRole("dialog", { name: "Rule sets" });
+  await list.waitFor();
+  return list;
 }

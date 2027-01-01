@@ -131,7 +131,7 @@ export async function fixtureAction(
     | { name: "seedLargeDraft" }
     | { name: "seedLinkedIssues" }
     | { name: "seedActivity" }
-    | { name: "seedQuickCheck"; owner: string; repo: string; command: string },
+    | { name: "seedRuleSets"; count: number },
 ): Promise<void> {
   const response = await fetch(`${FIXTURE}/__action`, {
     method: "POST",

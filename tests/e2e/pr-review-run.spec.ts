@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openThreadStrip } from "./helpers/files";
+import { openRuleSets, openThreadStrip } from "./helpers/files";
 import { fixtureAction, fixtureLog, resetStack } from "./helpers/stack";
 
 // Feature 007, User Story 1: the run panel, a review in the PR's worktree (canned on the fixture
@@ -45,9 +45,14 @@ test.describe("@stateful", () => {
     await expect(panel(page).getByLabel("Model")).toHaveValue(
       "claude-sonnet-5.5",
     );
+    await expect(panel(page).getByTestId("rule-sets-field")).toHaveText(
+      "Review conventions",
+    );
+    const list = await openRuleSets(panel(page));
     await expect(
-      panel(page).getByRole("checkbox", { name: "Review conventions" }),
+      list.getByRole("checkbox", { name: "Review conventions" }),
     ).toBeChecked();
+    await page.keyboard.press("Escape");
     await expect(
       page.getByRole("button", { name: /Resolve with AI/ }),
     ).toHaveCount(0);
@@ -87,10 +92,10 @@ test.describe("@stateful", () => {
 
     // the side panel lists the draft and a click jumps to the box (a closed strip on this tab)
     await openThreadStrip(page);
-    const list = page
+    const drafts = page
       .getByRole("list", { name: "Draft review comments" })
       .first();
-    await expect(list.getByRole("button").first()).toBeVisible();
+    await expect(drafts.getByRole("button").first()).toBeVisible();
   });
 
   test("the draft survives a reload and the fixture GitHub saw no write", async ({
@@ -158,9 +163,7 @@ test.describe("@stateful", () => {
     ).toBeEnabled();
     await panel(page).getByLabel("Model").focus();
     await page.keyboard.press("Tab");
-    await expect(
-      panel(page).getByRole("checkbox", { name: "Review conventions" }),
-    ).toBeFocused();
+    await expect(panel(page).getByTestId("rule-sets-field")).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(panel(page).getByLabel(/Instruction/)).toBeFocused();
   });

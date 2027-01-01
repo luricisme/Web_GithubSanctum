@@ -130,11 +130,9 @@
   --space-12: 6rem;
   --container: 90rem;
 
-  /* Layout: the bar, the file rail and the margin of the review screen. */
+  /* Layout: the bar and the file rail of the review screen. */
   --nav-h: 3rem;
   --rail-w: 17rem;
-  --note-w: 26rem;
-  --leader-w: 2.75rem;
   --line-code: 1.75rem;
   --pin: 1.5rem;
 

@@ -91,9 +91,11 @@ const headerFromDetail = (detail: PrDetail): PrHeaderData => ({
   url: detail.url,
 });
 
+// The page's own width is on its blocks, not on <main>, so "Files changed" can use the whole window while the rest
+// keeps its place (feature 015, FR-004; `.pr-page` in globals.css).
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="mx-auto flex w-full max-w-(--container) flex-col gap-4 px-4 py-4 md:px-6 lg:px-8">
+    <main className="pr-page flex w-full flex-col gap-4 px-4 py-4 md:px-6 lg:px-8">
       {children}
     </main>
   );

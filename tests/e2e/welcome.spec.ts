@@ -80,6 +80,25 @@ test("a valid GitHub key leads to a filled inbox without a restart @stateful", a
   ).toBeVisible({ timeout: 20_000 });
 });
 
+test("a key entered before the page is ready is saved and never in the address @stateful", async ({
+  page,
+}) => {
+  const addresses: string[] = [];
+  page.on("request", (request) => addresses.push(request.url()));
+  await page.route(/_next\/static\/.*\.js/, async (route) => {
+    await new Promise((done) => setTimeout(done, 1_000));
+    await route.continue();
+  });
+  await page.goto("/welcome", { waitUntil: "domcontentloaded" });
+  await page.getByLabel("GitHub token").fill(TOKEN);
+  await page.getByLabel("GitHub token").press("Enter");
+  await page.getByRole("button", { name: "Save GitHub" }).click();
+  await expect(section(page, "GitHub")).toContainText(
+    "Connected as alex-rivera.",
+  );
+  expect(addresses.filter((url) => url.includes(TOKEN))).toEqual([]);
+});
+
 const REFUSED: [Parameters<typeof setFixtureMode>[0], string][] = [
   ["unauthorized", "GitHub did not accept this token. Nothing was saved."],
   [

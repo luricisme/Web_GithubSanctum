@@ -23,7 +23,7 @@ export function ThreadBox({
   thread: ReviewThread;
   now: Date;
   idPrefix?: string;
-  // Inside a margin note, whose card is already drawn around it (NoteShell): no frame of its own.
+  // Inside a note, whose card is already drawn around it (NoteShell): no frame of its own.
   bare?: boolean;
   // Comments that came after my previous visit, from somebody else.
   newIds?: ReadonlySet<string>;

@@ -67,7 +67,6 @@ explicitly confirm.
 | Rule set | A named group of my rules, applied to all repositories or only to selected ones. |
 | Repos folder | The folder (set on the Setup page) where my local clones live. The app finds a PR's repository there by its remote URL, or clones it there if missing. |
 | Worktree | A temporary, separate checkout of the PR's head commit created from the clone in the repos folder (`git worktree`), one per PR. Copilot CLI works only there; my own checkout of that clone is never switched or modified. |
-| Quick check | An optional lint/test command configured per repository, run in the worktree on request. |
 | Activity log | The local record of every write action the app performed. |
 
 ## 6. Functional areas and flows
@@ -179,9 +178,7 @@ applies → I edit, delete or add → I approve → only then is anything sent t
 4. I review each proposal and can **approve**, **reject**, **edit the diff**, or **regenerate**
    with extra instructions. A run starts only on a worktree without changes of mine; **Back to
    proposals** takes the applied ones out again (D25).
-5. Approved proposals are applied in the worktree. The app shows the combined diff. If the
-   repository has a quick check configured, a **Run quick check** button runs it in the worktree;
-   failures are shown, not hidden, and do not block me.
+5. Approved proposals are applied in the worktree. The app shows the combined diff.
 6. The app asks: **Commit and push?** All approved changes go into **one commit**. It shows the commit message (drafted, editable), the target
    branch, and the files changed. I confirm or cancel. On confirm the app commits in the worktree
    and pushes to the PR's head branch (normal push, never forced); if the branch has moved, the
@@ -293,8 +290,7 @@ v1. These are the rule sets offered in the AI run panel (6.1.1).
   which sets are left out and why, and flag **duplicates** and **severity conflicts** (same title,
   overlapping file scope). The check compares titles and file scopes only; it does not read meaning
   and starts no AI run (D19).
-- **Starter rule sets** (general, TypeScript, Groovy/Katalon, security) can be added as a starting
-  point and then edited.
+- **Starter rule set** (manual test and linked issues) can be added as a starting point and then edited.
 - **Rule stats** (feature 010): per rule, how many findings it produced, how many were posted,
   fixed, deleted (by reason) or not sent, so I can fix or drop noisy rules. A rule is matched by its
   recorded set name and title.
@@ -323,7 +319,6 @@ ran and whether it succeeded.
 - The **repos folder** — a folder path on this machine; the app checks that it exists and is
   writable, and lists which repositories in my inbox already have a clone there and which would be
   cloned on first run.
-- Optional **quick check** command per repository (6.2 step 5): a program and its arguments, run with no shell, 5 minutes and 2 MiB at most, only when I press the button (D25).
 - **Fetch linked Jira issues** per repository (feature 011, D24): default off, locked while Jira is
   not connected.
 
@@ -340,15 +335,15 @@ Posted text is only the comment itself: no footer or signature.
 ### 6.5 Activity log
 
 A chronological list of every write action: commits and pushes, posted reviews, replies, resolved
-threads, plus what the app did on this machine (clone, worktree, quick check). Each entry shows what,
+threads, plus what the app did on this machine (clone, worktree, and quick checks from before D27). Each entry shows what,
 where (repo/PR/link), when, and which AI proposal or run it came from. Read-only; filterable by
 repository and type, 50 at a time. It is **Activity** in the top navigation (feature 010).
 
 ## 7. Non-goals for v1
 
 - Hosted / multi-user deployment, accounts, or a shared server.
-- Any automatic action: auto-apply, auto-push, auto-post, scheduled reviews, quick checks that
-  run without me pressing the button.
+- Any automatic action: auto-apply, auto-push, auto-post, scheduled reviews.
+- Running a repository's own lint or test command (D27).
 - Resolve with AI on PRs from forks (see D6).
 - Git hosts other than GitHub; GitHub Enterprise Server (may come later).
 - Shared or team rule sets, contributing rules via pull requests, or syncing rules between users
@@ -381,12 +376,13 @@ Measured locally from the activity log and draft history; no telemetry leaves th
 | 006 | Setup: rule sets + models | Setup page sections Rule sets (CRUD, per-repo scope, import/export Markdown, effective-rules preview, starter rule sets) and Models (list from Copilot CLI, defaults) (6.4). | 003, 005 |
 | 007 | AI review → line comments | Review with AI, findings shown inline on the code as a local draft review (edit / delete / add own), submit as one review (6.3 flow); re-review of changes since my last review; delete reasons; Save as rule; Self-review on my PR (findings only); keyboard shortcuts. | 004, 005, 006 |
 | 008 | Design refresh | Whole-app visual refresh (direction "Sky", chosen 2026-12-15): Figtree and JetBrains Mono at reading sizes, black and white with pastel colours, light and dark with an in-app toggle, slim top navigation, and a PR review screen with margin notes and a one-row AI toolbar. Amends the locked tokens and `design.md` (D23). | 002, 004, 007 |
-| 009 | Resolve comments flow | Resolve with AI, proposals, apply, quick check on request, one commit and push confirm, replies and resolve (6.2 flow); Fix with AI from self-review findings; Open in VS Code. Built read-only: the AI proposes exact-text edits, the app makes the diffs, the commit and the push (D25). | 004, 005 |
+| 009 | Resolve comments flow | Resolve with AI, proposals, apply, one commit and push confirm, replies and resolve (6.2 flow); Fix with AI from self-review findings; Open in VS Code. Built read-only: the AI proposes exact-text edits, the app makes the diffs, the commit and the push (D25). | 004, 005 |
 | 010 | Activity log | Full activity log page (6.5); rule stats (6.4); earlier features already record entries. | 007, 009 |
 | 011 | Linked issues | Per repository, a Review with AI run also loads the Jira issues named by the PR (their comments, linked issues one step away and Zephyr test steps when present) as files the AI reads when a rule asks for it; Jira connection in Setup (D24). | 007 |
 | 012 | Defaults and success metrics | Setup, Defaults (default verdict; language of AI drafts with a per-repository override) and the success metrics of section 8 on the Activity page. Time to clear a PR is counted from the first Resolve run; the last two metrics of section 8 cannot be computed and are not shown. | 007, 009 |
 | 013 | Review fixes | Fixes from the architecture review (`REVIEW.md`); no new behaviour. | 012 |
 | 014 | Desktop app | One Windows installer; data folder chosen in the installer (default in the user's profile), database created and kept there; GitHub, Jira and Zephyr keys asked for on first start and managed in Setup, Connections; notification area and sign-in start (6.0, D26). | 003, 011 |
+| 015 | Desktop UI fixes | Fixes the user asked for after using the desktop app: the code uses the window, comments under their line, a file tree, one look for both AI panels, rule sets in a dropdown, no quick check (D27). | 008, 009, 014 |
 
 ## 10. Decisions
 
@@ -418,6 +414,7 @@ Measured locally from the activity log and draft history; no telemetry leaves th
 | D24 | 2026-12-16 | **Linked issues (feature 011).** (1) **On per repository** in Setup, Repositories (default off; locked while Jira is not connected); a repository that is off is reviewed exactly as before and Jira is never called. (2) **Where keys come from**, in priority order: names of the changed files (last path segment holding a key, every key in it), added or changed diff lines, then branch, title and Jira links (`/browse/KEY`) in the PR body; lowercase text in the body is not scanned. At most 20 keys. A key that Jira does not know is skipped silently. (3) **One step along links**: the issues linked to a found issue are loaded too, never the links of those, at most 50 per run. (4) **Fetched when I press Review with AI**, never ahead of time; the result is saved with the run so a retry uses the same copy. (5) **The AI reads issues as files** in the run's own folder (`issues/<KEY>.md`), listed in the prompt as data; my rules decide whether to read them and what to check. Copilot is given no Jira access: runs have no shell or URL tools and third-party MCP servers are off by policy (005). (6) **A failed issue never blocks the run**; the panel names it with the reason. (7) **The app stays generic**: Katalon- and Zephyr-specific checks live in my own rules, not in the app. (8) Credentials are read-only Jira and Zephyr values from the gitignored env file, server-side only (constitution XIII, 1.5.0). |
 | D25 | 2026-12-17 | **Resolve comments flow (feature 009).** (1) **The fix run is read-only**: the same Copilot profile as a review (tools `view,grep,glob`, no write, shell or URL), so no editing tool name has to be proven live. It returns, per comment, exact-text edits (`find` text that occurs once, or a new file) plus an explanation and a drafted reply, or a "no change needed" answer. **The app makes the diff** of each proposal with git, one at a time against the clean head. (2) **A run needs a clean worktree**; applying happens only in the apply step and **Back to proposals** takes it out again; my own changes in the worktree must be pushed through the flow or discarded first. (3) **One commit** made with the clone's git identity, no trailer or signature, `--no-verify` (repository hooks are project commands that start only on my action), pushed with the existing normal push to the PR head branch; never forced, refused on a fork, a moved head or a moved branch, and the commit stays in the worktree. (4) **Replies and resolves go through a ledger**: a row per reply, claimed before the send, so a reply is never posted twice; an outcome that is not known is settled by reading GitHub; a general comment is answered with a PR comment that quotes it and mentions its author. (5) **Quick check** is one command per repository, run as a program with arguments (no shell syntax, no script wrapper on Windows), 5 minutes and 2 MiB, scrubbed of the app's secrets, only when I press the button. (6) **At most 20 comments** per run. (7) **Defaults**: "also resolve thread" is off until switched on, and never pre-ticked on a no-change reply. (8) Spec: `specs/009-resolve-comments-flow/`. |
 | D26 | 2026-12-31 | **Desktop app (feature 014).** So that other people can use the app without Podman, Node or a terminal: (1) it ships as **one Windows installer** (Electron); Git and Copilot CLI stay separate installs with their own sign-ins. (2) The **database is embedded** and its files live in a **data folder chosen in the installer**, with a default in the user's Windows profile; each person has their own, nothing is shared or synchronised. (3) **Keys are entered in the app**, on first start and in Setup → Connections, saved encrypted for the Windows account, checked before they are saved and never shown again. This replaces the env file of D1 and D24 (8); the classic token and its two scopes stay. (4) Closing the window keeps the app running for the daily fetch (D8). (5) The last web version is kept as release **v0.1.0**. (6) Not included: macOS and Linux, automatic updates, a signed installer, moving the data of the web version over. Constitution 2.0.0. |
+| D27 | 2027-01-01 | **The quick check is removed (feature 015).** The user did not need it, and it repeated under every repository in Setup. The setting, the button and the stored commands and results are gone; old entries stay in Activity. Replaces the quick check part of D2 and point (5) of D25. |
 
 
 ## 11. Open questions

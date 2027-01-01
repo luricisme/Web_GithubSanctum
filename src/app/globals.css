@@ -1,8 +1,8 @@
 /* Hallmark · shape: Workbench (app screen) · genre: modern-minimal · theme: custom (Sky, feature 008, picked by the user from three mockups on 2026-12-15) · job: review pull requests · draw: manual
  * paper: oklch(99.6% 0.005 260) · accent: oklch(17% 0.005 260) · display: Figtree · body: Figtree
- * hero: none (app screen) · nav: a slim top bar that scrolls away · footer: none · imagery: none · signature: margin notes tied to their code lines by a thin line
+ * hero: none (app screen) · nav: a slim top bar that scrolls away · footer: none · imagery: none · signature: numbered notes under their code lines
  * axes: light/grotesk-sans/neutral · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: S, the margin layout needs a script for a line that wraps */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: S, the review screen carries many controls */
 /* Hallmark · waive 23 · the counted share is the butter pastel (accent-2) of state notices and pending chips, each with an icon and a word, while the near-black accent paints only buttons · a notice band is the content of these pages and the pastel is a status fill, not a brand colour spread for decoration */
 /* Hallmark · dismissed F18 · data-slot="badge" is shadcn's component marker on a status pill, not a picture slot; the pill is meant to be 24px high and as wide as its text */
 @import "tailwindcss";
@@ -263,6 +263,15 @@
     text-wrap: balance;
   }
 
+  /* Whatever can be clicked says so (feature 015, FR-002); Tailwind leaves these on the arrow. */
+  button:not(:disabled),
+  select:not(:disabled),
+  summary,
+  label:not(:has(:disabled)),
+  input:is([type="checkbox"], [type="radio"]):not(:disabled) {
+    cursor: pointer;
+  }
+
   a {
     text-decoration-thickness: var(--rule-hair);
     text-underline-offset: var(--space-1);
@@ -312,7 +321,34 @@
   }
 }
 
-/* Margin notes (feature 008, contracts/margin-notes.md). Every row of a range has a bar on its left
+/* The PR page (feature 015, FR-004): every block keeps the page's width, except the files of "Files changed". */
+.pr-page > :not(.sr-only),
+.pr-page > [data-tab="files"] > :not([role="tabpanel"]) {
+  width: 100%;
+  max-width: calc(var(--container) - 2 * var(--space-7));
+  margin-inline: auto;
+}
+.pr-page > [data-tab="files"] {
+  max-width: none;
+}
+@media (min-width: 90rem) {
+  /* Wider than the page: the files go up to the window, with half of the page's own gap. */
+  .pr-page > [data-tab="files"] > [role="tabpanel"] {
+    margin-inline: calc(-1 * var(--space-4));
+  }
+  /* The sticky row of tabs is as wide as the files that scroll under it; its tabs stay in the page's column. */
+  .pr-page > [data-tab="files"] > [data-tab-row] {
+    width: auto;
+    max-width: none;
+    margin-inline: calc(-1 * var(--space-4));
+    padding-inline: calc(
+      var(--space-4) +
+        max(0px, (100% - var(--container) + 2 * var(--space-7)) / 2)
+    );
+  }
+}
+
+/* Notes (feature 008, contracts/margin-notes.md). Every row of a range has a bar on its left
    edge and the first row carries the note's number at the right end of the code. */
 .range-cell {
   padding-right: calc(var(--pin) + var(--space-4));
@@ -328,66 +364,10 @@ tr[data-range] > td:first-child {
 tr[data-range-ai] > td:first-child {
   box-shadow: inset var(--focus-w) 0 0 var(--color-ai-edge);
 }
-/* Linked (hover or focus on a note or one of its rows): a fill, a darker border, a thicker line. */
+/* Linked (hover or focus on a note or one of its rows): a fill and a darker border. */
 tr[data-linked="true"] > td {
   background-color: var(--color-diff-highlight-bg);
 }
 [data-note][data-linked="true"] {
   border-color: var(--color-ink);
-}
-svg[data-leaders] path {
-  fill: none;
-  stroke: var(--color-ink-rule);
-  stroke-width: var(--rule-hair);
-}
-svg[data-leaders] path[data-linked="true"] {
-  stroke: var(--color-ink);
-  stroke-width: var(--focus-w);
-}
-@media (forced-colors: active) {
-  svg[data-leaders] path {
-    stroke: CanvasText;
-  }
-}
-
-/* From 1024px, in the unified layout, a file with notes reserves the margin and each note is lifted
-   into it. Before any script runs, a lifted note is level with its line when the line does not wrap:
-   its static position is the bottom of the code row, so it is pulled up by one line. */
-@media (min-width: 64rem) {
-  [data-margin="on"][data-has-notes] {
-    padding-right: calc(var(--note-w) + var(--leader-w));
-  }
-  [data-margin="on"][data-has-notes] .note-lift {
-    position: absolute;
-    right: 0;
-    width: var(--note-w);
-    margin-top: calc(-1 * var(--line-code));
-    /* The box can be taller than its note (a range); only the note takes the pointer. */
-    pointer-events: none;
-  }
-  [data-margin="on"][data-has-notes] .note-lift > [data-note] {
-    pointer-events: auto;
-  }
-  /* The Viewed checkbox belongs to the file's card, which ends where the margin begins. */
-  [data-margin="on"][data-has-notes] [data-viewed-slot] {
-    right: calc(var(--note-w) + var(--leader-w) + var(--space-3));
-  }
-  [data-margin="on"][data-has-notes] .note-stack {
-    position: static;
-    padding: 0;
-  }
-  [data-margin="on"][data-has-notes] tr.note-row > td {
-    height: 0;
-    padding: 0;
-    background: none;
-  }
-}
-
-/* A range taller than its note: the lift box spans the whole range and the note stays in view inside
-   it while any part of the range is on screen (spec FR-025). The offset clears the sticky tab row. */
-@media (min-width: 64rem) {
-  [data-margin="on"][data-has-notes] .note-lift > [data-note] {
-    position: sticky;
-    top: var(--space-10);
-  }
 }

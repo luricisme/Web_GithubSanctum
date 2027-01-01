@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openThreadStrip } from "./helpers/files";
+import { openRuleSets, openThreadStrip } from "./helpers/files";
 import { fixtureAction, fixtureLog, resetStack } from "./helpers/stack";
 
 // Feature 007, User Story 6: Self-review on my own PR (billing-api#482): the same run, but its findings
@@ -31,9 +31,11 @@ test.describe("@stateful", () => {
     ).toHaveCount(0);
     for (const label of ["Model", /Instruction/])
       await expect(panel(page).getByLabel(label)).toBeVisible();
+    const list = await openRuleSets(panel(page));
     await expect(
-      panel(page).getByRole("checkbox", { name: "Review conventions" }),
+      list.getByRole("checkbox", { name: "Review conventions" }),
     ).toBeChecked();
+    await page.keyboard.press("Escape");
 
     await panel(page).getByRole("button", { name: "Self-review" }).click();
     await expect(panel(page).getByTestId("run-result")).toBeVisible({

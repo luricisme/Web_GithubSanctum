@@ -17,7 +17,7 @@ declare global {
   }
 }
 
-test.describe("@stateful margin notes with a large draft", () => {
+test.describe("@stateful notes with a large draft", () => {
   test.beforeEach(async () => {
     await resetStack();
     await fixtureAction({ name: "seedReviewSetup" });
@@ -27,7 +27,7 @@ test.describe("@stateful margin notes with a large draft", () => {
     await resetStack();
   });
 
-  test("INP stays under 200 ms with 50 margin notes: hover, focus, type, add, resize", async ({
+  test("INP stays under 200 ms with 50 notes: hover, focus, type, add, resize", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });

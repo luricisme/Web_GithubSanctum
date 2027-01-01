@@ -10,6 +10,8 @@
 
 **Input**: User description: "Design refresh of the whole app (inbox, PR review, setup, drafts). The current all-monospace UI is hard to read. Direction A 'Sky' from the mockups reviewed on 2026-12-15: Figtree and JetBrains Mono, black and white with pastel colours, light and dark with an in-app toggle, an airy product look, and a PR review screen with margin notes."
 
+> **Changed by feature 015** (specs/015-desktop-ui-fixes/spec.md). Notes no longer sit in a margin: they are under their line at every width and in both layouts, so User Story 2, FR-017, FR-018, FR-020, FR-023, FR-024 and FR-025 hold without the margin, the thin line, the bracket and the "stay in view" rule. An outdated thread is at the end of its file. FR-015 is replaced by 015 FR-003, FR-007 and FR-008 (a fixed-size instruction box, one dropdown for the rule sets), and the file list of FR-022 is a folder tree (015 FR-005). FR-016 still holds.
+
 ## Clarifications
 
 ### Session 2026-12-15

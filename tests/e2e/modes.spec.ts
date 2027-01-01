@@ -22,7 +22,7 @@ test.describe("forced colours", () => {
     expect(odd).toEqual([]);
   });
 
-  test("every margin note on the files page has a border, a number and a source word", async ({
+  test("every note on the files page has a border, a number and a source word", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });

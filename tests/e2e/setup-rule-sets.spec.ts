@@ -281,41 +281,51 @@ test("adds a starter set from the empty state, edits it, adds it again @stateful
   page,
 }) => {
   await page.goto("/setup/rule-sets");
-  const starter = page.locator('[data-starter="typescript"]');
+  const starter = page.locator('[data-starter="manual-test"]');
   await starter.locator("summary").click();
-  await expect(starter).toContainText("Prefer unknown to any");
+  await expect(starter).toContainText("Verify every expected result");
 
   await page
-    .getByRole("button", { name: "Add the TypeScript starter set" })
+    .getByRole("button", {
+      name: "Add the Manual test and linked issues starter set",
+    })
     .click();
   await expect(
-    page.getByRole("heading", { level: 1, name: "TypeScript" }),
+    page.getByRole("heading", {
+      level: 1,
+      name: "Manual test and linked issues",
+    }),
   ).toBeVisible();
   await expect(
-    page.locator('[data-rule="Prefer unknown to any"]'),
+    page.locator('[data-rule="Verify every expected result"]'),
   ).toBeVisible();
 
   await page
-    .getByRole("button", { name: "Edit rule Prefer unknown to any" })
+    .getByRole("button", { name: "Edit rule Verify every expected result" })
     .click();
-  await page.getByLabel("Title").fill("Prefer unknown, edited");
+  await page.getByLabel("Title").fill("Verify results, edited");
   await page.getByRole("button", { name: "Save rule" }).click();
   await expect(
-    page.locator('[data-rule="Prefer unknown, edited"]'),
+    page.locator('[data-rule="Verify results, edited"]'),
   ).toBeVisible();
 
   await page.goto("/setup/rule-sets");
   await page
-    .getByRole("button", { name: "Add the TypeScript starter set" })
+    .getByRole("button", {
+      name: "Add the Manual test and linked issues starter set",
+    })
     .click();
   await expect(
-    page.getByRole("heading", { level: 1, name: "TypeScript (2)" }),
+    page.getByRole("heading", {
+      level: 1,
+      name: "Manual test and linked issues (2)",
+    }),
   ).toBeVisible();
   await expect(
-    page.locator('[data-rule="Prefer unknown to any"]'),
+    page.locator('[data-rule="Verify every expected result"]'),
   ).toBeVisible();
   await expect(
-    page.locator('[data-rule="Prefer unknown, edited"]'),
+    page.locator('[data-rule="Verify results, edited"]'),
   ).toHaveCount(0);
 });
 

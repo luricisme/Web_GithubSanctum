@@ -43,7 +43,7 @@ type Ctx = {
   clearSelection: () => void;
   proposalFor: (ref: string) => ProposalView | undefined;
   failureFor: (ref: string) => { reason: string; message: string } | undefined;
-  /** Replaces what changes while I work (proposals, push, replies, quick check, worktree). */
+  /** Replaces what changes while I work (proposals, push, replies, worktree). */
   setState: (state: ResolvePanelState) => void;
   setProposals: (list: ProposalView[]) => void;
   patchProposal: (view: ProposalView) => void;

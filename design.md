@@ -15,32 +15,32 @@ The locked system. Every Hallmark run reads this first and pages share it. Chang
 
 `src/styles/tokens.css` is the source of truth (`:root` with `light-dark()` values and `color-scheme: light dark`; `:root[data-theme]` picks a side; a `prefers-reduced-motion: reduce` block). Components use Tailwind utilities or `var(--…)`; no raw colour, font, size or spacing value appears anywhere else (`npm run check:tokens`). Every foreground/background pair in `src/styles/contrast-pairs.json` passes WCAG 2.x AA in both themes (`npm run check:contrast`; values in `specs/008-design-refresh/contracts/palette.md`).
 
-| Token                                                                   | Purpose                                                                                                                                                   |
-| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--color-paper`, `-2`, `-3`                                             | Page ground; raised surface (rails, bands); the brightest surface (cards, inputs, popovers)                                                               |
-| `--color-ink`, `--color-ink-2`                                          | Body and heading text; secondary text                                                                                                                     |
-| `--color-muted`                                                         | Captions, meta text. Never below 4.5:1 on any paper level                                                                                                 |
-| `--color-rule`, `--color-ink-rule`                                      | Decorative hairline (cards, rows, rails); the boundary of a control (3:1 on the page)                                                                     |
-| `--color-accent`, `--color-accent-ink`                                  | The primary action: near-black fill in light, near-white in dark; text on it                                                                              |
-| `--color-accent-2`, `--color-accent-2-ink`                              | Butter pastel for a highlighted figure or row, and its near-black text                                                                                    |
-| `--color-focus`                                                         | `:focus-visible` outline, 3:1 on every paper level                                                                                                        |
-| `--color-scrim`                                                         | The dimmed backdrop behind a dialog                                                                                                                       |
-| `--pastel-*`, `--color-on-pastel`                                       | Green, pink, butter, sky, lilac, peach, grey; near-black text on every one, in both themes                                                                |
-| `--color-ai-wash`, `--color-ai-edge`                                    | The area and the edge of an AI note                                                                                                                       |
-| `--color-avatar-1` … `-5`                                               | Five pastels for avatars, picked by a stable hash of the login                                                                                            |
-| `--font-body`, `--font-display`, `--font-mono`                          | Figtree for reading and interface (display is the same face); JetBrains Mono for code, paths and branches (OFL, self-hosted)                              |
-| `--text-xs` … `--text-3xl`                                              | Type scale 0.875, 1, 1.125, 1.25, 1.5, 2, 2.5 rem: nothing below 14px, interface 16px, reading prose 18px                                                 |
-| `--leading-tight`, `--leading-normal`                                   | 1.2 for headings, 1.6 for prose                                                                                                                           |
-| `--weight-regular`, `--weight-medium`, `--weight-strong`                | 400 body, 500 labels, 500 headings and buttons (no weight above 500)                                                                                      |
-| `--tracking-display`                                                    | -0.02em on headings only                                                                                                                                  |
-| `--space-unit`, `--space-1` … `--space-12`                              | Spacing: 0.25rem unit (Tailwind `--spacing`); 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6 rem                                                       |
-| `--container`                                                           | Maximum content width, 90rem                                                                                                                              |
-| `--nav-h`, `--rail-w`, `--note-w`, `--leader-w`, `--line-code`, `--pin` | The top bar (3rem), the file rail (17rem), the margin of notes (26rem), the gap for thin lines (2.75rem), one code line (1.75rem), a note number (1.5rem) |
-| `--radius-card`, `--radius-control`, `--radius-pill`                    | 12px surfaces, 8px controls, 999px chips and tabs                                                                                                         |
-| `--rule-hair`, `--rule-bar`, `--focus-w`                                | 1px hairlines and borders; 2px for the focus ring and the linked thin line                                                                                |
-| `--shadow-soft`, `--shadow-card`, `--shadow-pop`                        | A soft shadow under raised surfaces; a larger one only under what floats (tooltip, select list)                                                           |
-| `--duration-fast`, `-base`, `-slow`                                     | 120, 220, 420 ms; all 0ms under reduced motion                                                                                                            |
-| `--ease-standard`, `--ease-out`                                         | One eased curve for things that move                                                                                                                      |
+| Token                                                    | Purpose                                                                                                                      |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `--color-paper`, `-2`, `-3`                              | Page ground; raised surface (rails, bands); the brightest surface (cards, inputs, popovers)                                  |
+| `--color-ink`, `--color-ink-2`                           | Body and heading text; secondary text                                                                                        |
+| `--color-muted`                                          | Captions, meta text. Never below 4.5:1 on any paper level                                                                    |
+| `--color-rule`, `--color-ink-rule`                       | Decorative hairline (cards, rows, rails); the boundary of a control (3:1 on the page)                                        |
+| `--color-accent`, `--color-accent-ink`                   | The primary action: near-black fill in light, near-white in dark; text on it                                                 |
+| `--color-accent-2`, `--color-accent-2-ink`               | Butter pastel for a highlighted figure or row, and its near-black text                                                       |
+| `--color-focus`                                          | `:focus-visible` outline, 3:1 on every paper level                                                                           |
+| `--color-scrim`                                          | The dimmed backdrop behind a dialog                                                                                          |
+| `--pastel-*`, `--color-on-pastel`                        | Green, pink, butter, sky, lilac, peach, grey; near-black text on every one, in both themes                                   |
+| `--color-ai-wash`, `--color-ai-edge`                     | The area and the edge of an AI note                                                                                          |
+| `--color-avatar-1` … `-5`                                | Five pastels for avatars, picked by a stable hash of the login                                                               |
+| `--font-body`, `--font-display`, `--font-mono`           | Figtree for reading and interface (display is the same face); JetBrains Mono for code, paths and branches (OFL, self-hosted) |
+| `--text-xs` … `--text-3xl`                               | Type scale 0.875, 1, 1.125, 1.25, 1.5, 2, 2.5 rem: nothing below 14px, interface 16px, reading prose 18px                    |
+| `--leading-tight`, `--leading-normal`                    | 1.2 for headings, 1.6 for prose                                                                                              |
+| `--weight-regular`, `--weight-medium`, `--weight-strong` | 400 body, 500 labels, 500 headings and buttons (no weight above 500)                                                         |
+| `--tracking-display`                                     | -0.02em on headings only                                                                                                     |
+| `--space-unit`, `--space-1` … `--space-12`               | Spacing: 0.25rem unit (Tailwind `--spacing`); 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6 rem                          |
+| `--container`                                            | Maximum content width, 90rem                                                                                                 |
+| `--nav-h`, `--rail-w`, `--line-code`, `--pin`            | The top bar (3rem), the file rail (17rem), one code line (1.75rem), a note number (1.5rem)                                   |
+| `--radius-card`, `--radius-control`, `--radius-pill`     | 12px surfaces, 8px controls, 999px chips and tabs                                                                            |
+| `--rule-hair`, `--rule-bar`, `--focus-w`                 | 1px hairlines and borders; 2px for the focus ring and the linked thin line                                                   |
+| `--shadow-soft`, `--shadow-card`, `--shadow-pop`         | A soft shadow under raised surfaces; a larger one only under what floats (tooltip, select list)                              |
+| `--duration-fast`, `-base`, `-slow`                      | 120, 220, 420 ms; all 0ms under reduced motion                                                                               |
+| `--ease-standard`, `--ease-out`                          | One eased curve for things that move                                                                                         |
 
 ### Roles
 
@@ -76,13 +76,15 @@ Each role has a mark colour `--color-<role>` and a fill `--color-<role>-bg`. **C
 
 ## Review screen
 
-- Margin notes: from 1024px, in the unified layout, comments and AI findings sit in a right margin level with their lines, joined by a thin line, with numbered markers and a bracket for a range. Layout, hooks and breakpoints: `specs/008-design-refresh/contracts/margin-notes.md`. Below 1024px and in the split layout the notes stay under their line.
+- Notes: comments and AI findings sit under their line at every width and in both layouts, with numbered markers and a bar on the lines they are about, so the code of every file has the same width (feature 015, which replaces the margin of feature 008). DOM hooks: `specs/008-design-refresh/contracts/margin-notes.md`.
+- Width: the file tree and the diffs of a PR use the whole window; everything else on the page keeps `--container`.
+- AI panels: "AI review" and "Resolve with AI" share one set of fields (`RunFields`), with one fixed size for the instruction box and one dropdown for the rule sets.
 - The file list is a sticky rail from 1360px and a "Files (n)" button below it; the thread list is a closed strip on the Files tab.
 - The AI review controls are one toolbar row from 1024px.
 
 ## Motion
 
-- Character: calm. Colour changes use the fast duration and the one curve. Under reduced motion every `--duration-*` is 0ms and everything ends at once; the margin layout and the highlight have no transition.
+- Character: calm. Colour changes use the fast duration and the one curve. Under reduced motion every `--duration-*` is 0ms and everything ends at once; the highlight has no transition.
 
 ## Hairline
 

@@ -2,6 +2,8 @@
 
 Covers spec FR-015 to FR-025 and User Story 2. Decisions: research R4, R6, R7, R8. Data: data-model.md, "Margin note".
 
+> **Changed by feature 015 (FR-006).** There is no margin any more: every note sits under its line, at every width and in both layouts. Still valid: "DOM hooks" (except `data-has-notes`, which is gone), "Labels and numbers", the bar on the range rows, the highlight between note and rows (tint and note border), and "Accessibility". No longer valid: "Where it applies", the margin rows of "Breakpoints", the bracket and thin lines, "Layout rules", and the one-line toolbar (015 FR-003, FR-007, FR-008). An outdated thread is at the end of its file. The tests are in `tests/e2e/pr-notes.spec.ts`.
+
 ## Where it applies
 
 - The **Files changed** tab, **unified** layout, at **1024px and wider**: notes sit in a margin to the right of the code.

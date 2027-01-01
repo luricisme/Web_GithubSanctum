@@ -12,7 +12,7 @@ export type ActiveRun = {
 };
 /**
  * A review run id (a number) or `resolve:<id>` (feature 009), so the two kinds of run never collide;
- * `check:` for a quick check and `push:` for a commit and its push.
+ * `push:` is a commit and its push.
  */
 export type RunKey = number | string;
 
@@ -44,10 +44,10 @@ export async function cancelActiveRun(id: RunKey): Promise<boolean> {
 /** Copilot runs that may work at the same time across PRs, in this process (REVIEW.md finding 11). */
 export const MAX_CONCURRENT_RUNS = 3;
 
-/** Quick checks and pushes are registered here too and do not count. */
+/** Pushes are registered here too and do not count. */
 export const atRunLimit = () =>
-  [...runs().keys()].filter((key) => !/^(check|push):/.test(String(key)))
-    .length >= MAX_CONCURRENT_RUNS;
+  [...runs().keys()].filter((key) => !String(key).startsWith("push:")).length >=
+  MAX_CONCURRENT_RUNS;
 
 /**
  * A `running` row is dead when this process owns it and has no handle for it, or its owner is gone. Another live

@@ -636,8 +636,8 @@ export const linkedIssueRepos = pgTable(
 );
 
 // ---------------------------------------------------------------------------------------------------------------
-// Feature 009 (specs/009-resolve-comments-flow/data-model.md): resolve runs, proposals, pushes, reply ledger,
-// quick check. None of these holds a credential.
+// Feature 009 (specs/009-resolve-comments-flow/data-model.md): resolve runs, proposals, pushes, reply ledger.
+// None of these holds a credential.
 // ---------------------------------------------------------------------------------------------------------------
 
 /** One Copilot fix run for one PR at one head commit. */
@@ -812,45 +812,6 @@ export const resolveReplies = pgTable(
       t.nodeId,
       t.targetId,
       sql`coalesce(${t.pushId}, 0)`,
-    ),
-  ],
-);
-
-/** The last quick check of a PR's worktree; the fingerprint tells whether it is out of date. */
-export const resolveQuickChecks = pgTable(
-  "resolve_quick_checks",
-  {
-    nodeId: text("node_id").primaryKey(),
-    status: text("status").notNull(),
-    outputTail: text("output_tail").notNull().default(""),
-    exitCode: integer("exit_code"),
-    durationMs: integer("duration_ms").notNull().default(0),
-    fingerprint: text("fingerprint").notNull(),
-    ranAt: timestamp("ran_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [
-    check(
-      "resolve_quick_checks_status",
-      sql`${t.status} in ('passed', 'failed', 'timed_out')`,
-    ),
-  ],
-);
-
-/**
- * The quick check command per repository. No foreign key: `known_repositories` is rebuilt on every fetch
- * (same reason as `linked_issue_repos`). A missing row means no quick check.
- */
-export const quickCheckCommands = pgTable(
-  "quick_check_commands",
-  {
-    owner: text("owner").notNull(),
-    name: text("name").notNull(),
-    command: text("command").notNull(),
-  },
-  (t) => [
-    uniqueIndex("quick_check_commands_unique").on(
-      sql`lower(${t.owner})`,
-      sql`lower(${t.name})`,
     ),
   ],
 );

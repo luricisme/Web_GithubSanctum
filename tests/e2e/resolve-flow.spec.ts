@@ -8,7 +8,7 @@ import {
 
 // Feature 009, User Stories 2, 3, 4 and 6 on F1 (billing-api#482, a PR I wrote), with the canned Resolve run and
 // the canned worktree operations of the fixture stack: apply and commit and push with their confirm, replies and
-// resolves with theirs, the quick check, and the worktree buttons. The writes to GitHub are the three mutations
+// resolves with theirs, and the worktree buttons. The writes to GitHub are the three mutations
 // the fixture server records; the push itself is canned.
 
 const F1 = "/pr/lumen-works/billing-api/482?tab=files";
@@ -261,42 +261,6 @@ test.describe("@stateful", () => {
     await expect(dialog.getByRole("textbox")).toHaveValue(/intended/);
   });
 
-  test("the quick check runs only on a press; a failing one does not stop the commit", async ({
-    page,
-  }) => {
-    await fixtureAction({
-      name: "seedQuickCheck",
-      owner: "lumen-works",
-      repo: "billing-api",
-      command: "node scripts/fail-check.mjs",
-    });
-    await runAndApprove(page);
-    await apply(page);
-    const quick = page.getByTestId("quick-check");
-    await expect(quick).toBeVisible();
-    await expect(quick).not.toContainText("Failed");
-    await quick.getByRole("button", { name: "Run quick check" }).click();
-    await expect(quick).toContainText("Failed");
-    await expect(quick).toContainText("does not stop you from committing");
-    await expect(dock(page).getByTestId("resolve-commit")).toBeEnabled();
-    // Changing the worktree makes the result out of date.
-    await dock(page).getByTestId("resolve-back").click();
-    await expect(quick).toContainText("Out of date");
-  });
-
-  test("with no quick check set there is no button, only a pointer to Setup", async ({
-    page,
-  }) => {
-    await runAndApprove(page);
-    await apply(page);
-    await expect(
-      dock(page).getByRole("button", { name: "Run quick check" }),
-    ).toHaveCount(0);
-    await expect(
-      dock(page).getByRole("link", { name: "Add one in Setup" }),
-    ).toBeVisible();
-  });
-
   test("Open in VS Code opens the worktree; Discard asks before losing applied changes", async ({
     page,
   }) => {
@@ -361,12 +325,6 @@ for (const colorScheme of ["light", "dark"] as const) {
     test.beforeEach(async () => {
       await resetStack();
       await fixtureAction({ name: "seedReviewSetup" });
-      await fixtureAction({
-        name: "seedQuickCheck",
-        owner: "lumen-works",
-        repo: "billing-api",
-        command: "node scripts/check.mjs",
-      });
     });
     test.afterEach(async () => {
       await resetStack();
@@ -378,8 +336,6 @@ for (const colorScheme of ["light", "dark"] as const) {
       await runAndApprove(page, true);
       expect(await violations(page)).toEqual([]);
       await apply(page);
-      await dock(page).getByRole("button", { name: "Run quick check" }).click();
-      await expect(page.getByTestId("quick-check")).toContainText("Passed");
       expect(await violations(page)).toEqual([]);
       await dock(page).getByTestId("resolve-commit").click();
       await expect(page.getByTestId("combined-diff").last()).toBeVisible();

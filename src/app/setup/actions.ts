@@ -22,7 +22,6 @@ import { readKnownRepositories, readRows } from "@/server/db/inbox-store";
 import { jiraBaseUrl } from "@/server/issues/ready";
 import { logSafe } from "@/server/log";
 import { setLinkedIssueRepo } from "@/server/settings/linked-issues";
-import { setQuickCheck as saveQuickCheck } from "@/server/settings/quick-check";
 import {
   applyRuleChange,
   getSettings,
@@ -369,30 +368,6 @@ export async function setAlsoResolveDefault(
   if (!parsed.success) return INVALID;
   return guarded("setAlsoResolveDefault", async () => {
     await updateSettings({ alsoResolveDefault: parsed.data.enabled });
-    refresh("/setup/repositories");
-    return { ok: true };
-  });
-}
-
-const quickCheckInput = z
-  .object({
-    owner: ownerSchema,
-    name: repoNameSchema,
-    command: z.string().max(600),
-  })
-  .strict();
-
-/**
- * Feature 009: the quick check command of one repository (empty clears it). It is saved only when it can be
- * started as a program with arguments, never through a shell; the reason is shown when it cannot.
- */
-export async function setQuickCheck(input: unknown): Promise<ActionResult> {
-  const parsed = quickCheckInput.safeParse(input);
-  if (!parsed.success) return INVALID;
-  const { owner, name, command } = parsed.data;
-  return guarded("setQuickCheck", async () => {
-    const saved = await saveQuickCheck(owner, name, command);
-    if (!saved.ok) return { ok: false, message: saved.error };
     refresh("/setup/repositories");
     return { ok: true };
   });

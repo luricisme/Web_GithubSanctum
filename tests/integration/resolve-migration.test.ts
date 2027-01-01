@@ -9,7 +9,6 @@ const db = getDb();
 const clean = async () => {
   await db.execute(sql`delete from resolve_runs`);
   await db.execute(sql`delete from resolve_pushes`);
-  await db.execute(sql`delete from quick_check_commands`);
   await db.execute(sql`delete from activity_entries where owner = 'acme-mig'`);
 };
 
@@ -61,15 +60,11 @@ it("cascades proposals when a run is deleted", async () => {
   expect(rows[0].n).toBe(0);
 });
 
-it("treats quick check commands case-insensitively per repository", async () => {
-  await db.execute(
-    sql`insert into quick_check_commands (owner, name, command) values ('Acme', 'Web', 'node a.js')`,
+it("drops the quick check tables (feature 015)", async () => {
+  const rows = await db.execute<{ n: number }>(
+    sql`select count(*)::int as n from information_schema.tables where table_name in ('quick_check_commands', 'resolve_quick_checks')`,
   );
-  await expect(
-    db.execute(
-      sql`insert into quick_check_commands (owner, name, command) values ('acme', 'web', 'node b.js')`,
-    ),
-  ).rejects.toThrow();
+  expect(rows[0].n).toBe(0);
 });
 
 it("accepts the new activity kinds and refuses an unknown one", async () => {
