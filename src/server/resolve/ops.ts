@@ -1,17 +1,15 @@
 import { getRuntimeConfig } from "@/lib/env";
 import type { PrTarget } from "@/lib/ai/types";
 import type { PrRef } from "@/lib/pr/address";
-import type { QuickCheckView } from "@/lib/resolve/actions";
 import type { WorktreeState } from "@/lib/resolve/state";
 import type { ApplyResult, Combined, DiffCheck } from "./apply";
 import { cannedOps } from "./ops-canned";
 import type { CommitFailure, CommitOutcome, CommitPreview } from "./commit";
-import type { QuickCheckOutcome } from "./quick-check";
 import { realOps } from "./ops-real";
 import type { Db, ProposalRow } from "./store";
 import type { OpenResult } from "./vscode";
 
-// Everything the apply step, the commit, the quick check and the editor do to the PR's worktree, behind one
+// Everything the apply step, the commit and the editor do to the PR's worktree, behind one
 // interface so the fixture stack (end-to-end tests, Lighthouse, the Hallmark gate) can answer without a git
 // repository, as the review run does with its canned deps. A real install never sets SANCTUM_FIXTURE_TOOLS.
 
@@ -60,12 +58,6 @@ export type ResolveOps = {
     | CommitOutcome
     | { ok: false; failure: { code: "no_worktree"; message: string } }
   >;
-  quickCheck(
-    c: OpsCtx,
-  ): Promise<
-    QuickCheckOutcome | { ok: false; reason: "no_worktree"; message: string }
-  >;
-  quickCheckView(c: OpsCtx, configured: boolean): Promise<QuickCheckView>;
   openInVsCode(
     c: OpsCtx,
   ): Promise<

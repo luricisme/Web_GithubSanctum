@@ -4,12 +4,6 @@ import { git } from "@/server/ai/git";
 import { withWorktreeLock } from "@/server/ai/run-lock";
 import { discardWorktree, ensureWorktree } from "@/server/ai/worktree";
 import { now as clockNow } from "@/server/clock";
-import { logSafe } from "@/server/log";
-import {
-  isLiveRun,
-  registerRun,
-  unregisterRun,
-} from "@/server/runs/active-runs";
 import {
   applyApproved,
   backToProposals,
@@ -19,7 +13,6 @@ import {
 } from "./apply";
 import { commitAndPush, prepareCommit } from "./commit";
 import type { OpsCtx, ResolveOps } from "./ops";
-import { quickCheckView, startQuickCheck } from "./quick-check";
 import { asState, liveProposals } from "./store";
 import { openFolderInVsCode } from "./vscode";
 import {
@@ -47,8 +40,6 @@ const currentCombined = async (
   c: OpsCtx,
   worktree: Worktree,
 ): Promise<Combined> => combinedDiff(worktree, await appliedDiffs(c));
-
-const checkKey = (c: OpsCtx) => `check:${c.nodeId}`;
 
 export const realOps: ResolveOps = {
   async worktreeState(c) {
@@ -115,41 +106,6 @@ export const realOps: ResolveOps = {
       worktree,
       c.target,
     );
-  },
-  async quickCheck(c) {
-    const worktree = await open(c);
-    if (!worktree)
-      return {
-        ok: false,
-        reason: "no_worktree",
-        message: "There is no worktree yet.",
-      };
-    const started = await startQuickCheck(
-      c.db,
-      {
-        nodeId: c.nodeId,
-        owner: c.ref.owner,
-        repo: c.ref.repo,
-        number: c.ref.number,
-      },
-      worktree,
-    );
-    if (!started.ok) return started;
-    // It runs on after this action returns (finding 9); the browser asks until `running` is false.
-    registerRun(checkKey(c), { cancel: async () => undefined });
-    void started.done
-      .catch((error) => logSafe("a quick check failed inside the app", error))
-      .finally(() => unregisterRun(checkKey(c)));
-    const view = await quickCheckView(c.db, c.nodeId, true, null);
-    return { ok: true, view: { ...view, running: true } };
-  },
-  async quickCheckView(c, configured) {
-    const worktree = await open(c);
-    const fingerprint = worktree
-      ? (await combinedDiff(worktree, [])).fingerprint
-      : null;
-    const view = await quickCheckView(c.db, c.nodeId, configured, fingerprint);
-    return { ...view, running: isLiveRun(checkKey(c)) };
   },
   async openInVsCode(c) {
     if (!c.reposFolder)

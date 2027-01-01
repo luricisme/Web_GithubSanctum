@@ -6,7 +6,7 @@ import { visibleEscapes } from "@/lib/pr/text";
 import type { DiffLayout } from "@/lib/settings/schema";
 import { DiffTable } from "./DiffTable";
 import { LineCounts } from "./LineCounts";
-import { MarginLayout } from "./MarginLayout";
+import { NoteLinks } from "./NoteLinks";
 import { OutdatedShell } from "./NoteShell";
 import { ThreadBox } from "./ThreadBox";
 import { cn } from "@/lib/utils";
@@ -94,7 +94,7 @@ export function FileSection({
   const threads = threadCountOf(placement);
   const diff = file.diff;
   return (
-    <MarginLayout margin={layout === "unified"} hasThreads={threads > 0}>
+    <NoteLinks>
       {marks ? (
         <div data-viewed-slot="" className="absolute top-2 right-3 z-10">
           <ViewedToggle path={file.path} />
@@ -177,7 +177,7 @@ export function FileSection({
           />
         ) : null}
       </details>
-    </MarginLayout>
+    </NoteLinks>
   );
 }
 

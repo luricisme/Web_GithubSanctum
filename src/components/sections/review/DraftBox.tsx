@@ -140,7 +140,7 @@ export function DraftBox({
       aria-label={`${SOURCE_LABELS[comment.source]} on ${visibleEscapes(comment.path)} line ${comment.line}`}
       className={cn(
         `scroll-mt-16 ${CURRENT_RING}`,
-        // The card around it is the margin note (NoteShell): no frame of its own.
+        // The card around it is the note (NoteShell): no frame of its own.
         "w-full text-sm",
       )}
     >

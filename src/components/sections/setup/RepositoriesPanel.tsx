@@ -31,7 +31,6 @@ export function RepositoriesPanel({ page }: { page: RepositoriesPage }) {
           mode={page.settings.repoScope}
           listedAt={page.listedAt}
           linkedIssues={page.linkedIssues}
-          quickChecks={page.quickChecks}
         />
       </div>
       <div className="flex flex-col gap-2">

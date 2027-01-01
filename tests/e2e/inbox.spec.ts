@@ -125,11 +125,21 @@ test("Open on GitHub is a real link to the PR in a new tab; Open in app is a lin
     .getByRole("link", { name: /^Open in app/ });
   await expect(app).toHaveAttribute("href", "/pr/lumen-works/billing-api/482");
   await expect(app).not.toHaveAttribute("target", /./);
+  // The title goes to the same page as "Open in app" (feature 015, FR-001).
+  const title = rows(page).first().getByRole("link", {
+    name: "Add proration for mid-cycle plan changes",
+    exact: true,
+  });
+  await expect(title).toHaveAttribute(
+    "href",
+    "/pr/lumen-works/billing-api/482",
+  );
+  await expect(title).not.toHaveAttribute("target", /./);
   await expect(page.getByText("Not available yet")).toHaveCount(0);
   // Nothing was requested from outside this machine just by looking at the page.
   expect(external).toEqual([]);
 
-  await app.click();
+  await title.click();
   await expect(page).toHaveURL(/\/pr\/lumen-works\/billing-api\/482$/);
   await expect(
     page.getByRole("heading", {

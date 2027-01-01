@@ -152,18 +152,6 @@ export type ReplyView = {
   pushId: number | null;
 };
 
-export type QuickCheckView = {
-  configured: boolean;
-  status: "passed" | "failed" | "timed_out" | null;
-  outputTail: string;
-  durationMs: number;
-  ranAt: string | null;
-  /** The worktree changed since the check ran. */
-  outOfDate: boolean;
-  /** A check is running now; the fields above are the last finished one. */
-  running: boolean;
-};
-
 /** The part of the panel that changes while I work (contracts/actions-and-status.md, `getResolveState`). */
 export type ResolvePanelState = {
   headOid: string;
@@ -173,7 +161,6 @@ export type ResolvePanelState = {
   proposals: ProposalView[];
   push: PushView | null;
   replies: ReplyView[];
-  quickCheck: QuickCheckView;
   /** Proposals were made against an older head than the PR has now. */
   stale: boolean;
 };

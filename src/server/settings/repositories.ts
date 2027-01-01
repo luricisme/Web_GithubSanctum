@@ -9,14 +9,13 @@ import { knownRepositories } from "@/server/db/schema";
 import { readKnownRepositories, readRows } from "@/server/db/inbox-store";
 import { jiraBaseUrl } from "@/server/issues/ready";
 import { readLinkedIssueRepos } from "./linked-issues";
-import { readQuickChecks } from "./quick-check";
 import { getSettings, listRules } from "./store";
 
 export type { RepositoriesPage };
 
 /** Everything the Repositories section shows (contracts/setup-page.md). */
 export async function loadRepositoriesPage(): Promise<RepositoriesPage> {
-  const [{ settings }, rules, known, rows, listed, linkedOn, quickChecks] =
+  const [{ settings }, rules, known, rows, listed, linkedOn] =
     await Promise.all([
       getSettings(),
       listRules(),
@@ -26,7 +25,6 @@ export async function loadRepositoriesPage(): Promise<RepositoriesPage> {
         .select({ at: max(knownRepositories.lastSeenAt) })
         .from(knownRepositories),
       readLinkedIssueRepos(),
-      readQuickChecks(),
     ]);
   return {
     settings: {
@@ -53,6 +51,5 @@ export async function loadRepositoriesPage(): Promise<RepositoriesPage> {
       ready: jiraBaseUrl() !== null,
       on: linkedOn,
     },
-    quickChecks,
   };
 }

@@ -39,17 +39,12 @@ test("the Files changed tab shows the totals and every file with its change type
   await expect(panel(page)).toContainText("0 viewed");
 
   const list = await fileList(page);
-  await expect(list.getByRole("listitem")).toHaveCount(4);
-  const test = list.getByRole("listitem").filter({
-    hasText: "src/proration/calc.test.ts",
-  });
-  await expect(test).toContainText("Added");
-  await expect(test).toContainText("+11");
-  const calc = list
-    .getByRole("listitem")
-    .filter({ hasText: "src/proration/calc.ts" })
-    .first();
-  await expect(calc).toContainText("Modified");
+  // Feature 015 (FR-005): the list is a folder tree; a row has the file's own name and its path as tooltip.
+  await expect(list.getByRole("link")).toHaveCount(4);
+  const added = list.getByTitle("src/proration/calc.test.ts");
+  await expect(added).toContainText("Added calc.test.ts");
+  const calc = list.getByTitle("src/proration/calc.ts", { exact: true });
+  await expect(calc).toContainText("Modified calc.ts");
   await expect(calc).toContainText("thread");
 });
 
@@ -70,7 +65,7 @@ test("each file is a closable section; a file link opens its section", async ({
   await (
     await fileList(page)
   )
-    .getByRole("link", { name: "src/proration/calc.ts" })
+    .getByTitle("src/proration/calc.ts", { exact: true })
     .click();
   await expect(calc).toHaveAttribute("open", "");
 });
@@ -96,8 +91,7 @@ test("the unified diff is a table of numbered, signed lines that scrolls on its 
   });
   // Feature 008 (spec FR-003) replaces feature 004's "the code never wraps and scrolls in its own box"
   // with "the code wraps and keeps its indent". The region stays focusable and keeps its own scroll
-  // below 1024px; from 1024px it does not scroll, so margin notes can sit beside the code; the page
-  // never scrolls sideways.
+  // below 1024px; from 1024px it does not scroll, and the page never scrolls sideways.
   await expect(region).toHaveAttribute("tabindex", "0");
   const width = page.viewportSize()!.width;
   await expect(region).toHaveCSS(
@@ -246,6 +240,8 @@ test("switching between Conversation and Files changed keeps each view's scroll 
     "data-state",
     "ready",
   );
+  // The Resolve panel, under it, loads by itself and would still move the page.
+  await expect(page.locator('[data-state="loading"]')).toHaveCount(0);
   // A tab can only be clicked while it is on screen, and focusing it scrolls it into view, so both positions
   // are chosen around the tab bar wherever the page above it puts it.
   const bar = await page.evaluate(

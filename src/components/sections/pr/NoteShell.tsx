@@ -4,10 +4,9 @@ import type { ReactNode } from "react";
 import type { Note, NoteSource } from "@/lib/pr/notes";
 import { cn } from "@/lib/utils";
 
-// One margin note of a file's diff (feature 008, specs/008-design-refresh/contracts/margin-notes.md):
+// One note of a file's diff, under its line (feature 008, specs/008-design-refresh/contracts/margin-notes.md):
 // the card around a review thread or a draft comment. It carries the number, the shape and word of its
-// source, and its line label. From 1024px, in the unified layout, CSS lifts the `.note-lift` box out of
-// its row into the margin; below that, and in the split layout, it stays under its line as before.
+// source, and its line label.
 
 const SHAPE: Record<NoteSource, string> = {
   // GitHub: a square. AI suggestion: a diamond. Mine: a circle (feature 002, FR-004).
@@ -56,38 +55,35 @@ export function NoteShell({
   children: ReactNode;
 }) {
   return (
-    <div className="note-lift" data-note-lift={note.id}>
-      <div
-        data-note={note.id}
-        data-note-n={note.n}
-        data-note-source={note.source}
-        data-note-side={note.side}
-        data-range-start={note.startLine}
-        data-range-end={note.endLine}
-        className={cn(
-          "note-card my-1 w-full max-w-prose min-w-0 rounded-card bw-hair p-3 font-sans text-base leading-normal shadow-soft",
-          note.source === "ai"
-            ? "border-ai-edge bg-ai-wash"
-            : "border-rule bg-paper-3",
-        )}
-      >
-        <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-          <NotePin n={note.n} source={note.source} data-note-marker="" />
-          {showSource ? (
-            <span className="font-medium text-ink">{WORD[note.source]}</span>
-          ) : null}
-          <span data-note-label="" className="ml-auto text-muted">
-            {note.label}
-          </span>
-        </div>
-        {children}
+    <div
+      data-note={note.id}
+      data-note-n={note.n}
+      data-note-source={note.source}
+      data-note-side={note.side}
+      data-range-start={note.startLine}
+      data-range-end={note.endLine}
+      className={cn(
+        "my-1 w-full max-w-prose min-w-0 rounded-card bw-hair p-3 font-sans text-base leading-normal shadow-soft",
+        note.source === "ai"
+          ? "border-ai-edge bg-ai-wash"
+          : "border-rule bg-paper-3",
+      )}
+    >
+      <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+        <NotePin n={note.n} source={note.source} data-note-marker="" />
+        {showSource ? (
+          <span className="font-medium text-ink">{WORD[note.source]}</span>
+        ) : null}
+        <span data-note-label="" className="ml-auto text-muted">
+          {note.label}
+        </span>
       </div>
+      {children}
     </div>
   );
 }
 
-/** A thread with no line in this diff: it goes to the top of the file's margin, with no number and no
- * thin line. The thread's own state chip already says "Outdated"; the head adds where it used to be. */
+/** A thread with no line in this diff: it goes to the end of its file, with no number. The thread's own state chip already says "Outdated"; the head adds where it used to be. */
 export function OutdatedShell({
   id,
   wasLine,
@@ -98,16 +94,14 @@ export function OutdatedShell({
   children: ReactNode;
 }) {
   return (
-    <div className="note-lift" data-note-lift={id}>
-      <div
-        data-note={id}
-        className="note-card my-1 w-full max-w-prose min-w-0 rounded-card bw-hair border-rule bg-paper-3 p-3 font-sans text-base leading-normal shadow-soft"
-      >
-        {wasLine !== null ? (
-          <p className="m-0 mb-2 text-muted">Was line {wasLine}</p>
-        ) : null}
-        {children}
-      </div>
+    <div
+      data-note={id}
+      className="my-1 w-full max-w-prose min-w-0 rounded-card bw-hair border-rule bg-paper-3 p-3 font-sans text-base leading-normal shadow-soft"
+    >
+      {wasLine !== null ? (
+        <p className="m-0 mb-2 text-muted">Was line {wasLine}</p>
+      ) : null}
+      {children}
     </div>
   );
 }

@@ -27,7 +27,7 @@ for (const scheme of ["light", "dark"] as const) {
         await page.goto(PAGE);
         const disclosure = page.locator("[data-files-disclosure]");
         test.skip(!(await disclosure.isVisible()), "the rail shows at 1360px");
-        await disclosure.locator("summary").click();
+        await disclosure.locator("> summary").click();
         await page.evaluate(() => document.fonts.ready);
         await expect(disclosure).toHaveScreenshot(
           `pr-files-disclosure-${scheme}.png`,

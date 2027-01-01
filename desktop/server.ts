@@ -72,7 +72,7 @@ function handleRequests(child: UtilityProcess, options: Options) {
   });
 }
 
-/** Ends the server and what it started: Copilot, git and quick checks would go on without it. */
+/** Ends the server and what it started: Copilot and git would go on without it. */
 function endTree(child: UtilityProcess) {
   if (child.pid === undefined) return child.kill();
   const taskkill = join(

@@ -23,19 +23,25 @@ const plural = (n: number, one: string, many: string) =>
 export function PrRow({ pr, backQuery }: Props) {
   const repository = `${pr.repository.owner}/${pr.repository.name}`;
   const exact = pr.updatedExact;
+  const inApp = prHref(
+    pr.repository.owner,
+    pr.repository.name,
+    pr.number,
+    backQuery,
+  );
 
   return (
     <li className="grid gap-2 bw-b-hair border-rule py-2 leading-tight lg:h-14 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-6 lg:py-1">
       <div className="min-w-0">
         <div className="relative flex min-w-0 items-center gap-2">
-          <a
-            href={pr.url}
-            target="_blank"
-            rel="noopener noreferrer"
+          {/* No prefetch: opening a PR is the user's action, a render must not look like one. */}
+          <Link
+            href={inApp}
+            prefetch={false}
             className="peer min-w-0 truncate text-sm font-medium text-ink hover:underline"
           >
             {pr.title}
-          </a>
+          </Link>
           {/* Full values on hover and keyboard focus (FR-021). Pure CSS: no script per row; Escape
               hides it (WCAG 1.4.13, see InboxScreen). Decorative: screen readers read the row. */}
           <span
@@ -122,16 +128,7 @@ export function PrRow({ pr, backQuery }: Props) {
           size="xs"
           aria-label={`Open in app: ${pr.title}`}
         >
-          {/* No prefetch: opening a PR is the user's action, a render must not look like one. */}
-          <Link
-            href={prHref(
-              pr.repository.owner,
-              pr.repository.name,
-              pr.number,
-              backQuery,
-            )}
-            prefetch={false}
-          >
+          <Link href={inApp} prefetch={false}>
             <MonitorIcon aria-hidden="true" />
             Open in app
           </Link>

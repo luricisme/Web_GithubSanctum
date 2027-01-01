@@ -186,9 +186,10 @@ const WORD = {
 
 // Line numbers are meta text (14px); the code cell keeps its indentation and wraps instead of being cut
 // or scrolling (feature 008, spec FR-003). `wrap-anywhere` lets a very long token break too, so the
-// table never grows wider than its room.
+// table never grows wider than its room. A number is as high as a line of code and stays on one line with its
+// add button, so it is level with its code.
 const numberCell =
-  "w-12 min-w-12 px-2 text-right align-top text-xs text-muted select-none tabular";
+  "w-12 min-w-12 px-2 text-right align-top text-xs leading-(--line-code) whitespace-nowrap text-muted select-none tabular";
 const codeCell = "px-2 align-top whitespace-pre-wrap wrap-anywhere";
 
 // The threads that belong under a line: RIGHT threads use its new number, LEFT threads its old one.
@@ -218,11 +219,10 @@ function UnderRows({
 }) {
   if (nodes.length === 0) return null;
   return (
-    <tr className="note-row">
+    <tr>
       <td colSpan={columns} className="bg-paper p-0">
-        {/* Sticky below 1024px, so a box stays in view while a long line scrolls under it; from 1024px
-            in the unified layout it is not positioned and the notes inside are lifted into the margin. */}
-        <div className="note-stack sticky left-0 px-2 py-1">{nodes}</div>
+        {/* Sticky, so a box stays in view while a long line scrolls under it below 1024px. */}
+        <div className="sticky left-0 px-2 py-1">{nodes}</div>
       </td>
     </tr>
   );

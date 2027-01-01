@@ -10,16 +10,14 @@ import {
   startReviewRun,
 } from "@/app/pr/review-actions";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import type { RunPanelData } from "@/lib/review/actions";
-import { MAX_INSTRUCTION, MAX_SCOPE_FILES, POLL_MS } from "@/lib/review/limits";
+import { MAX_SCOPE_FILES, POLL_MS } from "@/lib/review/limits";
 import { runStatusSchema, type RunStatusView } from "@/lib/review/schema";
 import { StatusNote } from "../setup/StatusNote";
 import { useDraft } from "./DraftProvider";
 import { IssuesResultView, LinkedIssuesLine } from "./LinkedIssues";
+import { AiPanelTitle, RunFields } from "./RunFields";
 import { RunProgress } from "./RunProgress";
 
 // The AI run panel of the PR page (spec FR-001 to FR-008): model, rule sets, an optional instruction
@@ -220,13 +218,6 @@ export function AiRunPanel({
     await cancelReviewRun({ runId });
   };
 
-  const toggleRule = (ruleSet: number) =>
-    setTicked((current) => {
-      const next = new Set(current);
-      if (next.has(ruleSet)) next.delete(ruleSet);
-      else next.add(ruleSet);
-      return next;
-    });
   const toggleFile = (path: string) =>
     setScope((current) => {
       const next = new Set(current);
@@ -246,119 +237,37 @@ export function AiRunPanel({
       data-state={phase.kind}
       // While loading, keep the height the ready panel measures under 1024 px (about 562 px; re-measure when
       // the rows change) so the tabs and diff below do not jump (CLS). From 1024 px the ready panel is taller
-      // (about 373 px) than this reserves; see the PR notes on spec FR-016 before raising it.
+      // (about 388 px) than this reserves; see the PR notes on spec FR-016 before raising it.
       className={cn(
         "flex flex-col gap-3 rounded-card bw-hair border-rule bg-paper p-3 shadow-soft",
         phase.kind === "loading" && "min-h-141 lg:min-h-24",
       )}
     >
-      {/* Three rows, read top to bottom and tabbed in the same order: Model beside Rule sets (the chips
-          wrap and scroll when there are many), then Instruction with the run button on its right, then
-          what to review, earlier findings and the file limit under a rule. */}
+      {/* Three rows, read top to bottom and tabbed in the same order: Model beside Rule sets, then Instruction with
+          the run button on its right, then what to review, earlier findings and the file limit under a rule. */}
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2
-          id={`${id}-title`}
-          className="m-0 flex items-center gap-2 text-base font-medium text-ink"
-        >
-          <span
-            aria-hidden="true"
-            className="inline-block size-3 bg-pastel-sky [clip-path:polygon(50%_0,100%_50%,50%_100%,0_50%)]"
-          />
-          AI review
-        </h2>
+        <AiPanelTitle id={`${id}-title`}>AI review</AiPanelTitle>
         {/* Feature 011: what the run will load, in the heading row so the panel keeps its height. */}
         {panel ? <LinkedIssuesLine line={panel.linkedIssues} /> : null}
       </div>
       {panel ? (
-        <>
-          <div className="grid gap-x-6 gap-y-3 lg:grid-cols-[14rem_minmax(0,1fr)]">
-            <div className="flex flex-col gap-1">
-              <Label htmlFor={`${id}-model`}>Model</Label>
-              <Select
-                id={`${id}-model`}
-                value={model}
-                disabled={running || panel.models.length === 0}
-                className="w-full"
-                onChange={(event) => setModel(event.target.value)}
-              >
-                {panel.models.length === 0 ? (
-                  <option value="">No model chosen</option>
-                ) : null}
-                {panel.models.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                    {m.usage ? ` (${m.usage})` : ""}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
-              <legend className="p-0 text-sm font-medium text-ink">
-                Rule sets
-              </legend>
-              {panel.ruleSets.length === 0 ? (
-                <p className="m-0 text-sm text-muted">
-                  No rule set applies, so the review uses general good practice.{" "}
-                  <Link
-                    className="text-accent underline hover:text-ink"
-                    href="/setup/rule-sets"
-                  >
-                    Add rules in Setup
-                  </Link>
-                </p>
-              ) : (
-                <ul className="m-0 flex max-h-24 list-none flex-wrap gap-2 overflow-y-auto p-0.5">
-                  {panel.ruleSets.map((set) => (
-                    <li
-                      key={set.id}
-                      className="flex items-center gap-2 rounded-pill bw-hair border-ink-rule bg-paper px-3 py-1 text-sm text-ink has-checked:border-transparent has-checked:bg-pastel-sky has-checked:text-on-pastel has-checked:[--color-focus:var(--color-on-pastel)]"
-                    >
-                      <input
-                        id={`${id}-rs-${set.id}`}
-                        type="checkbox"
-                        className="size-4 accent-accent"
-                        checked={ticked.has(set.id)}
-                        disabled={running}
-                        onChange={() => toggleRule(set.id)}
-                      />
-                      <label htmlFor={`${id}-rs-${set.id}`}>{set.name}</label>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </fieldset>
-          </div>
-
-          <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-            <div className="flex min-w-56 grow basis-72 flex-col gap-1">
-              <Label htmlFor={`${id}-instruction`}>
-                Instruction (optional)
-              </Label>
-              <Textarea
-                id={`${id}-instruction`}
-                value={instruction}
-                maxLength={MAX_INSTRUCTION}
-                disabled={running}
-                rows={1}
-                className="h-11 min-h-11! resize-none [field-sizing:fixed] lg:focus:h-28"
-                placeholder="For example: security only, or keep the public API unchanged"
-                onChange={(event) => setInstruction(event.target.value)}
-              />
-              <p className="m-0 text-xs text-muted">
-                {instruction.length} of {MAX_INSTRUCTION} characters
-              </p>
-            </div>
-            {/* Lifted by the counter's height so the button sits level with the text box. */}
-            <Button
-              type="button"
-              className="mb-5"
-              disabled={!canRun}
-              onClick={start}
-            >
+        <RunFields
+          models={panel.models}
+          model={model}
+          onModel={setModel}
+          ruleSets={panel.ruleSets}
+          ticked={ticked}
+          onTicked={setTicked}
+          instruction={instruction}
+          onInstruction={setInstruction}
+          placeholder="For example: security only, or keep the public API unchanged"
+          disabled={running}
+          actions={
+            <Button type="button" disabled={!canRun} onClick={start}>
               {starting ? "Starting…" : label}
             </Button>
-          </div>
-        </>
+          }
+        />
       ) : null}
       {panel ? (
         <div className="flex flex-wrap gap-x-8 gap-y-3 bw-t-hair border-rule pt-3 empty:hidden">

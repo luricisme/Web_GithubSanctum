@@ -22,12 +22,11 @@ import type { CombinedFileView } from "@/lib/resolve/actions";
 import { StatusNote } from "../setup/StatusNote";
 import { CombinedDiff } from "./CombinedDiff";
 import { CommitDialog } from "./CommitDialog";
-import { QuickCheckPanel } from "./QuickCheckPanel";
 import { ReplyDialog } from "./ReplyDialog";
 import { useResolve } from "./ResolveProvider";
 
 // The rest of the flow once there are proposals (spec FR-009 to FR-017, FR-025, FR-026): apply what I approved,
-// look at everything the commit would contain, run the quick check if I want, commit and push once, then reply.
+// look at everything the commit would contain, commit and push once, then reply.
 // Every step that changes git or GitHub opens a confirm that shows the exact content first. The worktree
 // buttons (Open in VS Code, Discard) are here too.
 export function ResolveDock() {
@@ -271,8 +270,6 @@ export function ResolveDock() {
           <CombinedDiff files={files} />
         </div>
       ) : null}
-
-      <QuickCheckPanel />
 
       {panel.push ? (
         <div

@@ -1,7 +1,9 @@
 import type { PrDetail, PrMarks } from "@/lib/pr/schema";
 import { placeThreads } from "@/lib/pr/threads";
 import { visibleEscapes } from "@/lib/pr/text";
+import { fileTree, treeOrder } from "@/lib/pr/tree";
 import type { DiffLayout } from "@/lib/settings/schema";
+import { CurrentFile } from "./CurrentFile";
 import { FileList } from "./FileList";
 import { FileSection } from "./FileSection";
 import { LayoutToggle } from "./LayoutToggle";
@@ -46,16 +48,22 @@ type Props = {
   newIds?: ReadonlySet<string>;
 };
 
-// The Files changed view: totals, the list of files, every file as a collapsible diff with its
+// The Files changed view: totals, the tree of files, every file as a collapsible diff with its
 // review threads, and a last group for threads on files that are not in this diff.
 export function FilesView({
-  detail,
+  detail: loaded,
   marks,
   tracked,
   layout,
   now,
   newIds,
 }: Props) {
+  // The diffs follow the order of the tree, so scrolling never jumps around in it (feature 015, FR-005).
+  const files = treeOrder(fileTree(loaded.files.map((file) => file.path))).map(
+    (index) => loaded.files[index],
+  );
+  const detail = { ...loaded, files };
+  const tree = fileTree(files.map((file) => file.path));
   const placement = placeThreads(detail.files, detail.threads);
   const opens = openStates(detail.files, tracked ? marks.viewed : {});
   const githubUrl = detail.url ? `${detail.url}/files` : null;
@@ -98,17 +106,19 @@ export function FilesView({
         <p className="m-0 text-sm text-muted">No files changed.</p>
       ) : (
         <>
+          <CurrentFile />
           <div className="grid gap-4 rail:grid-cols-[var(--rail-w)_minmax(0,1fr)] rail:gap-6">
             {/* From 1360px the list is a rail that stays beside the files; below that it is one
                 button above them, so the code keeps its width. */}
             <aside
               data-files-rail=""
-              className="hidden rail:sticky rail:top-4 rail:block rail:self-start"
+              className="hidden rail:sticky rail:top-16 rail:block rail:self-start"
             >
               <FileList
+                tree={tree}
                 files={detail.files}
                 placement={placement}
-                className="max-h-[calc(100vh-var(--space-12))]"
+                className="max-h-[calc(100vh-var(--space-11))]"
               />
             </aside>
             <details
@@ -119,6 +129,7 @@ export function FilesView({
                 Files ({detail.files.length})
               </summary>
               <FileList
+                tree={tree}
                 files={detail.files}
                 placement={placement}
                 className="max-h-96 rounded-none border-0"

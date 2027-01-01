@@ -61,7 +61,7 @@ async function main() {
 
   async function seed({ empty = false }: { empty?: boolean } = {}) {
     await drizzle(client).execute(
-      sql`truncate fetch_runs, pull_requests, known_repositories, scope_rules, settings, pr_detail_cache, pr_open_state, pr_viewed_files, pr_done_items, rule_sets, rule_set_repos, rules, model_settings, review_drafts, review_runs, finding_outcomes, activity_entries, linked_issue_repos, resolve_runs, resolve_proposals, resolve_pushes, resolve_replies, resolve_quick_checks, quick_check_commands restart identity cascade`,
+      sql`truncate fetch_runs, pull_requests, known_repositories, scope_rules, settings, pr_detail_cache, pr_open_state, pr_viewed_files, pr_done_items, rule_sets, rule_set_repos, rules, model_settings, review_drafts, review_runs, finding_outcomes, activity_entries, linked_issue_repos, resolve_runs, resolve_proposals, resolve_pushes, resolve_replies restart identity cascade`,
     );
     await drizzle(client).execute(
       sql`delete from app_meta where key = ${FIRST_START}`,
@@ -115,12 +115,16 @@ async function main() {
               select node_id, ${new Date(Date.parse(SAMPLE_NOW) - 24 * 60 * 60 * 1000).toISOString()}::timestamptz
               from pull_requests on conflict do nothing`,
         );
-      } else if (action.name === "seedQuickCheck") {
-        // Feature 009: a quick check command for a repository, as Setup, Repositories would save it.
-        await db.execute(sql`delete from quick_check_commands`);
+      } else if (action.name === "seedRuleSets") {
+        // `count` more rule sets, so the closed Rule sets field can be measured with 1 and with 50 (feature 015).
         await db.execute(
-          sql`insert into quick_check_commands (owner, name, command)
-              values (${String(action.owner)}, ${String(action.repo)}, ${String(action.command)})`,
+          sql`with added as (
+                insert into rule_sets (name)
+                select 'Extra rule set ' || n from generate_series(1, ${Number(action.count)}::int) n
+                returning id
+              )
+              insert into rules (rule_set_id, title, severity, rationale, file_scope)
+              select id, 'Extra rule', 'nit', 'Made up for the fixture stack.', '[]'::jsonb from added`,
         );
       } else if (action.name === "seedReviewSetup") {
         // Two models ticked, one chosen as the Review default, so the run panel is usable (feature 007).

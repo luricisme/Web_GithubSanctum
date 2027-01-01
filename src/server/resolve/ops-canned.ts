@@ -1,12 +1,9 @@
 import { createHash } from "node:crypto";
-import { eq } from "drizzle-orm";
 import { fail } from "@/lib/ai/failures";
 import { draftCommitMessage } from "@/lib/resolve/draft-text";
 import type { TargetKind } from "@/lib/resolve/schema";
 import { now as clockNow } from "@/server/clock";
-import { resolveQuickChecks } from "@/server/db/schema";
 import { recordActivity } from "@/server/activity/record";
-import { readQuickCheck } from "@/server/settings/quick-check";
 import type { Combined } from "./apply";
 import type { OpsCtx, ResolveOps } from "./ops";
 import {
@@ -20,8 +17,7 @@ import {
 // The operations of the FIXTURE STACK: no git, no worktree on disk. The proposals' states move in the database
 // exactly as the real apply step and commit move them, and the answers are built from the stored diffs, so the
 // end-to-end tests walk the same screens and the same write confirms. Hooks for tests: a diff containing
-// FAILAPPLY does not apply, a commit message containing REJECT is refused as a moved branch, and a quick check
-// command containing "fail" fails.
+// FAILAPPLY does not apply, and a commit message containing REJECT is refused as a moved branch.
 
 async function applied(c: OpsCtx) {
   return (await liveProposals(c.db, c.nodeId)).filter(
@@ -196,69 +192,6 @@ export const cannedOps: ResolveOps = {
       branch: base.branch,
       pullReminder: c.target.headRefName.includes("reminder"),
       proposalIds: base.proposalIds,
-    };
-  },
-  async quickCheck(c) {
-    const text = await readQuickCheck(c.ref.owner, c.ref.repo);
-    if (text === null)
-      return {
-        ok: false,
-        reason: "not_configured",
-        message: "No quick check is set for this repository.",
-      };
-    const failing = text.includes("fail");
-    const fingerprint = (await combinedNow(c)).fingerprint;
-    const at = clockNow();
-    const values = {
-      status: failing ? "failed" : "passed",
-      outputTail: failing
-        ? "1 problem found (canned output)"
-        : "all checks passed (canned output)",
-      exitCode: failing ? 1 : 0,
-      durationMs: 420,
-      fingerprint,
-      ranAt: at,
-    };
-    await c.db
-      .insert(resolveQuickChecks)
-      .values({ nodeId: c.nodeId, ...values })
-      .onConflictDoUpdate({ target: resolveQuickChecks.nodeId, set: values });
-    return {
-      ok: true,
-      view: {
-        configured: true,
-        status: values.status as "passed" | "failed",
-        outputTail: values.outputTail,
-        durationMs: values.durationMs,
-        ranAt: at.toISOString(),
-        outOfDate: false,
-        running: false,
-      },
-    };
-  },
-  async quickCheckView(c, configured) {
-    const [row] = await c.db
-      .select()
-      .from(resolveQuickChecks)
-      .where(eq(resolveQuickChecks.nodeId, c.nodeId));
-    if (!row)
-      return {
-        configured,
-        status: null,
-        outputTail: "",
-        durationMs: 0,
-        ranAt: null,
-        outOfDate: false,
-        running: false,
-      };
-    return {
-      configured,
-      status: row.status as "passed" | "failed" | "timed_out",
-      outputTail: row.outputTail,
-      durationMs: row.durationMs,
-      ranAt: row.ranAt.toISOString(),
-      outOfDate: row.fingerprint !== (await combinedNow(c)).fingerprint,
-      running: false,
     };
   },
   async openInVsCode(c) {

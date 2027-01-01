@@ -89,8 +89,6 @@ export type RepositoriesPage = {
   listedAt: string | null;
   /** Feature 011: are the Jira values present, and which repositories (`owner/name`, lower case) are on. */
   linkedIssues: { ready: boolean; on: string[] };
-  /** Feature 009: the quick check command per repository (`owner/name`, lower case, to its text). */
-  quickChecks: Record<string, string>;
 };
 
 export type RuleChange = {

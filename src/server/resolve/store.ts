@@ -6,7 +6,6 @@ import { getDb } from "@/server/db/client";
 import {
   resolveProposals,
   resolvePushes,
-  resolveQuickChecks,
   resolveReplies,
   resolveRuns,
 } from "@/server/db/schema";
@@ -326,7 +325,4 @@ export async function deleteAllForPr(db: Exec, nodeId: string): Promise<void> {
   await db.delete(resolveReplies).where(eq(resolveReplies.nodeId, nodeId));
   await db.delete(resolveRuns).where(eq(resolveRuns.nodeId, nodeId)); // proposals cascade
   await db.delete(resolvePushes).where(eq(resolvePushes.nodeId, nodeId));
-  await db
-    .delete(resolveQuickChecks)
-    .where(eq(resolveQuickChecks.nodeId, nodeId));
 }

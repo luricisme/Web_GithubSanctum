@@ -70,7 +70,6 @@ import {
 import { cancelActiveRun, isLiveRun } from "@/server/runs/active-runs";
 import { preflightReview } from "@/server/review/preflight";
 import { listRuleSets } from "@/server/rules/store";
-import { readQuickCheck } from "@/server/settings/quick-check";
 import { getSettings } from "@/server/settings/store";
 import { resolvePushes, resolveReplies } from "@/server/db/schema";
 
@@ -156,7 +155,7 @@ function pushView(row: PushRow, reminder: boolean): PushView {
   };
 }
 
-/** The part of the panel that changes while I work: the worktree, proposals, push, replies and quick check. */
+/** The part of the panel that changes while I work: the worktree, proposals, push and replies. */
 async function stateOf(
   ctx: OpsCtx,
   open: OpenTarget,
@@ -176,8 +175,6 @@ async function stateOf(
     last && last.id !== running ? await readResolveStatus(last.id) : null;
   const proposals = await viewsOf(ctx);
   const pushRow = await lastPush(db, open.nodeId);
-  const configured =
-    (await readQuickCheck(ctx.ref.owner, ctx.ref.repo)) !== null;
   return {
     headOid: open.target.headOid,
     worktree: await ops.worktreeState(ctx),
@@ -188,7 +185,6 @@ async function stateOf(
       ? pushView(pushRow, await ops.pullReminder(ctx, pushRow.branch))
       : null,
     replies: await listReplies(db, open.nodeId),
-    quickCheck: await ops.quickCheckView(ctx, configured),
     stale: proposals.some((p) => p.state === "out_of_date"),
   };
 }
@@ -206,7 +202,7 @@ export async function getResolveState(
   }) as Promise<ResolveActionResult<{ state: ResolvePanelState }>>;
 }
 
-/** What the resolve part of the PR page shows: setup, worktree, proposals, push, replies and quick check. */
+/** What the resolve part of the PR page shows: setup, worktree, proposals, push and replies. */
 export async function getResolvePanel(
   input: unknown,
 ): Promise<ResolveActionResult<{ panel: ResolvePanelData }>> {
@@ -495,28 +491,6 @@ export async function getCombinedDiff(
       files: combined ? filesOf(combined.files) : [],
     };
   }) as Promise<ResolveActionResult<{ files: CombinedFileView[] }>>;
-}
-
-/** Runs the repository's quick check on the worktree. Only on a button press; a failure never blocks anything. */
-export async function runQuickCheck(
-  input: unknown,
-): Promise<
-  ResolveActionResult<{ quickCheck: ResolvePanelData["quickCheck"] }>
-> {
-  const parsed = prInput.safeParse(input);
-  if (!parsed.success) return failure("invalid_input");
-  return guard("runQuickCheck", async () => {
-    const loaded = await load(parsed.data);
-    if (isFail(loaded)) return loaded;
-    const result = await getOps().quickCheck(loaded.ctx);
-    if (!result.ok) {
-      if (result.reason === "no_worktree") return failure("no_worktree");
-      return failure("not_ready", { message: result.message });
-    }
-    return { ok: true as const, quickCheck: result.view };
-  }) as Promise<
-    ResolveActionResult<{ quickCheck: ResolvePanelData["quickCheck"] }>
-  >;
 }
 
 const messageOf = (failureValue: {
