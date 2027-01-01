@@ -137,7 +137,7 @@ Source: `.specify/memory/constitution.md` (v1.4.0).
 | `RulesEditor` + `RuleForm` (`/setup/rule-sets/[id]`, client for the form) | project + shadcn `textarea` (added) | same, mono font token for examples | no |
 | `DeleteConfirm` (inline, two-step, names the set and its rule count) | custom | `--color-ci-failing*` as text + icon, not colour alone | no |
 | `EffectivePreview` (repository chooser, used / left out / flagged) | custom | `--color-ci-pending*` for flags as text + icon, `--color-rule` | no |
-| `StarterPicker` (four starters, read before adding) | custom | `--color-rule`, `--color-paper-2` | no |
+| `StarterPicker` (one starter, read before adding) | custom | `--color-rule`, `--color-paper-2` | no |
 | `ImportForm` (file input, preview with warnings, confirm) | project (`Input`, `Button`) | `--color-ci-pending*` for warnings | no |
 | `ModelsPanel` (client: reads on mount, Read again) | project panel pattern | existing | no |
 | `ModelRow` (tick, name, description, usage, label, flag) | project (`Checkbox`, `Badge`) | `--color-label-*` badges | no |
@@ -177,7 +177,7 @@ src/lib/rules/
 ├── conflicts.ts         # normalised title, scope overlap, duplicate / severity conflict
 ├── effective.ts         # effectiveRules(sets, repo): used, left out, conflicts (pure)
 ├── markdown.ts          # exportRuleSet, parseRuleSetFile (pure)
-└── starters.ts          # the four starter sets (data)
+└── starters.ts          # the starter set (data)
 src/lib/models/
 └── settings.ts          # pure: model status (ok / flagged / not enabled), selectable list, fallback
 src/lib/settings/sections.ts                       # + Rule sets, Models

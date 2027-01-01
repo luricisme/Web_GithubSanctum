@@ -116,8 +116,8 @@ round trip lossless and the file readable without the app:
   warnings (nothing stored); `importRuleSetFile(text, name)` parses again on the server and creates
   the set in one transaction, or nothing. The browser only reads the file as text (client check at
   256 KiB, the server checks again). A name that is taken is suggested as `Name (2)`, editable.
-- Starter sets are typed data in `src/lib/rules/starters.ts`, four of them (general, TypeScript,
-  Groovy/Katalon, security), each about five to eight short rules in English, with no real
+- Starter sets are typed data in `src/lib/rules/starters.ts`, one since 2027-01-01 (manual
+  test and linked issues), with about five to eight rules in English and no real
   repository names or PR text. Adding one creates a normal set through the same store function as
   Import; a repeat gets `Name (2)`.
 

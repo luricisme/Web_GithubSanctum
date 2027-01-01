@@ -245,18 +245,20 @@ describe("create with rules (starters and import)", () => {
 
 describe("starter sets", () => {
   it("adds a normal enabled set for all repositories, independent on a second add", async () => {
-    const first = await addStarter("typescript");
-    const second = await addStarter("typescript");
+    const first = await addStarter("manual-test");
+    const second = await addStarter("manual-test");
     if (!first.ok || !second.ok) throw new Error("add failed");
     const a = (await getRuleSet(first.id))!;
     expect(a).toMatchObject({
-      name: "TypeScript",
+      name: "Manual test and linked issues",
       enabled: true,
       scope: "all",
       repos: [],
     });
     expect(a.rules.length).toBeGreaterThanOrEqual(5);
-    expect((await getRuleSet(second.id))!.name).toBe("TypeScript (2)");
+    expect((await getRuleSet(second.id))!.name).toBe(
+      "Manual test and linked issues (2)",
+    );
 
     await saveRule(first.id, rule("Mine"));
     await deleteRule(a.rules[0].id);

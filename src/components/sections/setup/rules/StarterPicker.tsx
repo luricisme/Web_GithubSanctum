@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { STARTER_SETS } from "@/lib/rules/starters";
 import { StatusNote } from "../StatusNote";
 
-// The four starter sets. Each can be read before it is added; adding creates an ordinary rule set
+// The starter sets. Each can be read before it is added; adding creates an ordinary rule set
 // of its own (the starter never changes), and the editor opens on it.
 export function StarterPicker() {
   const id = useId();
