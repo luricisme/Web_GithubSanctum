@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from "react";
 import { removeKeys } from "@/app/setup/connections/key-actions";
 import { saveKeys, type SaveKeysResult } from "@/app/welcome/actions";
 import { StatusNote } from "@/components/sections/setup/StatusNote";
@@ -34,6 +41,8 @@ const SAVED: Record<KeyService, string> = {
   zephyr: ZEPHYR_SAVED,
 };
 
+const noChanges = () => () => {};
+
 // The keys of one service (specs/014-desktop-app/contracts/keys-ui.md, "Form"). The page is told only
 // whether a key is saved, so there is nothing to prefill and nothing to show of it.
 export function KeyForm({
@@ -53,6 +62,12 @@ export function KeyForm({
   );
   const [result, setResult] = useState<SaveKeysResult | null>(null);
   const [pending, startTransition] = useTransition();
+  // Before React handles the form, the browser would submit it itself and put the key in the address.
+  const ready = useSyncExternalStore(
+    noChanges,
+    () => true,
+    () => false,
+  );
   const replacing = step === "replacing";
   const open = !saved || replacing;
   const errors = result?.errors ?? {};
@@ -167,7 +182,7 @@ export function KeyForm({
         <StatusNote kind="error">{result.message}</StatusNote>
       ) : null}
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" size="sm" disabled={pending}>
+        <Button type="submit" size="sm" disabled={pending || !ready}>
           {pending ? "Checking…" : `Save ${KEY_NAME[service]}`}
         </Button>
         {replacing ? (
