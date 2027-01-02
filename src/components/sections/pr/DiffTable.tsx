@@ -1,5 +1,6 @@
 import { parsePatch } from "@/lib/pr/patch";
 import type { ReviewThread } from "@/lib/pr/schema";
+import { cn } from "@/lib/utils";
 import { DiffRows, type ThreadMeta, type ThreadNodes } from "./DiffRows";
 import { ThreadBox } from "./ThreadBox";
 
@@ -16,6 +17,8 @@ type Props = {
   idPrefix?: string;
   // Comments that came after my previous visit, from somebody else.
   newIds?: ReadonlySet<string>;
+  /** The browser may skip this diff while it is out of sight (a PR of many files). */
+  skipUnseen?: boolean;
 };
 
 // A real table: line numbers, a sign and the code. A long line wraps and keeps its indentation, it is
@@ -35,6 +38,7 @@ export function DiffTable({
   now,
   idPrefix = "",
   newIds = NO_NEW_IDS,
+  skipUnseen = false,
 }: Props) {
   const hunks = parsePatch(patch);
   const threads: ThreadNodes = Object.fromEntries(
@@ -66,12 +70,23 @@ export function DiffTable({
       endLine: thread.line ?? 1,
       order: Date.parse(thread.comments[0]?.createdAt ?? "") || 0,
     }));
+  // A skipped diff takes its height from its rows until it is first shown, so the scrollbar stays steady.
+  // That height is wrong for a diff with notes, and below 1024px, where most lines wrap: never skipped.
+  const rows = hunks.reduce((sum, hunk) => sum + 1 + hunk.lines.length, 0);
   return (
     <div
       tabIndex={0}
       role="region"
       aria-label={`Changes in ${path}`}
-      className="max-w-full overflow-x-auto lg:overflow-visible"
+      className={cn(
+        "max-w-full overflow-x-auto lg:overflow-visible",
+        skipUnseen && "lg:not-has-[[data-note]]:[content-visibility:auto]",
+      )}
+      style={
+        skipUnseen
+          ? { containIntrinsicHeight: `auto calc(${rows} * var(--line-code))` }
+          : undefined
+      }
     >
       <table
         data-layout={layout}
