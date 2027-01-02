@@ -50,7 +50,6 @@ export function ScheduleForm({
             required
             value={value}
             onChange={(event) => setValue(event.target.value)}
-            className="w-32"
           />
         </div>
         <Button type="submit" size="sm" disabled={pending}>

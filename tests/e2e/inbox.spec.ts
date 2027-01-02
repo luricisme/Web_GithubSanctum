@@ -73,6 +73,37 @@ test("Awaiting my review rows show author, files and line counts, and the labels
   await expect(page.getByText("New", { exact: true })).toHaveCount(0);
 });
 
+test("the branches never run under the author's avatar", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Awaiting my review" }).click();
+  await expect(rows(page).first()).toContainText("priya-nair");
+  const overflowing = await rows(page)
+    .locator("[data-slot=avatar]")
+    .evaluateAll((avatars) =>
+      avatars
+        .map((avatar) => avatar.parentElement!.previousElementSibling!)
+        .filter((branches) => branches.scrollWidth > branches.clientWidth)
+        .map((branches) => branches.textContent),
+    );
+  expect(overflowing).toEqual([]);
+});
+
+test("at 1024 px the labels stay clear of the counts and badges", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Awaiting my review" }).click();
+  await expect(rows(page).first()).toContainText("priya-nair");
+  const overflowing = await rows(page).evaluateAll((items) =>
+    items
+      .map((item) => item.firstElementChild!)
+      .filter((cell) => cell.scrollWidth > cell.clientWidth)
+      .map((cell) => cell.textContent),
+  );
+  expect(overflowing).toEqual([]);
+});
+
 test("repository filter, search, sort and hide drafts change the rows", async ({
   page,
 }) => {
