@@ -21,9 +21,11 @@ export class DraftStore {
   private draft: DraftView | null;
   /** The comment I deleted last, for the restore shortcut; not part of the server's draft. */
   lastDeleted: number | null = null;
-  noteDeleted(id: number) {
+  noteDeleted(id: number | null) {
     this.lastDeleted = id;
   }
+  /** The deletes the server has not answered yet, by comment: a restore waits for its own. */
+  readonly deleting = new Map<number, Promise<unknown>>();
   private byPath = new Map<string, readonly DraftCommentView[]>();
   private all = new Set<() => void>();
   private files = new Map<string, Set<() => void>>();

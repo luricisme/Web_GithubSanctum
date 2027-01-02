@@ -90,6 +90,41 @@ test.describe("@stateful", () => {
     await expect(boxes(page)).toHaveCount(3);
   });
 
+  test("u restores a comment whose delete the server has not answered yet", async ({
+    page,
+  }) => {
+    // Every answer is held until `u` is pressed; the restore is the action first asked for after that.
+    const held = new Set<string>();
+    let pressedU = false;
+    let release = () => {};
+    const pressed = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/pr/**", async (route) => {
+      const action = route.request().headers()["next-action"];
+      if (action && !pressedU) held.add(action);
+      const response = await route.fetch();
+      if (action) await pressed;
+      await route.fulfill({ response });
+    });
+    await page.keyboard.press("j");
+    await page.keyboard.press("d");
+    await page.getByRole("button", { name: "Skip" }).first().click();
+    await expect(boxes(page)).toHaveCount(2);
+    await expect.poll(() => held.size).toBeGreaterThan(0);
+    await page.keyboard.press("u");
+    const restored = page.waitForResponse((response) => {
+      const action = response.request().headers()["next-action"];
+      return action !== undefined && !held.has(action);
+    });
+    pressedU = true;
+    release();
+    await expect(boxes(page)).toHaveCount(3);
+    await (await restored).finished();
+    // The server took it too: it is still there after a reload.
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    await page.reload();
+    await expect(boxes(page)).toHaveCount(3);
+  });
+
   test("? opens the list, Escape closes it and focus returns to its button", async ({
     page,
   }) => {
