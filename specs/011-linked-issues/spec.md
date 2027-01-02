@@ -26,6 +26,14 @@ Decided by the user while planning this feature; they are also recorded as D24 i
 - Q: Which linked issues count as an "open defect"? → A: A linked issue whose type is Bug or Defect and that has no resolution set. Resolved defects are still loaded as files with their status and resolution, but are not called out as open.
 - Q: Is this feature specific to test automation? → A: No. The app finds keys, loads issues and hands them over. Katalon and Zephyr checks (Step/VP, defect workarounds) are written by me as rules.
 
+### Session 2027-01-02
+
+Decided by the user after trying the feature on a real test case; recorded as D28 in docs/product.md.
+
+- Q: Where does the team discuss a test case? → A: In the ticket linked to it. So an issue reached by a link keeps its 10 newest comments, the same as an issue the PR names (before: 3).
+- Q: Are tickets that a comment only mentions loaded too? → A: No. Links are still followed one step only.
+- Q: How long can a project key be? → A: Up to 20 characters. Jira's default limit is 10, but a site can raise it, and a longer key was skipped without a notice.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - The AI checks the PR against its tickets (Priority: P1)
