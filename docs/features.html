@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GithubSanctum main features</title>
+<style>
+/* Same variables and look as database-schema.html. */
+:root {
+  color-scheme: light dark;
+  --green: light-dark(oklch(92.5% 0.06 155), oklch(86% 0.08 155));
+  --butter: light-dark(oklch(94% 0.07 95), oklch(88% 0.08 95));
+  --sky: light-dark(oklch(92% 0.05 225), oklch(86% 0.06 225));
+  --lilac: light-dark(oklch(92% 0.05 300), oklch(86% 0.07 300));
+  --on-pastel: oklch(17% 0.005 260);
+  --paper: light-dark(oklch(99.6% 0.005 260), oklch(14% 0.005 260));
+  --paper-2: light-dark(oklch(97.2% 0.005 260), oklch(18.5% 0.005 260));
+  --ink: light-dark(oklch(17% 0.005 260), oklch(96% 0.005 260));
+  --muted: light-dark(oklch(47% 0.005 260), oklch(70% 0.005 260));
+  --rule: light-dark(oklch(88% 0.005 260), oklch(32% 0.005 260));
+  --line: light-dark(oklch(55% 0.005 260), oklch(62% 0.005 260));
+  --body: Figtree, ui-sans-serif, "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+  --small: 0.875rem;
+  --gap: 1.5rem;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 var(--body); }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+h1 { font-size: 1.75rem; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; }
+h2 { font-size: 1.375rem; line-height: 1.3; font-weight: 600; }
+h3 { font-size: 1rem; font-weight: 600; margin: 1.5rem 0 0.5rem; }
+a { color: inherit; text-underline-offset: 3px; }
+code { font-family: var(--mono); font-size: 0.875em; overflow-wrap: anywhere; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.page { max-width: 80rem; margin: 0 auto; padding: 2rem 1.5rem 4rem; display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 2rem 3rem; align-items: start; }
+header { grid-column: 1 / -1; }
+header p { max-width: 70ch; margin-top: 0.5rem; color: var(--muted); }
+nav { position: sticky; top: 1.5rem; }
+nav ul { list-style: none; }
+nav a { display: block; padding: 0.3125rem 0; text-decoration: none; }
+nav a:hover { text-decoration: underline; }
+section { scroll-margin-top: 1.5rem; }
+section + section { margin-top: 3rem; padding-top: 2.5rem; border-top: 1px solid var(--rule); }
+.what { max-width: 70ch; margin-top: 0.375rem; }
+.tech { padding-left: 1.125rem; max-width: 80ch; }
+.tech li { margin-bottom: 0.375rem; }
+.tech li::marker { color: var(--muted); }
+.code { margin-top: 1rem; color: var(--muted); font-size: var(--small); }
+
+/* Step diagrams */
+.diagram { background: var(--paper-2); border-radius: 12px; padding: 1.5rem; margin-bottom: 1rem; }
+.flow { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 1rem var(--gap); }
+.flow li { position: relative; padding: 0.625rem 0.75rem; border-radius: 8px; background: var(--tone); color: var(--on-pastel); font-size: 0.9375rem; line-height: 1.4; }
+.flow li:not(:last-child)::after { content: "→"; position: absolute; left: 100%; top: 50%; width: var(--gap); transform: translateY(-50%); text-align: center; color: var(--ink); }
+.flow b, .legend b { display: block; font-size: 0.8125rem; font-weight: 600; }
+.you { --tone: var(--butter); }
+.app { --tone: var(--green); }
+.ai { --tone: var(--sky); }
+.net { --tone: var(--lilac); }
+.fork { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px dashed var(--line); }
+.fork > p { font-weight: 600; font-size: 0.9375rem; }
+.fork ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: 0.75rem; margin-top: 0.625rem; }
+.fork li { border: 1px solid var(--line); border-radius: 8px; padding: 0.625rem 0.75rem; background: var(--paper); font-size: 0.9375rem; line-height: 1.4; }
+.fork strong { display: block; font-weight: 600; }
+
+.legend { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.legend li { background: var(--tone); color: var(--on-pastel); border-radius: 6px; padding: 0.25rem 0.625rem; font-size: var(--small); }
+.legend b { display: inline; font-size: inherit; }
+
+/* Overview drawing */
+.scroll { overflow-x: auto; }
+.scroll svg { display: block; width: 100%; min-width: 46rem; height: auto; }
+svg text { fill: var(--ink); font: 15px var(--body); }
+svg .b text, svg .b { font-weight: 600; }
+svg .box { stroke: var(--line); }
+svg .on { fill: var(--on-pastel); }
+svg .sub { font-size: 13px; }
+svg .t { font-weight: 600; }
+svg .frame { fill: none; stroke: var(--line); stroke-dasharray: 5 5; }
+svg .wire { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; vertical-align: top; padding: 0.5rem 1rem 0.5rem 0; border-top: 1px solid var(--rule); overflow-wrap: break-word; }
+thead th { border-top: 0; color: var(--muted); font-size: var(--small); font-weight: 400; }
+tbody th { width: 38%; font-weight: 500; }
+
+@media (max-width: 60rem) {
+  .page { grid-template-columns: minmax(0, 1fr); }
+  nav { position: static; }
+  nav ul { columns: 2; }
+}
+@media (max-width: 40rem) {
+  .page { padding: 1.25rem 1rem 3rem; }
+  .diagram { padding: 1rem; }
+  .flow { grid-template-columns: minmax(0, 1fr); }
+  .flow li:not(:last-child)::after { content: "↓"; left: 0; right: 0; top: 100%; width: auto; height: 1rem; line-height: 1rem; transform: none; }
+}
+@media print { nav { display: none; } .page { display: block; } }
+</style>
+</head>
+<body>
+<div class="page">
+<header>
+  <h1>GithubSanctum main features</h1>
+  <p>A Windows desktop app that puts every pull request you are involved in into one place. AI drafts reviews and fixes. Nothing is committed, pushed or posted until you confirm a preview of it.</p>
+</header>
+
+<nav aria-label="Features">
+  <ul>
+    <li><a href="#overview">System overview</a></li>
+    <li><a href="#desktop">Desktop app and data</a></li>
+    <li><a href="#inbox">PR inbox</a></li>
+    <li><a href="#detail">PR detail</a></li>
+    <li><a href="#engine">Safe AI runs</a></li>
+    <li><a href="#review">Review with AI</a></li>
+    <li><a href="#submit">Submit a review</a></li>
+    <li><a href="#resolve">Resolve with AI</a></li>
+    <li><a href="#rules">Rule sets and models</a></li>
+    <li><a href="#issues">Linked Jira issues</a></li>
+    <li><a href="#activity">Activity and metrics</a></li>
+  </ul>
+</nav>
+
+<main>
+<section id="overview">
+  <h2>System overview</h2>
+  <p class="what">The app, its data and its keys stay on your PC. The window never receives a saved key: only the local server calls the GitHub and Jira APIs. Copilot CLI sends the code it reads to its own AI service.</p>
+  <div class="diagram" style="margin-top:1rem">
+    <div class="scroll" tabindex="0" role="group" aria-label="System overview diagram">
+    <svg viewBox="0 0 960 424" role="img" aria-labelledby="ov-t ov-d">
+      <title id="ov-t">How the parts of GithubSanctum connect</title>
+      <desc id="ov-d">On your PC, the Electron window talks to a local Next.js server. The server uses an embedded PostgreSQL database, starts Copilot CLI, and runs git in a separate worktree per pull request, which Copilot CLI only reads. Over the internet the server reads from and writes to GitHub and only reads from Jira and Zephyr. Git fetches from and pushes to GitHub.</desc>
+      <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" style="fill:var(--ink)"/></marker></defs>
+      <rect class="frame" x="8" y="8" width="592" height="408" rx="12"/><text class="t" x="26" y="36">Your PC</text>
+      <rect class="frame" x="720" y="8" width="232" height="408" rx="12"/><text class="t" x="738" y="36">Internet</text>
+
+      <g text-anchor="middle">
+        <rect class="box" x="30" y="168" width="180" height="72" rx="8" style="fill:var(--butter)"/><text class="t on" x="120" y="199">App window</text><text class="sub on" x="120" y="220">Electron, sandboxed</text>
+        <rect class="box" x="350" y="160" width="200" height="88" rx="8" style="fill:var(--green)"/><text class="t on" x="450" y="199">Local server</text><text class="sub on" x="450" y="220">Next.js, 127.0.0.1 only</text>
+        <rect class="box" x="350" y="40" width="200" height="66" rx="8" style="fill:var(--green)"/><text class="t on" x="450" y="68">PostgreSQL</text><text class="sub on" x="450" y="89">embedded, in your data folder</text>
+        <rect class="box" x="30" y="322" width="180" height="72" rx="8" style="fill:var(--sky)"/><text class="t on" x="120" y="353">Copilot CLI</text><text class="sub on" x="120" y="374">own sign-in, read-only</text>
+        <rect class="box" x="350" y="322" width="200" height="72" rx="8" style="fill:var(--green)"/><text class="t on" x="450" y="353">PR worktree</text><text class="sub on" x="450" y="374">one per PR, not your checkout</text>
+        <rect class="box" x="740" y="58" width="192" height="72" rx="8" style="fill:var(--lilac)"/><text class="t on" x="836" y="89">Jira and Zephyr</text><text class="sub on" x="836" y="110">optional</text>
+        <rect class="box" x="740" y="168" width="192" height="72" rx="8" style="fill:var(--lilac)"/><text class="t on" x="836" y="209">GitHub</text>
+      </g>
+
+      <path class="wire" d="M210,204H350" marker-start="url(#a)" marker-end="url(#a)"/><text class="sub" x="280" y="195" text-anchor="middle">session value</text>
+      <path class="wire" d="M450,160V106" marker-start="url(#a)" marker-end="url(#a)"/>
+      <path class="wire" d="M390,248V282H120V322" marker-end="url(#a)"/><text class="sub" x="255" y="274" text-anchor="middle">starts, with limits</text>
+      <path class="wire" d="M450,248V322" marker-end="url(#a)"/><text class="sub" x="460" y="290">git</text>
+      <path class="wire" d="M210,358H350" marker-end="url(#a)"/><text class="sub" x="280" y="349" text-anchor="middle">reads only</text>
+      <path class="wire" d="M550,218H740" marker-start="url(#a)" marker-end="url(#a)"/><text class="sub" x="660" y="209" text-anchor="middle">API</text>
+      <path class="wire" d="M550,184H630V94H740" marker-end="url(#a)"/><text class="sub" x="685" y="85" text-anchor="middle">reads only</text>
+      <path class="wire" d="M550,358H836V240" marker-start="url(#a)" marker-end="url(#a)"/><text class="sub" x="660" y="349" text-anchor="middle">fetch, push</text>
+    </svg>
+    </div>
+  </div>
+  <p>In the diagrams below, each step is labelled and coloured by who acts:</p>
+  <ul class="legend">
+    <li class="you"><b>You</b> decide or confirm</li>
+    <li class="app"><b>App</b> works on your PC</li>
+    <li class="ai"><b>AI</b> proposes (Copilot CLI)</li>
+    <li class="net"><b>GitHub or Jira</b> is read or written</li>
+  </ul>
+</section>
+
+<section id="desktop">
+  <h2>Desktop app and data</h2>
+  <p class="what">One Windows installer. It needs no database setup, terminal or shared server. Your data and keys stay in a folder you choose.</p>
+  <h3>How it works</h3>
+  <div class="diagram"><ol class="flow">
+    <li class="app"><b>App</b>Find the data folder, limit it to your Windows account</li>
+    <li class="app"><b>App</b>Decrypt the saved keys</li>
+    <li class="app"><b>App</b>Start PostgreSQL on a free local port</li>
+    <li class="app"><b>App</b>Back up if needed, then update the database</li>
+    <li class="app"><b>App</b>Start the server and open the window</li>
+  </ol></div>
+  <ul class="tech">
+    <li><strong>Electron</strong> shell around a <strong>Next.js</strong> server. Web pages run sandboxed, without access to Node.js.</li>
+    <li><strong>Embedded PostgreSQL</strong> with <strong>Drizzle</strong> migrations. Each install has its own random database password.</li>
+    <li><strong>Keys</strong> are encrypted for your Windows account with Electron <code>safeStorage</code>. They are never stored in the database or shown again.</li>
+    <li><strong>Local access control</strong>: every request must come from a loopback host and carry a random value made at each start, so other programs on the PC cannot use the server.</li>
+  </ul>
+  <h3>Edge cases handled</h3>
+  <table><thead><tr><th scope="col">Situation</th><th scope="col">What the app does</th></tr></thead><tbody>
+    <tr><th scope="row">An update changes the database</th><td>Copies the database first and keeps the last 5 backups. If the copy fails, nothing is changed.</td></tr>
+    <tr><th scope="row">The data comes from a newer app version</th><td>Refuses to open it and leaves it untouched.</td></tr>
+    <tr><th scope="row">The data folder is missing, such as an unplugged drive</th><td>Asks you to try again or point to the new place. It never silently starts empty.</td></tr>
+    <tr><th scope="row">The first start is interrupted</th><td>The database is built under a temporary name and renamed when complete, so the next start begins again cleanly.</td></tr>
+    <tr><th scope="row">The saved keys cannot be read</th><td>Treats them as missing and still starts.</td></tr>
+    <tr><th scope="row">Another program takes the port</th><td>Tries up to 3 different ports.</td></tr>
+    <tr><th scope="row">You quit during an AI run or a push</th><td>Names what is running and asks first.</td></tr>
+  </tbody></table>
+  <p class="code">Code: <code>desktop/</code>, <code>src/proxy.ts</code></p>
+</section>
+
+<section id="inbox">
+  <h2>PR inbox</h2>
+  <p class="what">Lists your open PRs and the ones awaiting your review. It is refreshed every day at 06:00 (you can change the time) or when you press Refresh, and a Windows notification gives the counts of what is new.</p>
+  <h3>How it works</h3>
+  <div class="diagram"><ol class="flow">
+    <li class="app"><b>App</b>Check every 60 seconds whether a fetch is due</li>
+    <li class="net"><b>GitHub</b>Check the token, then search for your PRs</li>
+    <li class="app"><b>App</b>Replace the stored lists in one transaction</li>
+    <li class="app"><b>App</b>Compare with the previous lists and notify</li>
+  </ol></div>
+  <ul class="tech">
+    <li><strong>Wall-clock heartbeat</strong> instead of one long timer, so sleep and clock changes do not break the schedule.</li>
+    <li><strong>PostgreSQL advisory lock</strong>: only one copy of the app runs the schedule.</li>
+    <li><strong>Unique index</strong> on running fetches: two fetches can never run at once.</li>
+    <li><strong>Octokit</strong> behind a single typed GitHub module, with <strong>Zod</strong> checking the responses.</li>
+  </ul>
+  <h3>Edge cases handled</h3>
+  <table><thead><tr><th scope="col">Situation</th><th scope="col">What the app does</th></tr></thead><tbody>
+    <tr><th scope="row">The PC was off or asleep at 06:00</th><td>Runs one catch-up fetch, even after several missed days.</td></tr>
+    <tr><th scope="row">GitHub rate limit</th><td>Starts no new fetch until the time GitHub gives.</td></tr>
+    <tr><th scope="row">Wrong token type or missing scope</th><td>Stops with that exact reason and keeps the previous lists.</td></tr>
+    <tr><th scope="row">An organisation needs SSO approval</th><td>Shows what could be read, marks the fetch as partial, and keeps local data of PRs that are absent.</td></tr>
+    <tr><th scope="row">A fetch hangs or the app dies during one</th><td>Cuts it off after 5 minutes. A leftover “running” record is failed after 10 minutes.</td></tr>
+    <tr><th scope="row">First fetch ever</th><td>Sends no notification, because there is nothing to compare with.</td></tr>
+  </tbody></table>
+  <p class="code">Code: <code>src/server/background/</code>, <code>src/server/inbox/</code></p>
+</section>
+
+<section id="detail">
+  <h2>PR detail</h2>
+  <p class="what">Shows a PR the way GitHub does, with Conversation and Files changed tabs and comments under their lines. It also marks what is new since you last opened it.</p>
+  <h3>How it works</h3>
+  <div class="diagram"><ol class="flow">
+    <li class="you"><b>You</b>Open a PR</li>
+    <li class="net"><b>GitHub</b>Load the PR live</li>
+    <li class="app"><b>App</b>Validate it and save a copy</li>
+    <li class="app"><b>App</b>Mark items newer than your last visit</li>
+  </ol>
+  <div class="fork"><p>If the live load does not return an open PR</p><ul>
+    <li><strong>GitHub is unreachable or rate limited</strong>Show the saved copy, with a notice</li>
+    <li><strong>The token is rejected</strong>Show the error, never the saved copy</li>
+    <li><strong>The PR was merged or closed</strong>Say so and clean up its local data</li>
+  </ul></div></div>
+  <ul class="tech">
+    <li><strong>Live first</strong>: the saved copy is only a fallback for reading.</li>
+    <li><strong>Visit baseline</strong>: openings within 30 minutes count as one visit, so a reload does not clear the “new” marks.</li>
+    <li><strong>Viewed</strong> and <strong>done</strong> marks are local and never sent to GitHub.</li>
+  </ul>
+  <h3>Edge cases handled</h3>
+  <table><thead><tr><th scope="col">Situation</th><th scope="col">What the app does</th></tr></thead><tbody>
+    <tr><th scope="row">A comment arrives while the page is loading</th><td>The baseline uses the load time, so the comment is still “new” next time.</td></tr>
+    <tr><th scope="row">The PR is very large (copy over 8 MB)</th><td>Saves the copy without the diffs.</td></tr>
+    <tr><th scope="row">The local copy cannot be saved</th><td>Still shows the live PR.</td></tr>
+    <tr><th scope="row">The PR closed with unsent review comments</th><td>Keeps the draft read-only for up to 30 days.</td></tr>
+  </tbody></table>
+  <p class="code">Code: <code>src/server/pr/</code>, <code>src/lib/pr/new-items.ts</code></p>
+</section>
+
+<section id="engine">
+  <h2>Safe AI runs</h2>
+  <p class="what">The shared engine behind Review with AI and Resolve with AI. It lets Copilot CLI read the whole repository without being able to change anything.</p>
+  <h3>How it works</h3>
+  <div class="diagram"><ol class="flow">
+    <li class="app"><b>App</b>Find your clone, or make one</li>
+    <li class="app"><b>App</b>Prepare a separate worktree at the PR’s latest commit</li>
+    <li class="app"><b>App</b>Lock the worktree and check it is clean</li>
+    <li class="ai"><b>AI</b>Read the code and answer in JSON</li>
+    <li class="app"><b>App</b>Check no file changed, then validate the answer</li>
+  </ol></div>
+  <ul class="tech">
+    <li><strong>Detached git worktree</strong> per PR. Your own checkout, branches and uncommitted work are never touched.</li>
+    <li><strong>Tool allowlist</strong>: only <code>view</code>, <code>grep</code> and <code>glob</code>. Writing, shell and URL access are denied, and the repository’s own AI instructions are ignored.</li>
+    <li><strong>No shell</strong>: programs start from an absolute path with an argument array. The prompt travels in a temporary file.</li>
+    <li><strong>Clean environment</strong>: GitHub, Copilot, Jira and Zephyr credential variables are removed before any program starts.</li>
+    <li><strong>Limits</strong>: 10 minutes per Copilot run, 2 minutes without output, 8 MB of output. Going over ends the whole process tree.</li>
+    <li><strong>Locks</strong>: one run per PR, at most 3 at the same time.</li>
+  </ul>
+  <h3>Edge cases handled</h3>
+  <table><thead><tr><th scope="col">Situation</th><th scope="col">What the app does</th></tr></thead><tbody>
+    <tr><th scope="row">The worktree has changes of yours</th><td>Refuses to run and leaves them as they are.</td></tr>
+    <tr><th scope="row">Files change during a run</th><td>Discards the AI’s answer but undoes nothing, because the edit is probably yours.</td></tr>
+    <tr><th scope="row">The app crashed and left a lock</th><td>Checks whether the process that held it still exists, and takes over if not.</td></tr>
+    <tr><th scope="row">Two clones of the same repository</th><td>Stops and asks you to keep one, instead of guessing.</td></tr>
+    <tr><th scope="row">The path is too long for Git on Windows</th><td>Refuses up front and tells you to use a shorter repos folder.</td></tr>
+    <tr><th scope="row">Copilot is missing, signed out or too old</th><td>Each has its own message with the next step.</td></tr>
+  </tbody></table>
+  <p class="code">Code: <code>src/server/ai/</code>, <code>src/lib/ai/run-args.ts</code></p>
+</section>
+
+<section id="review">
+  <h2>Review with AI</h2>
+  <p class="what">Copilot reviews a PR against your own rules. Its findings appear as draft comments on the exact lines. On your own PR the same run is a self-review, which is never posted.</p>
+  <h3>How it works</h3>
+  <div class="diagram"><ol class="flow">
+    <li class="you"><b>You</b>Pick the model, rule sets and optional focus</li>
+    <li class="app"><b>App</b>Build a prompt with your rules and a line-numbered diff</li>
+    <li class="ai"><b>AI</b>Return findings: line, severity, rule, comment</li>
+    <li class="app"><b>App</b>Check every finding against the diff</li>
+    <li class="you"><b>You</b>Edit, delete or add comments in the local draft</li>
+  </ol></div>
+  <ul class="tech">
+    <li><strong>Background job</strong>: the run is a database row that the page polls, so you can leave the page.</li>
+    <li><strong>Batches</strong>: the diff goes in one run up to 500,000 characters. Larger PRs are split by file, up to 40 batches.</li>
+    <li><strong>Prompt injection guard</strong>: PR text, rules and code are placed in blocks marked as untrusted data.</li>
+    <li><strong>Answer checks</strong>: schema first, then file path and line. A rule name the AI made up is removed.</li>
+    <li><strong>Since my last review</strong>: compares with the commit you last reviewed and keeps only findings on lines changed since.</li>
+  </ul>
+  <h3>Edge cases handled</h3>
+  <table><thead><tr><th scope="col">Situation</th><th scope="col">What the app does</th></tr></thead><tbody>
+    <tr><th scope="row">A finding points to a line outside the diff</th><td>Drops that finding, reports it, and keeps the rest.</td></tr>
+    <tr><th scope="row">One batch fails</th><td>Keeps the other results, names the files, and lets you retry only those.</td></tr>
+    <tr><th scope="row">You cancel, or the app restarts mid-run</th><td>Finished batches stay in your draft.</td></tr>
+    <tr><th scope="row">The AI repeats a finding, even one you deleted</th><td>Does not add it again for the same line and rule.</td></tr>
+    <tr><th scope="row">A colleague already commented on those lines</th><td>Marks the finding as similar, so you can decide.</td></tr>
+    <tr><th scope="row">A force-push removed the commit you last reviewed</th><td>Does not offer “since my last review” and asks for a whole review.</td></tr>
+    <tr><th scope="row">No rules apply</th><td>Reviews with general good practice and says so.</td></tr>
+  </tbody></table>
+  <p class="code">Code: <code>src/server/review/run.ts</code>, <code>src/lib/ai/anchor.ts</code>, <code>src/lib/review/</code></p>
+</section>
+
+<section id="submit">
+  <h2>Submit a review</h2>
+  <p class="what">Posts your whole draft to GitHub as one review: comments, verdict and summary. Until then the draft exists only on your PC.</p>
+  <h3>How it works</h3>
+  <div class="diagram"><ol class="flow">
+    <li class="you"><b>You</b>Preview the exact text and choose a verdict</li>
+    <li class="net"><b>GitHub</b>Read the PR again</li>
+    <li class="app"><b>App</b>Check every comment’s line and mark the draft “sending”</li>
+    <li class="net"><b>GitHub</b>Post one review in one request</li>
+  </ol>
+  <div class="fork"><p>What GitHub answers</p><ul>
+    <li><strong>Accepted</strong>Close the draft and record it in Activity</li>
+    <li><strong>Refused</strong>Keep the draft so you can fix it and resend</li>
+    <li><strong>No answer</strong>Block resending and look for the review on GitHub first. If it is still not there after 30 seconds, resending is allowed.</li>
+  </ul></div></div>
+  <ul class="tech">
+    <li><strong>Single request</strong>: teammates never see half a review.</li>
+    <li><strong>Saved send state</strong> (idle, sending, unknown): prevents double posting, even after a crash.</li>
+    <li><strong>Optimistic version check</strong>: a draft changed in another window is not sent by mistake.</li>
+  </ul>
+  <h3>Edge cases handled</h3>
+  <table><thead><tr><th scope="col">Situation</th><th scope="col">What the app does</th></tr></thead><tbody>
+    <tr><th scope="row">New commits arrived after the preview</th><td>Sends nothing and shows a fresh preview.</td></tr>
+    <tr><th scope="row">A comment’s line no longer exists</th><td>Blocks the submit until you move or delete that comment.</td></tr>
+    <tr><th scope="row">You have a pending review on github.com</th><td>Imports its comments into the draft, flags differences, and replaces it only when you confirm.</td></tr>
+    <tr><th scope="row">The PR was merged or closed</th><td>Sends nothing. Unsent comments stay readable for up to 30 days.</td></tr>
+  </tbody></table>
+  <p class="code">Code: <code>src/server/review/submit.ts</code>, <code>pending-sync.ts</code>, <code>lifecycle.ts</code></p>
+</section>
+
+<section id="resolve">
+  <h2>Resolve with AI</h2>
+  <p class="what">On your own PR, Copilot proposes a fix for each review comment you select, up to 20 per run. You approve the fixes, push them as one commit, and reply to the reviewers.</p>
+  <h3>How it works</h3>
+  <div class="diagram"><ol class="flow">
+    <li class="you"><b>You</b>Select the comments to resolve</li>
+    <li class="ai"><b>AI</b>Propose text edits and a reply, or explain why no change is needed</li>
+    <li class="app"><b>App</b>Turn each proposal into a git diff</li>
+    <li class="you"><b>You</b>Approve, edit, reject or regenerate</li>
+    <li class="app"><b>App</b>Apply the approved diffs in the worktree</li>
+    <li class="you"><b>You</b>Confirm the message, branch and files</li>
+    <li class="net"><b>GitHub</b>Receive one commit by normal push</li>
+    <li class="you"><b>You</b>Check the replies, then send them</li>
+  </ol>
+  <div class="fork"><p>What happens to the push</p><ul>
+    <li><strong>Accepted</strong>Draft the replies, with a link to the commit</li>
+    <li><strong>Rejected</strong>Keep the commit in the worktree and explain why. Never force-push.</li>
+  </ul></div></div>
+  <ul class="tech">
+    <li><strong>Find and replace, not patches</strong>: the AI names the exact text to change and the app makes the diff, so a wrong line count cannot break it.</li>
+    <li><strong>Independent proposals</strong>: each is built against the clean PR commit and applied with <code>git apply</code>. “Back to proposals” takes them out again.</li>
+    <li><strong>Preview fingerprint</strong>: a SHA-256 hash proves that what is committed is exactly what you saw.</li>
+    <li><strong>Reply ledger</strong>: each reply is claimed in the database before sending, so it is never posted twice.</li>
+  </ul>
+  <h3>Edge cases handled</h3>
+  <table><thead><tr><th scope="col">Situation</th><th scope="col">What the app does</th></tr></thead><tbody>
+    <tr><th scope="row">The text to change is missing or appears twice</th><td>Fails only that proposal, with the reason.</td></tr>
+    <tr><th scope="row">Two approved fixes collide</th><td>Applies the first and marks the other as not applied. Nothing is merged by guesswork.</td></tr>
+    <tr><th scope="row">The worktree changed after the preview</th><td>Commits nothing and asks you to look again.</td></tr>
+    <tr><th scope="row">The PR has newer commits</th><td>Marks the proposals out of date and offers to regenerate.</td></tr>
+    <tr><th scope="row">A commit was made but its push failed</th><td>The next attempt pushes that same commit, not a second one.</td></tr>
+    <tr><th scope="row">The PR comes from a fork</th><td>Does not start, because the fix could not be pushed.</td></tr>
+    <tr><th scope="row">It is unknown whether a reply was posted</th><td>Looks for it on GitHub before allowing another send.</td></tr>
+    <tr><th scope="row">Someone else already resolved the thread</th><td>Skips it.</td></tr>
+  </tbody></table>
+  <p class="code">Code: <code>src/server/resolve/</code>, <code>src/server/ai/push.ts</code></p>
+</section>
+
+<section id="rules">
+  <h2>Rule sets and models</h2>
+  <p class="what">You write the review rules the AI follows, for all repositories or only some, and choose which Copilot models can be used.</p>
+  <h3>How it works</h3>
+  <div class="diagram"><ol class="flow">
+    <li class="you"><b>You</b>Write rules, or import a Markdown file</li>
+    <li class="app"><b>App</b>Pick the sets that are on and match the repository</li>
+    <li class="app"><b>App</b>Keep the rules that match the changed files</li>
+    <li class="ai"><b>AI</b>Review with exactly those rules</li>
+  </ol></div>
+  <ul class="tech">
+    <li><strong>One shared function</strong> works out the effective rules, so the preview in Setup and the run panel cannot disagree.</li>
+    <li><strong>File scopes</strong> such as <code>src/api/**</code> use a small matcher without regular expressions, so no pattern can make it hang.</li>
+    <li><strong>Starter set</strong>: eight rules that compare a Katalon script with its manual test, its defects and the comments in Jira. Adding it makes your own copy, which later app versions do not change.</li>
+    <li><strong>Limits</strong>: 50 rule sets, 100 rules in each, and 2,000 characters for a rule’s text or example.</li>
+    <li><strong>Model list</strong> is read from Copilot itself (<code>copilot --acp</code>) without sending a prompt, so nothing is billed.</li>
+  </ul>
+  <h3>Edge cases handled</h3>
+  <table><thead><tr><th scope="col">Situation</th><th scope="col">What the app does</th></tr></thead><tbody>
+    <tr><th scope="row">Two rules have the same title and overlapping files</th><td>Flags them as a duplicate, or as a conflict if their severities differ. It compares titles, not meaning.</td></tr>
+    <tr><th scope="row">An imported set has a name already in use</th><td>Refuses it. An import never overwrites a set.</td></tr>
+    <tr><th scope="row">Reading the model list fails</th><td>Keeps the last good list and your choices.</td></tr>
+    <tr><th scope="row">A chosen model is no longer offered</th><td>Flags it. If the default is gone too, the run panel asks you to choose.</td></tr>
+  </tbody></table>
+  <p class="code">Code: <code>src/lib/rules/</code>, <code>src/lib/models/settings.ts</code>, <code>src/server/ai/copilot-models.ts</code></p>
+</section>
+
+<section id="issues">
+  <h2>Linked Jira issues</h2>
+  <p class="what">Gives the AI the Jira issues a PR mentions, so your rules can compare the code with the requirement or test steps. It is off until you turn it on for a repository.</p>
+  <h3>How it works</h3>
+  <div class="diagram"><ol class="flow">
+    <li class="app"><b>App</b>Find issue keys in file names, added lines, branch, title and Jira links</li>
+    <li class="net"><b>Jira</b>Load those issues, and Zephyr steps for tests</li>
+    <li class="net"><b>Jira</b>Load the issues linked to them, one step only</li>
+    <li class="app"><b>App</b>Write each issue as a file beside the prompt</li>
+    <li class="ai"><b>AI</b>Read them when a rule asks for it</li>
+  </ol></div>
+  <ul class="tech">
+    <li><strong>Priority order</strong>: keys in file names come first, then added lines, then the rest. At most 20 keys and 50 linked issues.</li>
+    <li><strong>Comments</strong>: the 10 newest of each issue, including linked ones, because a test case is often discussed in the ticket linked to it. Pictures are not loaded.</li>
+    <li><strong>Temporary files</strong>: the issue files are in <code>.sanctum-prompts</code> in your repos folder and are deleted when the AI run ends. A copy stays in the database for 30 days.</li>
+    <li><strong>Bounded loading</strong>: up to 4 issues at a time, 60 seconds for the whole step.</li>
+    <li><strong>Read-only</strong>: the app only sends GET requests, and the AI itself has no access to Jira.</li>
+  </ul>
+  <h3>Edge cases handled</h3>
+  <table><thead><tr><th scope="col">Situation</th><th scope="col">What the app does</th></tr></thead><tbody>
+    <tr><th scope="row">Jira is down or slow</th><td>The review goes on without the missing issues and lists them with the reason.</td></tr>
+    <tr><th scope="row">Text only looks like an issue key</th><td>Jira does not know it, so it is skipped silently.</td></tr>
+    <tr><th scope="row">A comment mentions another ticket</th><td>Does not load it. Only tickets linked in Jira are followed, one step.</td></tr>
+    <tr><th scope="row">The Jira key is rejected</th><td>Stops sending further issue requests and reports it.</td></tr>
+    <tr><th scope="row">Zephyr fails</th><td>Keeps the issue, without its test steps, and shows a notice.</td></tr>
+    <tr><th scope="row">You retry failed batches</th><td>Uses the saved copy of the issues, so both runs see the same text.</td></tr>
+  </tbody></table>
+  <p class="code">Code: <code>src/server/issues/</code>, <code>src/lib/issues/keys.ts</code></p>
+</section>
+
+<section id="activity">
+  <h2>Activity and metrics</h2>
+  <p class="what">A local, read-only record of what the app wrote to GitHub and git, plus figures that show whether the AI is useful.</p>
+  <h3>How it works</h3>
+  <div class="diagram"><ol class="flow">
+    <li class="you"><b>You</b>Confirm a push, review or reply</li>
+    <li class="app"><b>App</b>Record what, where, when and which run</li>
+    <li class="app"><b>App</b>Record what became of each AI finding</li>
+    <li class="app"><b>App</b>Show the log, metrics and rule statistics</li>
+  </ol></div>
+  <ul class="tech">
+    <li><strong>Saved together</strong>: a posted review or reply and its log entry are stored in one database transaction.</li>
+    <li><strong>Finding outcomes</strong> (posted, deleted, fixed and so on) are kept without the comment text, so statistics outlive the draft.</li>
+    <li><strong>Local metrics</strong>: median time to clear a PR, and the share of findings posted, left unedited, and tied to one of your rules. No telemetry.</li>
+  </ul>
+  <h3>Edge cases handled</h3>
+  <table><thead><tr><th scope="col">Situation</th><th scope="col">What the app does</th></tr></thead><tbody>
+    <tr><th scope="row">An entry contains something like a GitHub token</th><td>Refuses to store it.</td></tr>
+    <tr><th scope="row">A commit was made but not pushed</th><td>Records it as failed, with the reason.</td></tr>
+    <tr><th scope="row">You restore a deleted finding</th><td>Removes its “deleted” outcome, so the statistics stay right.</td></tr>
+    <tr><th scope="row">There is nothing to measure yet</th><td>Shows “No data yet” instead of 0%.</td></tr>
+  </tbody></table>
+  <p class="code">Code: <code>src/server/activity/</code>, <code>src/lib/activity/metrics.ts</code></p>
+</section>
+
+<p class="code" style="margin-top:3rem">Describes the code as of 2 January 2027 (feature 015). See also <a href="product.md">product.md</a> and the <a href="database-schema.html">database diagram</a>.</p>
+</main>
+</div>
+</body>
+</html>
