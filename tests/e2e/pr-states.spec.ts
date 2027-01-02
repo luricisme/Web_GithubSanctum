@@ -216,6 +216,11 @@ test("@stateful a PR with 300 files has a usable file list in under 5 seconds, w
     ),
   ).toBeVisible();
   await expect(page.getByRole("checkbox", { name: /^Viewed/ })).toHaveCount(0);
+  // Only the files that start open are coloured: the colours of all 300 broke this budget (004 FR-031).
+  const coloured = (files: string) =>
+    page.locator(`details[data-file-path]${files} [class*="text-syntax-"]`);
+  expect(await coloured("[open]").count()).toBeGreaterThan(0);
+  await expect(coloured(":not([open])")).toHaveCount(0);
 });
 
 test("opening PR B right after PR A ends on B and never shows A", async ({

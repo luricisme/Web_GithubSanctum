@@ -20,6 +20,8 @@ type Props = {
   newIds?: ReadonlySet<string>;
   /** The browser may skip this diff while it is out of sight (a PR of many files). */
   skipUnseen?: boolean;
+  /** No syntax colours: on a PR of many files they made the page a quarter heavier (research R15). */
+  plain?: boolean;
 };
 
 // A real table: line numbers, a sign and the code. A long line wraps and keeps its indentation, it is
@@ -40,8 +42,10 @@ export function DiffTable({
   idPrefix = "",
   newIds = NO_NEW_IDS,
   skipUnseen = false,
+  plain = false,
 }: Props) {
-  const hunks = highlightHunks(path, parsePatch(patch));
+  const parsed = parsePatch(patch);
+  const hunks = plain ? parsed : highlightHunks(path, parsed);
   const threads: ThreadNodes = Object.fromEntries(
     Object.entries(anchors).map(([key, list]) => [
       key,

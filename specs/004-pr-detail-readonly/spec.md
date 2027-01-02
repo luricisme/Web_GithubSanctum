@@ -222,7 +222,7 @@ As the developer, I always know how fresh what I am reading is and what to do wh
 
 **Syntax colouring**
 
-- **FR-031**: Code in the Files changed diff (unified and split) MUST be coloured by syntax when the language is known from the file's extension (Groovy included): keywords, strings, numbers and constants, comments, and type or function names. Every colour MUST be a token with at least 4.5:1 on the added, removed, context and commented-line backgrounds in both themes. Colour carries no meaning of its own, and the text MUST stay exactly the file's text. A file of unknown language, or with a patch too large to colour quickly, is shown plain. A hunk that starts inside a multi-line comment or string MAY be coloured wrongly, as only the changed parts of the file are known. Comment suggestion blocks and the Resolve diffs are not coloured.
+- **FR-031**: Code in the Files changed diff (unified and split) MUST be coloured by syntax when the language is known from the file's extension (Groovy included): keywords, strings, numbers and constants, comments, and type or function names. Every colour MUST be a token with at least 4.5:1 on the added, removed, context and commented-line backgrounds in both themes. Colour carries no meaning of its own, and the text MUST stay exactly the file's text. A file of unknown language, or with a patch too large to colour quickly, is shown plain; on a PR of more than 50 files, so is every file that starts closed, to keep FR-013. A hunk that starts inside a multi-line comment or string MAY be coloured wrongly, as only the changed parts of the file are known. Comment suggestion blocks and the Resolve diffs are not coloured.
 
 ### Key Entities
 
