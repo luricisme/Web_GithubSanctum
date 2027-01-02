@@ -284,6 +284,10 @@ async function main() {
 
   await timed("first start", () => start(FIRST_PAGE, enterGithubKey));
   quit();
+  check(
+    "--quit keeps to a profile of its own",
+    existsSync(join(home, "electron", "quit", "Local State")),
+  );
   checkKeyIsHidden(first);
   check("PostgreSQL was shut down properly", wasShutDown(first));
 
