@@ -4,6 +4,9 @@
 
 export type DiffLineKind = "context" | "add" | "remove" | "note";
 
+export type SyntaxKind = "keyword" | "string" | "number" | "comment" | "title";
+export type Token = [kind: SyntaxKind | null, text: string];
+
 export type DiffLine = {
   kind: DiffLineKind;
   // Line numbers in the old and new file; null where the line does not exist on that side.
@@ -11,6 +14,8 @@ export type DiffLine = {
   newLine: number | null;
   // The line without its leading sign; for a note, the whole text (`\ No newline at end of file`).
   text: string;
+  // `text` cut into coloured pieces (lib/pr/highlight.ts); absent when the line is plain.
+  tokens?: Token[];
 };
 
 export type Hunk = {

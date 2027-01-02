@@ -76,6 +76,11 @@
   --color-diff-context-bg: var(--color-diff-context-bg);
   --color-diff-highlight: var(--color-diff-highlight);
   --color-diff-highlight-bg: var(--color-diff-highlight-bg);
+  --color-syntax-keyword: var(--color-syntax-keyword);
+  --color-syntax-string: var(--color-syntax-string);
+  --color-syntax-number: var(--color-syntax-number);
+  --color-syntax-comment: var(--color-syntax-comment);
+  --color-syntax-title: var(--color-syntax-title);
   --color-ci-passing: var(--color-ci-passing);
   --color-ci-passing-bg: var(--color-ci-passing-bg);
   --color-ci-failing: var(--color-ci-failing);

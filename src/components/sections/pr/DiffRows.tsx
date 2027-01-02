@@ -223,6 +223,27 @@ const ROW = {
   note: "bg-paper-2 text-muted",
 } as const;
 
+const SYNTAX = {
+  keyword: "text-syntax-keyword",
+  string: "text-syntax-string",
+  number: "text-syntax-number",
+  comment: "text-syntax-comment",
+  title: "text-syntax-title",
+} as const;
+
+function code(line: DiffLine): ReactNode {
+  if (!line.tokens) return line.text;
+  return line.tokens.map(([kind, text], index) =>
+    kind ? (
+      <span key={index} className={SYNTAX[kind]}>
+        {text}
+      </span>
+    ) : (
+      text
+    ),
+  );
+}
+
 // Wins over the add/remove tint of the number cell.
 const PICKED = "bg-diff-highlight-bg! text-diff-highlight!";
 
@@ -346,7 +367,7 @@ function UnifiedHunk({
                 <span className="sr-only">{WORD[line.kind]}</span>
               </td>
               <td className={cn(codeCell, ids && "range-cell relative")}>
-                {line.text}
+                {code(line)}
                 {mark?.first.map((id) => {
                   const note = ctx.byId.get(id)!;
                   return (
@@ -422,7 +443,7 @@ function SplitCells({
       <td className={cn(codeCell, ROW[line.kind])} onMouseEnter={enter}>
         <span aria-hidden="true">{SIGN[line.kind]}</span>
         <span className="sr-only">{WORD[line.kind]} </span>
-        {line.text}
+        {code(line)}
       </td>
     </>
   );

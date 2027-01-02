@@ -1,3 +1,4 @@
+import { highlightHunks } from "@/lib/pr/highlight";
 import { parsePatch } from "@/lib/pr/patch";
 import type { ReviewThread } from "@/lib/pr/schema";
 import { cn } from "@/lib/utils";
@@ -40,7 +41,7 @@ export function DiffTable({
   newIds = NO_NEW_IDS,
   skipUnseen = false,
 }: Props) {
-  const hunks = parsePatch(patch);
+  const hunks = highlightHunks(path, parsePatch(patch));
   const threads: ThreadNodes = Object.fromEntries(
     Object.entries(anchors).map(([key, list]) => [
       key,

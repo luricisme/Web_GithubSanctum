@@ -22,6 +22,10 @@
 - Q: Does reading a stored copy (GitHub unreachable) count as opening the PR? → A: No; the inbox badge and the markers stay as they were.
 - Q: Are the two Markdown packages used to render GitHub text allowed by Constitution II? → A: Yes; they parse content into React elements and ship no components or styles, so they are not a UI or styling library (confirmed by the developer, 2026-12-11).
 
+### Session 2027-01-02
+
+- Q: Should code in the diff be coloured by syntax, as on GitHub? → A: Yes (asked by the developer). It replaces the earlier "nice-to-have, not required" assumption and adds the five `--color-syntax-*` tokens, the one exception to the "no token change" rule of FR-026 (FR-031).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Open a PR and read its Conversation (Priority: P1)
@@ -211,10 +215,14 @@ As the developer, I always know how fresh what I am reading is and what to do wh
 **Quality and constraints**
 
 - **FR-025**: All GitHub access MUST go through the single GitHub integration module, extended for these reads, with contract tests against recorded fixtures covering each shape this feature relies on (threads in all states, reviews, comments, commits, files of each kind, partial and rate-limited results); end-to-end tests MUST NOT reach the real GitHub API (Constitution XIV).
-- **FR-026**: The new screens MUST use only the locked design system without changing any token or `design.md`, MUST meet WCAG 2.2 AA in both themes with full keyboard operation (including moving through threads and the panel), MUST work at 375, 768 and 1280 px without horizontal page scrolling, MUST pass the Hallmark gate with zero FAIL, and MUST meet the performance budget (LCP < 2.5 s, CLS < 0.1, INP < 200 ms).
+- **FR-026**: The new screens MUST use only the locked design system without changing any token or `design.md`, MUST meet WCAG 2.2 AA in both themes with full keyboard operation (including moving through threads and the panel), MUST work at 375, 768 and 1280 px without horizontal page scrolling, MUST pass the Hallmark gate with zero FAIL, and MUST meet the performance budget (LCP < 2.5 s, CLS < 0.1, INP < 200 ms). The one token change is the syntax colours of FR-031.
 - **FR-027**: Visual baselines MUST cover the detail view (Conversation, Files changed with threads in each state, and each state in US5) and the inbox with badges, at 375, 768 and 1280 px in both themes where the theme changes the screen.
 - **FR-028**: Schema changes MUST be made only through versioned migrations with a documented schema (Constitution XIII).
 - **FR-029**: The detail MUST be reachable only from the machine it runs on, as the rest of the app (Constitution XIII).
+
+**Syntax colouring**
+
+- **FR-031**: Code in the Files changed diff (unified and split) MUST be coloured by syntax when the language is known from the file's extension (Groovy included): keywords, strings, numbers and constants, comments, and type or function names. Every colour MUST be a token with at least 4.5:1 on the added, removed, context and commented-line backgrounds in both themes. Colour carries no meaning of its own, and the text MUST stay exactly the file's text. A file of unknown language, or with a patch too large to colour quickly, is shown plain. A hunk that starts inside a multi-line comment or string MAY be coloured wrongly, as only the changed parts of the file are known. Comment suggestion blocks and the Resolve diffs are not coloured.
 
 ### Key Entities
 
@@ -250,7 +258,7 @@ As the developer, I always know how fresh what I am reading is and what to do wh
 - Local marks (viewed, done, diff layout) are personal state of the single local user and are stored only in the local database; they never reach GitHub.
 - The AI run panel, Review with AI, Resolve with AI, rule sets, models, Open in VS Code, keyboard shortcuts for findings and the worktree all belong to features 005 to 008; this feature shows no AI control. Basic keyboard operation of the view itself (reaching every control) is in scope.
 - My own pending (draft) review on GitHub, replying, resolving, posting comments and applying suggestions are out of scope; they belong to features 007 and 008.
-- Syntax highlighting of code is a nice-to-have and not required by this feature.
+- Syntax colouring of the diff is required (FR-031).
 - Fork PRs are readable exactly like others; the fork limits in decision D6 apply only to the fix flow in feature 008.
 - A single local user; no accounts and no multi-user behavior.
 - The existing project infrastructure (local database via Podman and Drizzle migrations, the single GitHub module, the quality pipeline, recorded GitHub fixtures) is reused and extended, not replaced.
