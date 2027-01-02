@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AiCommentNav } from "../review/AiCommentNav";
 
 export type PrView = {
   value: string;
@@ -107,7 +108,8 @@ export function PrFrame({ views, initialTab, panel }: Props) {
       "(prefers-reduced-motion: reduce)",
     ).matches;
     element.scrollIntoView({
-      block: "start",
+      // A comment is under its line of code: keep that line in view.
+      block: entry.kind === "comment" ? "center" : "start",
       behavior: reduced ? "instant" : "smooth",
     });
     element.focus({ preventScroll: true });
@@ -192,7 +194,7 @@ export function PrFrame({ views, initialTab, panel }: Props) {
         {/* Sticky, so a person deep in one view can switch without scrolling up first. */}
         <div
           data-tab-row=""
-          className="sticky top-0 z-20 bg-paper py-2 lg:col-span-3 group-data-[tab=files]/frame:lg:col-span-4"
+          className="sticky top-0 z-20 flex flex-wrap items-center gap-2 bg-paper py-2 lg:col-span-3 group-data-[tab=files]/frame:lg:col-span-4"
         >
           <TabsList aria-label="Pull request views">
             {views.map((view) => (
@@ -201,6 +203,7 @@ export function PrFrame({ views, initialTab, panel }: Props) {
               </TabsTrigger>
             ))}
           </TabsList>
+          <AiCommentNav />
         </div>
         {panel ? (
           // The panel spans both rows, so its height must not count toward them: with two auto rows the extra
