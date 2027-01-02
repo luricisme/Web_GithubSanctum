@@ -21,6 +21,7 @@ No UI or logic without a `spec.md` and `plan.md` (Principle I).
 - **Tokens only:** no hardcoded colors, fonts, sizes or spacing; values come from `tokens.css` (III).
 - **Hallmark gate:** `node .claude/skills/hallmark/scripts/sloplint.mjs <page> --render` must show zero FAIL before merge; every REFLEX fixed or waived with a reason (IV).
 - **Hairline:** only on hero, empty, onboarding and error screens; max one figure per screen, via the single wrapper component (V).
+- **Testing:** while code is still changing, run only the affected tests; run the full suite once, when all the code is done (VIII).
 - **Accessibility:** WCAG 2.2 AA, visible `:focus-visible`, `prefers-reduced-motion` fallbacks (VI).
 - **Secrets:** never commit API keys, tokens or OAuth credentials. 21st MCP signs in via browser OAuth; no keys in config (IX).
 - **MCP:** verify real component props/APIs through MCP instead of guessing (IX).
