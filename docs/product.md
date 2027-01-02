@@ -290,7 +290,7 @@ v1. These are the rule sets offered in the AI run panel (6.1.1).
   which sets are left out and why, and flag **duplicates** and **severity conflicts** (same title,
   overlapping file scope). The check compares titles and file scopes only; it does not read meaning
   and starts no AI run (D19).
-- **Starter rule set** (manual test and linked issues) can be added as a starting point and then edited.
+- **Starter rule set** ("Katalon - Align manual with automation script") can be added as a starting point and then edited.
 - **Rule stats** (feature 010): per rule, how many findings it produced, how many were posted,
   fixed, deleted (by reason) or not sent, so I can fix or drop noisy rules. A rule is matched by its
   recorded set name and title.

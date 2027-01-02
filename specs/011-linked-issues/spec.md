@@ -179,7 +179,7 @@ As the reviewer, when Jira is slow, rejects some issues or rejects my credential
 
 ### Out of Scope
 
-Editing keys by hand; following links beyond one step; fetching ahead of time (at 06:00 or when a PR is opened); showing full issue text on the PR page; Zephyr Scale; GitHub issues (`#123`); a starter rule set for Katalon (added later, 2027-01-01, as the starter "Manual test and linked issues" of feature 006); any write to Jira or Zephyr.
+Editing keys by hand; following links beyond one step; fetching ahead of time (at 06:00 or when a PR is opened); showing full issue text on the PR page; Zephyr Scale; GitHub issues (`#123`); a starter rule set for Katalon (added later, 2027-01-01, as the starter "Katalon - Align manual with automation script" of feature 006); any write to Jira or Zephyr.
 
 ### Key Entities *(include if feature involves data)*
 

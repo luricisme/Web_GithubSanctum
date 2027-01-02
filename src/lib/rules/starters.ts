@@ -23,57 +23,56 @@ export type StarterSet = {
 export const STARTER_SETS: StarterSet[] = [
   {
     key: "manual-test",
-    name: "Manual test and linked issues",
+    name: "Katalon - Align manual with automation script",
     description:
-      "Compares a Katalon script with its manual test steps and the Jira issues linked to it. Needs linked Jira issues turned on for the repository, and Zephyr keys for the test steps.",
+      "Goes through the manual test step by step and checks that the Katalon script handles every action and expected result. Needs linked Jira issues turned on for the repository, and Zephyr keys for the test steps.",
     rules: [
       {
-        title: "Do every manual step in the script",
-        severity: "major",
+        title: "Handle every manual step",
+        severity: "blocker",
         rationale:
-          "Read the issue file of the test case this script automates: the Test issue that lists this script among its files. Go through its Test steps one by one and find the action that does each step. Read the whole script and the keywords and test cases it calls, not only the diff, before you call a step missing; test data may come from a profile or a data file.\n\nReport a step with no action, an action that uses other data than the step names, and an order that changes what is tested. Write the step number and what is missing. Put all gaps that belong to one line in one comment.\n\nReport nothing when there is no issue file or it has no Test steps.",
-        fileScope: ["**/*.groovy"],
-      },
-      {
-        title: "Verify every expected result",
-        severity: "major",
-        rationale:
-          "Read the issue file of the test case this script automates: the Test issue that lists this script among its files. For each Test step with an Expected text, find the verification point (VP) that proves it. Read the whole script and the keywords and test cases it calls, not only the diff, before you call a VP missing.\n\nReport an expected result with no VP, a VP that proves less than the Expected text says, and a VP that cannot fail the test. A wait alone is not a VP: it can time out while the test goes on. Write the step number and the expected result, and comment on the line right after the action of that step. Put all gaps that belong to one line in one comment.\n\nReport nothing when there is no issue file or it has no Test steps.",
+          "Read the issue file of the test case this script automates: the Test issue that lists this script among its files. The manual test is the guide: go through its Test steps one by one, in order, and find the action that handles each one. Read the whole test before you call something missing, not only the diff: the parent script, all its parts (TC1, TC2), the keywords they call and the JSON data. Match by meaning: the step numbers of the script are not those of the manual test.\n\nReport only a manual step, or a part of it, that no action handles. Write the manual step number and what is missing. Put all gaps that belong to one line in one comment.\n\nDo not comment on how the script is written. Report nothing when there is no issue file or it has no Test steps.",
         fileScope: ["**/*.groovy"],
         goodExample:
-          "WebUI.click(findTestObject('loginButton'))\nWebUI.verifyElementText(findTestObject('userName'), 'Anna')",
+          '// Manual step 5: add one primary beneficiary, then go to the next screen\n"Step 8: Beneficiaries - Add one primary beneficiary"\nPage.As(BeneficiariesPage)\n    .addMultipleRecords(data.Beneficiaries.Primary, 1)\n    .nextScreen()',
         badExample:
-          "WebUI.click(findTestObject('loginButton'))\nWebUI.waitForElementVisible(findTestObject('userName'), 10)",
+          '// Manual step 5: add one primary beneficiary, then go to the next screen\n"Step 8: Beneficiaries - Go through this screen"\nPage.As(BeneficiariesPage).nextScreen()',
       },
       {
-        title: "Add no action or check the manual test does not have",
-        severity: "minor",
+        title: "Have a checkpoint for every expected result",
+        severity: "blocker",
         rationale:
-          "Read the issue file of the test case this script automates: the Test issue that lists this script among its files. Report an action or a verification point (VP) that belongs to none of its Test steps, and say whether it is an extra action or an extra VP. Ask the author to remove it, or to update the manual test when the check is worth keeping.\n\nThese are not extra: set-up, sign-in, navigation, waits, logging, clean-up, and a workaround that names a linked defect.\n\nReport nothing when there is no issue file or it has no Test steps.",
+          'Read the issue file of the test case this script automates: the Test issue that lists this script among its files. The manual test is the guide: for each Test step with an Expected text, find the checkpoint that verifies it, a "VP: Verify ..." or a verify call inside a step. When one Expected text names several results, each needs a checkpoint. The label alone does not count: the call under it must check that result. Read the whole test before you call something missing, not only the diff: the parent script, all its parts (TC1, TC2), the keywords they call and the JSON data.\n\nReport only an expected result with no checkpoint, or one that is checked in part. Write the manual step number and the result that is not checked, and comment on the line right after the action of that step. Put all gaps that belong to one line in one comment.\n\nDo not comment on how the script is written. Report nothing when there is no issue file or it has no Test steps.',
         fileScope: ["**/*.groovy"],
-      },
-      {
-        title: "Point out open defects that affect the script",
-        severity: "major",
-        rationale:
-          "Read the issue file of every linked issue marked OPEN DEFECT and decide whether it touches an action, a check or data of this script. Read the whole script, not only the diff.\n\nWhen it does, comment on the line it touches: what the defect does there, and whether the script will fail because of it, works around it, or passes and hides it. A workaround needs a code comment with the defect key, so it can be found and removed later. A script that hides an open defect needs a check that shows it.\n\nSay nothing about a defect that does not touch the script.",
-        fileScope: ["**/*.groovy"],
-      },
-      {
-        title: "Remove workarounds for resolved defects",
-        severity: "major",
-        rationale:
-          "Read the issue file of every linked Bug or Defect that has a resolution. Look in the whole script for what was done because of it: a comment with its key, a skipped or commented-out step, an optional or weaker check, an extra delay.\n\nWhen the defect was fixed, ask to remove the workaround and bring back the original step or check. When the resolution says it will not be fixed, the workaround may stay. Report only a workaround you can point to in the code.",
-        fileScope: ["**/*.groovy"],
+        goodExample:
+          '// Manual step 7, Expected: a submission message is shown and the status is "Submitted"\n"Step 20: Submit the application"\nPage.As(SubmitPage).submitTheApplication(data.Submit)\n\n"VP: Verify the submission message is displayed"\nPage.As(SubmitPage).verifyMessages(data.Submit.Message)\n\n"VP: Verify the status of the case is \'Submitted\'"\nPage.As(ViewMyCasesPage).verifyMyCaseStatusInCaseSection(firstName, lastName, data.Submit.StatusOfCase)',
         badExample:
-          "// ABC-9: the message is not shown, check skipped\n// WebUI.verifyTextPresent('Saved', false)",
+          '// Manual step 7, Expected: a submission message is shown and the status is "Submitted"\n// The status is never checked\n"Step 20: Submit the application"\nPage.As(SubmitPage).submitTheApplication(data.Submit)\n\n"VP: Verify the submission message is displayed"\nPage.As(SubmitPage).verifyMessages(data.Submit.Message)',
+      },
+      {
+        title: "Use the values of the manual test",
+        severity: "blocker",
+        rationale:
+          'Read the issue file of the test case: the Test issue that lists this script or JSON data file among its files. When a Test step, its Data or its Expected text names an exact value, compare it with the value the script uses for that step. The value is mostly in the JSON data, which the script reads as data.Something.\n\nReport a value that differs from the manual test or is missing. Write the manual step number and both values. Say nothing when the manual test names no exact value, for example "valid input".\n\nDo not comment on how the script is written. Report nothing when there is no issue file or it has no Test steps.',
+        fileScope: ["**/*.groovy", "**/*.json"],
+        goodExample:
+          '// Manual step 7, Expected: the status is "Submitted"\n"Submit": { "StatusOfCase": "Submitted" }',
+        badExample:
+          '// Manual step 7, Expected: the status is "Submitted"\n"Submit": { "StatusOfCase": "Pending" }',
+      },
+      {
+        title: "Point out checkpoints the manual test does not have",
+        severity: "nit",
+        rationale:
+          'Read the issue file of the test case this script automates: the Test issue that lists this script among its files. Report a checkpoint (a "VP: Verify ..." or a verify call) that belongs to none of its Test steps. Ask the author to confirm it, and to update the manual test when the checkpoint is worth keeping.\n\nThese are not extra: a check that a screen is displayed or completed on the way to the next one, and everything in the preparation and pre-condition blocks.\n\nDo not comment on how the script is written. Report nothing when there is no issue file or it has no Test steps.',
+        fileScope: ["**/*.groovy"],
       },
       {
         title: "Follow what the other linked issues changed",
         severity: "minor",
         rationale:
-          "A story, a task or a later comment can change the expected behaviour after the manual steps were written. Read the comments of the test case and the issue files linked to it that are not a Bug or a Defect.\n\nWhen one of them changes a step, an expected result or data this script uses, comment on the line it affects and say what changed. When it disagrees with the manual steps, say so and ask which one is right; do not choose.\n\nSay nothing about an issue that does not change the script.",
-        fileScope: ["**/*.groovy"],
+          "A story, a task or a later comment can change a step or an expected result after the manual test was written. Read the comments of the test case and the issue files linked to it that are not a Bug or a Defect.\n\nReport only a change to a step, an expected result or a value that the script or its JSON data does not follow yet. Write the issue key and what changed. When the issue disagrees with the manual test, say so and ask which one is right; do not choose.\n\nDo not comment on how the script is written. Say nothing about an issue that changes no step, expected result or value.",
+        fileScope: ["**/*.groovy", "**/*.json"],
       },
     ],
   },

@@ -45,7 +45,7 @@ describe("starter rule sets", () => {
 
   it("looks a starter up by key", () => {
     expect(starterByKey("manual-test")?.name).toBe(
-      "Manual test and linked issues",
+      "Katalon - Align manual with automation script",
     );
     expect(starterByKey("nope")).toBeUndefined();
   });

@@ -250,14 +250,14 @@ describe("starter sets", () => {
     if (!first.ok || !second.ok) throw new Error("add failed");
     const a = (await getRuleSet(first.id))!;
     expect(a).toMatchObject({
-      name: "Manual test and linked issues",
+      name: "Katalon - Align manual with automation script",
       enabled: true,
       scope: "all",
       repos: [],
     });
     expect(a.rules.length).toBeGreaterThanOrEqual(5);
     expect((await getRuleSet(second.id))!.name).toBe(
-      "Manual test and linked issues (2)",
+      "Katalon - Align manual with automation script (2)",
     );
 
     await saveRule(first.id, rule("Mine"));

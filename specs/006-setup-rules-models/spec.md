@@ -83,7 +83,7 @@ As the developer, I decide for each rule set whether it applies to **all reposit
 
 ### User Story 4 - Start from a starter rule set (Priority: P2)
 
-As the developer, I can add the starter rule set (manual test and linked issues) as a starting point. The starter set arrives as my own ordinary rule set that I can edit, rename, duplicate or delete.
+As the developer, I can add the starter rule set ("Katalon - Align manual with automation script") as a starting point. The starter set arrives as my own ordinary rule set that I can edit, rename, duplicate or delete.
 
 **Why this priority**: Writing the first rules from nothing is the main reason to postpone setup. Starter sets turn an empty page into a working library in one step.
 
@@ -169,7 +169,7 @@ As the developer, I export a rule set to a Markdown file to keep it, reuse it on
 - **FR-009**: Repositories for a selected scope MUST be pickable from the repositories the app already knows (Setup → Repositories) and addable by name in the form `owner/name`.
 - **FR-010**: The **Effective rules preview** MUST take a repository and list the enabled rule sets that apply to it with their rules (title, severity, file scope), and separately list the sets left out with the reason. The result MUST be the same selection that the run panel of features 007 and 008 pre-ticks.
 - **FR-011**: The preview MUST flag **duplicates** and **severity conflicts** between applicable rules, using only a deterministic comparison (same title ignoring letter case and extra spaces, and overlapping file scopes: either has none, or they share an identical pattern), and MUST show which rules are involved and why. It MUST NOT start an AI run to find conflicts.
-- **FR-012**: The app MUST offer one starter rule set, manual test and linked issues: a script compared with its manual test steps and the linked Jira issues of feature 011 (changed 2027-01-01; it replaces general practice, TypeScript, Groovy/Katalon and security); adding one MUST create an independent, editable copy, and the starter MUST stay unchanged.
+- **FR-012**: The app MUST offer one starter rule set, "Katalon - Align manual with automation script": the manual test steps and the linked Jira issues of feature 011, checked one by one against the script's actions, checkpoints and values (changed 2027-01-01; it replaces general practice, TypeScript, Groovy/Katalon and security); adding one MUST create an independent, editable copy, and the starter MUST stay unchanged.
 - **FR-013**: Export MUST produce one plain Markdown file per rule set with a small header block (format version and set name) followed by one section per rule; the format MUST be documented so a future shared version can read the same files.
 - **FR-014**: Import MUST validate the whole file before creating anything, show a preview with warnings, create the set only after confirmation, never overwrite an existing set, and name the problem and its location when it refuses a file.
 - **FR-015**: Export followed by import MUST reproduce the set's name, rules, severities, file scopes, rationales and examples exactly.
@@ -197,7 +197,7 @@ As the developer, I export a rule set to a Markdown file to keep it, reuse it on
 
 - **Rule set**: A named group of my rules. Has a name (unique ignoring case), an enabled state, and a scope (all repositories, or a list of selected repositories). Owns zero to 100 rules.
 - **Rule**: One review guideline belonging to one rule set. Has a title, a description/rationale, a default severity (blocker, major, minor, nit), an optional file scope (one or more path patterns), an optional good example and an optional bad example (one of each at most).
-- **Starter rule set**: A rule set shipped with the app (manual test and linked issues). Read-only; adding one copies it into a normal rule set.
+- **Starter rule set**: A rule set shipped with the app ("Katalon - Align manual with automation script"). Read-only; adding one copies it into a normal rule set.
 - **Rule set file**: The exported or imported Markdown form of one rule set: format version and name in a small header block, then one section per rule.
 - **Effective rules**: The computed result for one repository: the enabled rule sets that apply, their rules, the sets left out with reasons, and any flagged conflicts. Not stored.
 - **Model**: One model reported by Copilot CLI: an identifier, a name, a description, a usage cost and a label (auto, custom provider, or ordinary). Not stored except as the last list read.
