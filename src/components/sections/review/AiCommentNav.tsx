@@ -22,12 +22,25 @@ export function AiCommentNav() {
     ).length ?? 0;
 
   useEffect(() => {
+    let box: HTMLElement | null = null;
+    let timer = 0;
+    const count = () =>
+      setAt(box ? commentBoxes(AI_COMMENT).indexOf(box) + 1 : 0);
     const follow = (event: FocusEvent) => {
-      const box = (event.target as Element).closest<HTMLElement>(ANY_COMMENT);
-      if (box) setAt(commentBoxes(AI_COMMENT).indexOf(box) + 1);
+      const next = (event.target as Element).closest<HTMLElement>(ANY_COMMENT);
+      if (!next || next === box) return;
+      box = next;
+      // After the next paint: finding the boxes in a large diff would delay the click that moved the focus.
+      requestAnimationFrame(() => {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(count);
+      });
     };
     document.addEventListener("focusin", follow);
-    return () => document.removeEventListener("focusin", follow);
+    return () => {
+      document.removeEventListener("focusin", follow);
+      window.clearTimeout(timer);
+    };
   }, []);
 
   if (total === 0) return null;
