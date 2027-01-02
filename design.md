@@ -55,6 +55,8 @@ Each role has a mark colour `--color-<role>` and a fill `--color-<role>-bg`. **C
 | Label (FR-006)  | `label-draft`, `label-new`, `label-changed`                 | The text itself: "Draft", "New", "New changes since my review", set in a pill                                                                                                                            |
 | Other           | `destructive`                                               | An icon and the verb, never colour alone; reserved for actions that delete or overwrite                                                                                                                  |
 
+Syntax (feature 004, FR-031): diff code takes `--color-syntax-keyword`, `-string`, `-number`, `-comment` and `-title` as text colours on the diff rows. They carry no meaning of their own, so they need no marker.
+
 ## Type and density
 
 - Figtree for everything people read, JetBrains Mono for code, file paths, branch names and commit ids. Tabular numerals on counts (`.tabular`).

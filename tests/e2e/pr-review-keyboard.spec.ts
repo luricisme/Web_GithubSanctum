@@ -54,6 +54,70 @@ test.describe("@stateful", () => {
     expect(await focusedId(page)).toBe(ids[0]);
   });
 
+  test("j starts from what is on screen once I have scrolled away", async ({
+    page,
+  }) => {
+    await page.keyboard.press("j");
+    const first = await focusedId(page);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect(boxes(page).last()).not.toBeInViewport();
+    await page.keyboard.press("j");
+    const nearest = await focusedId(page);
+    expect(nearest).not.toBe(first);
+    expect(nearest).toBe(
+      await boxes(page).last().getAttribute("data-comment-id"),
+    );
+  });
+
+  test("the buttons beside the tabs step through the AI comments only", async ({
+    page,
+  }) => {
+    const nav = page.getByTestId("ai-comment-nav");
+    const next = nav.getByRole("button", { name: "Next AI comment" });
+    const ai = page.locator(
+      'main article[data-comment-id][data-source="ai"]:visible',
+    );
+    const total = await ai.count();
+    expect(total).toBeGreaterThan(0);
+    await expect(nav).toContainText(`AI ${total}`);
+    // In reach from the end of the page, and it opens a closed file.
+    const file = page.locator(
+      'details[data-file-path="src/checkout/schema.ts"]',
+    );
+    await file.evaluate((el) => ((el as HTMLDetailsElement).open = false));
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect(next).toBeInViewport();
+    await nav.getByRole("button", { name: "Previous AI comment" }).click();
+    await expect(ai.last()).toBeFocused();
+    await expect(ai.last()).toBeInViewport();
+    await expect(nav).toContainText(`AI ${total}/${total}`);
+    await next.click();
+    await expect(nav.getByRole("status")).toHaveText(
+      "This is the last AI comment.",
+    );
+    await page.getByRole("tab", { name: "Conversation" }).click();
+    await expect(nav).toBeHidden();
+  });
+
+  test("quick presses each go one AI comment further, past my own", async ({
+    page,
+  }) => {
+    await fixtureAction({ name: "seedLargeDraft" });
+    await page.goto("/pr/harbor-co/atlas/5000?tab=files");
+    await page
+      .locator("[data-pr-frame][data-hydrated]")
+      .waitFor({ state: "attached" });
+    // In a PR this large the file of the comments starts closed; the first press opens it.
+    await expect(boxes(page)).toHaveCount(0);
+    const nav = page.getByTestId("ai-comment-nav");
+    const next = nav.getByRole("button", { name: "Next AI comment" });
+    // Every third comment of the 50 is mine, so the third AI comment is the fourth box.
+    for (let i = 0; i < 3; i += 1) await next.click();
+    await expect(nav).toContainText("AI 3/34");
+    await expect(boxes(page).nth(3)).toBeFocused();
+    await expect(boxes(page).nth(3)).toBeInViewport();
+  });
+
   test("the focus ring is visible on the box in focus", async ({ page }) => {
     await page.keyboard.press("j");
     const outline = await page.evaluate(() => {

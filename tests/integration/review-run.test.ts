@@ -620,9 +620,7 @@ describe("only changes since my last review", () => {
 });
 
 describe("starting the AI part over", () => {
-  it("removes the unedited AI comments of earlier runs, keeps mine and edited ones, and does not re-add a deleted finding", async () => {
-    const { draft } = { draft: null };
-    void draft;
+  it("keeping does not re-add a deleted finding; starting over forgets deleted ones and keeps edited ones", async () => {
     await run(
       depsFor([
         {
@@ -645,27 +643,38 @@ describe("starting the AI part over", () => {
       db,
     );
 
-    // keep earlier findings: nothing new is added, the deleted one is not re-raised
-    await run(
-      depsFor([
-        {
-          answer: {
-            findings: [
-              finding(),
-              finding({ path: "b.txt", line: 1, rule: null }),
-            ],
-          },
+    // keep earlier findings: the model is shown both, and neither is added again
+    const keep = depsFor([
+      {
+        answer: {
+          findings: [
+            finding(),
+            finding({ path: "b.txt", line: 1, rule: null }),
+          ],
         },
-      ]),
-    );
+      },
+    ]);
+    const prompts: string[] = [];
+    const spy = (deps: ReviewDeps): ReviewDeps => ({
+      ...deps,
+      startRun: (i) => {
+        prompts.push(i.prompt);
+        return deps.startRun(i);
+      },
+    });
+    await run(spy(keep));
+    expect(prompts[0]).toContain("DELETED (wrong)");
+    expect(prompts[0]).toContain("My own words.");
     expect(await commentsOf()).toHaveLength(2);
 
-    // start over: the unedited, still-active AI comments go (none here: one is edited, one is deleted)
-    await run(depsFor([{ answer: { findings: [] } }]), { restart: true });
-    expect((await commentsOf()).map((c) => [c.id, c.state])).toEqual([
-      [first.id, "deleted"],
-      [second.id, "active"],
-    ]);
+    // start over: the deleted one is gone and may be raised again, the edited one stays
+    const over = depsFor([{ answer: { findings: [finding()] } }]);
+    await run(spy(over), { restart: true });
+    expect(prompts[1]).not.toContain("Earlier comments");
+    const after = await commentsOf();
+    expect(after.map((c) => c.state)).toEqual(["active", "active"]);
+    expect(after[0].id).toBe(second.id);
+    expect(after[1].id).not.toBe(first.id);
   });
 });
 

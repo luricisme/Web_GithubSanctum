@@ -95,6 +95,8 @@ export function FileSection({
 }: Props) {
   const threads = threadCountOf(placement);
   const diff = file.diff;
+  // On a PR of many files only those that start open are coloured.
+  const plain = skipUnseen && !open;
   return (
     <NoteLinks>
       {marks ? (
@@ -144,6 +146,7 @@ export function FileSection({
                   now={now}
                   newIds={newIds}
                   skipUnseen={skipUnseen}
+                  plain={plain}
                 />
               </div>
               {/* Two columns do not fit on a phone: the same lines, unified, below 768 px. */}
@@ -156,6 +159,7 @@ export function FileSection({
                   now={now}
                   newIds={newIds}
                   skipUnseen={skipUnseen}
+                  plain={plain}
                   idPrefix="m-"
                 />
               </div>
@@ -169,6 +173,7 @@ export function FileSection({
               now={now}
               newIds={newIds}
               skipUnseen={skipUnseen}
+              plain={plain}
             />
           )
         ) : (

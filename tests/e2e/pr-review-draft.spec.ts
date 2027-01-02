@@ -188,6 +188,29 @@ test.describe("@stateful", () => {
     ).toHaveCount(0);
   });
 
+  for (const layout of ["unified", "split"] as const)
+    test(`dragging over line numbers comments on that range (${layout})`, async ({
+      page,
+    }) => {
+      if (layout === "split") {
+        await page.getByRole("button", { name: "split", exact: true }).click();
+        await expect(
+          schema(page).getByRole("columnheader", { name: "Old code" }),
+        ).toBeAttached();
+      }
+      const number = (line: number) =>
+        schema(page).getByRole("button", {
+          name: `Add a comment on line ${line}`,
+        });
+      await number(2).last().hover();
+      await page.mouse.down();
+      await number(4).last().hover();
+      await page.mouse.up();
+      await expect(
+        page.getByTestId("composer").getByLabel(/Comment on lines 2 to 4/),
+      ).toBeVisible();
+    });
+
   test("with GitHub unreachable the draft is still shown and editable, and a review says it needs GitHub", async ({
     page,
   }) => {

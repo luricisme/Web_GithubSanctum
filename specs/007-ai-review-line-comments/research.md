@@ -264,9 +264,10 @@ section of Setup gets a feature. `docs/product.md` records the gap (spec FR-041)
 
 ## R19. Re-run, duplicates and "similar thread"
 
-**Decision.** *Keep earlier findings* adds new ones; *Start the AI part over* removes the unedited `ai`
-comments of earlier runs outright (they do not go to the deleted list, because the user asked for a
-fresh start; their outcome is recorded as `replaced`) and keeps `mine`, `github_pending` and edited ones. A new finding is skipped when an existing
+**Decision.** *Keep earlier findings* adds new ones; *Start the AI part over* removes the `ai`
+comments of earlier runs outright, including the deleted ones (the user asked for a fresh start, so nothing
+old is listed or holds a new finding back; an unposted one without an outcome is recorded as `replaced`), and
+keeps `mine`, `github_pending` and edited ones that were not deleted. With *Keep earlier findings*, the prompt also lists the draft's comments on the batch's files, deleted ones with their reason, inside the untrusted-data block, and tells the model not to report them again (at most 150 lines of 400 characters). A new finding is still skipped when an existing
 or deleted comment has the same `(path, side, line, rule)`. "Similar thread exists" compares the
 finding's path and line range with open threads of other reviewers (`src/lib/review/similar.ts`, pure,
 overlap on the same side), and stores the thread id.

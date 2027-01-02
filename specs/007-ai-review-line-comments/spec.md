@@ -17,6 +17,10 @@
 - Q: What happens to a draft that still holds unsent comments when its PR is merged or closed? → A: The PR's other local data is removed as in D18, but the draft is kept read-only until I discard it or 30 days after the PR closed, whichever comes first; it cannot be submitted.
 - Q: When some findings of an AI answer point at lines that are not in the diff, are only those findings dropped or is the whole run treated as failed? → A: Only the bad findings are dropped; the valid ones go into the draft, with a notice of how many were dropped and a short list (file, line) to read. An answer that cannot be read at all, or fails its structure check, still fails the whole run.
 
+### Session 2027-01-03
+
+- Q: How does a reviewer who does not know the j and k keys get to the AI comments from deep in the files? → A: Previous and next buttons for the AI comments stay in the sticky row of the tabs, with the position ("AI 3/12"). Stepping starts from what is on screen, not from the first comment (FR-037).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Review a PR with AI and see the findings on the code (Priority: P1)
@@ -181,6 +185,7 @@ As a reviewer who goes through many findings, I move with the keyboard: next and
 3. **Given** I press `?`, **When** the list opens, **Then** it shows every shortcut available on this screen, and closing it returns focus where it was.
 4. **Given** I am typing in a text box, **When** I press a shortcut key, **Then** it is typed as text and no action runs.
 5. **Given** a user who does not use the keyboard shortcuts, **When** they use the screen, **Then** every action is available through visible controls with accessible names.
+6. **Given** I am anywhere in the files of a PR with AI comments, **When** I press the next or previous AI comment button beside the tabs, **Then** the nearest AI comment in that direction comes into view with its line of code, and the row shows its number out of the total.
 
 ---
 
@@ -261,7 +266,7 @@ As a reviewer who goes through many findings, I move with the keyboard: next and
 - **FR-020**: A suggested change MUST be accepted only on added or changed lines of the right side, and MUST be sent as a GitHub suggestion block.
 - **FR-021**: Every comment MUST be checked against GitHub's comment length limit when saved.
 - **FR-022**: Each comment MUST know the commit it was anchored to. When the PR head moves, comments from earlier runs MUST be marked possibly out of date, and a comment whose line is no longer in the current diff MUST be marked not anchored, shown in the side panel, and blocked from submit until re-anchored to another line of the current diff or dropped.
-- **FR-023**: A new run on a PR that has a draft MUST ask whether to keep the earlier findings or start the AI part over; it MUST never remove my own comments, pending-review comments, or findings I edited, and MUST NOT add a finding at the same file, line and rule as an existing or deleted one.
+- **FR-023**: A new run on a PR that has a draft MUST ask whether to keep the earlier findings or start the AI part over; it MUST never remove my own comments, pending-review comments, or findings I edited, and MUST NOT add a finding at the same file, line and rule as an existing or deleted one. When the earlier findings are kept, the run MUST show the model the draft's comments and the deleted ones with their reason, so it does not report them again; starting over MUST show it none.
 
 **Submit**
 
@@ -284,7 +289,7 @@ As a reviewer who goes through many findings, I move with the keyboard: next and
 **Save as rule and shortcuts**
 
 - **FR-036**: Every comment box MUST offer **Save as rule**, which opens the Setup rule form prefilled with a title, the comment text as rationale and the finding's severity, lets me choose any of my rule sets or create one, enforces the same limits and uniqueness as Setup, and creates a rule only after I confirm; the draft comment MUST remain unchanged.
-- **FR-037**: The review screen MUST offer keyboard shortcuts for next and previous comment, edit, delete and restore, plus `?` to list them; shortcuts MUST NOT fire while a text field has focus, and every action MUST also be available through a visible control with an accessible name.
+- **FR-037**: The review screen MUST offer keyboard shortcuts for next and previous comment, edit, delete and restore, plus `?` to list them; shortcuts MUST NOT fire while a text field has focus, and every action MUST also be available through a visible control with an accessible name. While the draft has AI comments, the sticky row of the tabs MUST show previous and next buttons for them on Files changed, with the position and the total. A step, by key or button, MUST start from the comment I am at while it is on screen and otherwise from what is on screen, and MUST open a closed file that holds the target.
 
 **Records, privacy and docs**
 

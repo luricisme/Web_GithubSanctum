@@ -130,6 +130,7 @@ batches per run, a few hundred comments in a draft.
 | `FindingsPanel` (side list, next/previous, deleted list, dropped list, stale/not-anchored marks) | extends `ThreadPanel` (new tab inside the same panel) | `bg-paper`, `text-ink`, `text-muted` | no |
 | `SubmitDialog` (comments, verdict, summary, draft a summary, pending-review notice, blocked list) | shadcn `dialog` + project controls | `bg-paper`, `shadow-pop`, `border-rule` | no |
 | `SaveAsRuleDialog` (reuses 006 `RuleForm`) | shadcn `dialog` + existing `RuleForm` | as 006 | no |
+| `AiCommentNav` (previous / next AI comment in the sticky tab row, added 2027-01-03, FR-037) | custom on `Button` | `pastel-sky`, `text-ink` | no |
 | `ShortcutHelp` (`?` list) | shadcn `dialog` | `font-mono` for keys | no |
 | `ClosedDrafts` page `/drafts` (list, read-only comments, Discard) | custom on project controls | `bg-paper`, `text-ink`, `bw-hair` | no |
 | Inbox link "Drafts of closed PRs (n)" | custom link in `InboxHeader` | `text-accent` | no |

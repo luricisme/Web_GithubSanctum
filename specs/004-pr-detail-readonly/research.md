@@ -290,3 +290,15 @@ proven offline are marked **verify**; each has a task in `tasks.md` and a step i
 - `router.refresh()` re-fetches data and re-renders Server Components while keeping client state
   and scroll position; it does not invalidate server-side caches, and the page uses none, so Refresh
   reaches GitHub again.
+
+## R15. Syntax colouring of the diff (2027-01-02, FR-031)
+
+- **Decision**: `DiffTable` (server) tokenizes with `lowlight` (highlight.js grammars: the common set
+  plus Groovy) and adds `[category, text]` pairs to each diff line; `DiffRows` renders them as spans
+  with token classes. The old and new side of each hunk are tokenized apart, so a removed line cannot
+  open a string that colours the added ones. No grammar or library reaches the browser.
+- **Limits**: a hunk is all that is known, so one starting inside a multi-line comment or string can be
+  miscoloured; a patch over 100,000 characters stays plain. On a PR of more
+  than 50 files only the files that start open are coloured: colouring all 300 files of F6 took its page from
+  11.0 to 13.9 MB and from 147,000 to 252,000 nodes, and broke the 5 s and INP budgets in CI.
+- **Rejected**: Shiki (async, heavy), a highlight.js CSS theme (hardcoded colours).

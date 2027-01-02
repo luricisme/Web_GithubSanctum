@@ -64,6 +64,15 @@
   --color-diff-context-bg: var(--color-paper-3);
   --color-diff-highlight: var(--color-ink);
   --color-diff-highlight-bg: light-dark(oklch(94% 0.07 95), oklch(33% 0.06 95));
+  /* Syntax colours of diff code (feature 004, FR-031): text on the diff rows. */
+  --color-syntax-keyword: light-dark(oklch(48% 0.17 25), oklch(80% 0.11 25));
+  --color-syntax-string: light-dark(oklch(42% 0.11 250), oklch(86% 0.07 230));
+  --color-syntax-number: light-dark(oklch(48% 0.16 265), oklch(79% 0.1 260));
+  --color-syntax-comment: light-dark(
+    oklch(47% 0.005 260),
+    oklch(72% 0.005 260)
+  );
+  --color-syntax-title: light-dark(oklch(46% 0.17 305), oklch(81% 0.1 305));
   --color-ci-passing: var(--color-on-pastel);
   --color-ci-passing-bg: var(--pastel-green);
   --color-ci-failing: var(--color-on-pastel);

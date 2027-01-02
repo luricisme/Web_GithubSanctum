@@ -27,7 +27,9 @@ export function Composer({
   const actions = useDraftActions();
   const [body, setBody] = useState("");
   const [wantsSuggestion, setWantsSuggestion] = useState(false);
-  const [suggestion, setSuggestion] = useState(replaced.join("\n"));
+  // Until it is typed in, the suggestion follows the lines: the range can change while the box is open.
+  const [typed, setSuggestion] = useState<string | null>(null);
+  const suggestion = typed ?? replaced.join("\n");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);

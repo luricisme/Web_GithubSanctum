@@ -1,6 +1,13 @@
 "use client";
 
-import { Fragment, useMemo, useState, type ReactNode } from "react";
+import {
+  Fragment,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import {
   computeNotes,
   rowNotes,
@@ -49,6 +56,14 @@ type ComposerState = {
   startLine?: number;
 };
 
+/** Lines being dragged over: one side of one hunk, as a comment's range must be. */
+type Drag = {
+  side: "LEFT" | "RIGHT";
+  hunk: number;
+  from: number;
+  to: number;
+};
+
 type DraftFile = {
   path: string;
   comments: readonly DraftCommentView[];
@@ -59,7 +74,39 @@ type DraftFile = {
   composer: ComposerState | null;
   open: (side: "LEFT" | "RIGHT", line: number, extend: boolean) => void;
   close: () => void;
+  drag: Drag | null;
+  press: (
+    event: MouseEvent,
+    side: "LEFT" | "RIGHT",
+    line: number | null,
+    hunk: number,
+  ) => void;
+  enter: (line: DiffLine | null, hunk: number) => void;
 };
+
+/** Whether this side of the line is among those dragged over, or those the open composer covers. */
+function isPicked(
+  draft: DraftFile,
+  side: "LEFT" | "RIGHT",
+  line: DiffLine | null,
+  hunk: number,
+): boolean {
+  const n = side === "LEFT" ? line?.oldLine : line?.newLine;
+  const { drag, composer } = draft;
+  if (n === null || n === undefined) return false;
+  if (drag)
+    return (
+      drag.side === side &&
+      drag.hunk === hunk &&
+      n >= Math.min(drag.from, drag.to) &&
+      n <= Math.max(drag.from, drag.to)
+    );
+  return (
+    composer?.side === side &&
+    n >= (composer.startLine ?? composer.line) &&
+    n <= composer.line
+  );
+}
 
 /** The composer under its line, when this line is where it was opened. */
 function composerUnder(
@@ -176,6 +223,30 @@ const ROW = {
   note: "bg-paper-2 text-muted",
 } as const;
 
+const SYNTAX = {
+  keyword: "text-syntax-keyword",
+  string: "text-syntax-string",
+  number: "text-syntax-number",
+  comment: "text-syntax-comment",
+  title: "text-syntax-title",
+} as const;
+
+function code(line: DiffLine): ReactNode {
+  if (!line.tokens) return line.text;
+  return line.tokens.map(([kind, text], index) =>
+    kind ? (
+      <span key={index} className={SYNTAX[kind]}>
+        {text}
+      </span>
+    ) : (
+      text
+    ),
+  );
+}
+
+// Wins over the add/remove tint of the number cell.
+const PICKED = "bg-diff-highlight-bg! text-diff-highlight!";
+
 const SIGN = { add: "+", remove: "-", context: " ", note: "" } as const;
 const WORD = {
   add: "Added",
@@ -234,7 +305,9 @@ function UnifiedHunk({
   draft,
   ctx,
   base,
+  at,
 }: {
+  at: number;
   hunk: Hunk;
   threads: ThreadNodes;
   draft: DraftFile;
@@ -252,10 +325,16 @@ function UnifiedHunk({
       {hunk.lines.map((line, index) => {
         const mark = ctx.marks[base + index];
         const ids = mark?.ids.join(" ");
+        const side = line.kind === "remove" ? "LEFT" : "RIGHT";
+        const number = side === "LEFT" ? line.oldLine : line.newLine;
+        const picked = isPicked(draft, side, line, at);
+        const press = (event: MouseEvent) =>
+          draft.press(event, side, number, at);
         return (
           <Fragment key={index}>
             <tr
               className={cn(ROW[line.kind], "group/row")}
+              onMouseEnter={() => draft.enter(line, at)}
               data-range={ids || undefined}
               data-range-ai={
                 mark?.ids.some((id) => ctx.byId.get(id)?.source === "ai")
@@ -265,13 +344,19 @@ function UnifiedHunk({
               data-range-first={mark?.first.join(" ") || undefined}
               data-range-last={mark?.last.join(" ") || undefined}
             >
-              <td className={numberCell}>
+              <td
+                className={cn(numberCell, picked && PICKED)}
+                onMouseDown={press}
+              >
                 {line.kind === "remove" ? (
                   <AddButton draft={draft} side="LEFT" line={line.oldLine} />
                 ) : null}
                 {line.oldLine}
               </td>
-              <td className={numberCell}>
+              <td
+                className={cn(numberCell, picked && PICKED)}
+                onMouseDown={press}
+              >
                 {line.kind !== "remove" ? (
                   <AddButton draft={draft} side="RIGHT" line={line.newLine} />
                 ) : null}
@@ -282,7 +367,7 @@ function UnifiedHunk({
                 <span className="sr-only">{WORD[line.kind]}</span>
               </td>
               <td className={cn(codeCell, ids && "range-cell relative")}>
-                {line.text}
+                {code(line)}
                 {mark?.first.map((id) => {
                   const note = ctx.byId.get(id)!;
                   return (
@@ -325,10 +410,12 @@ function SplitCells({
   line,
   side,
   draft,
+  at,
 }: {
   line: DiffLine | null;
   side: "left" | "right";
   draft: DraftFile;
+  at: number;
 }) {
   if (!line) {
     return (
@@ -340,20 +427,23 @@ function SplitCells({
   }
   const number = side === "left" ? line.oldLine : line.newLine;
   // On the right side a context line is context; a removed line never appears there.
+  const own = side === "left" ? "LEFT" : "RIGHT";
+  const picked = isPicked(draft, own, line, at);
+  const enter = () => draft.enter(line, at);
   return (
     <>
-      <td className={cn(numberCell, ROW[line.kind])}>
-        <AddButton
-          draft={draft}
-          side={side === "left" ? "LEFT" : "RIGHT"}
-          line={number}
-        />
+      <td
+        className={cn(numberCell, ROW[line.kind], picked && PICKED)}
+        onMouseDown={(event) => draft.press(event, own, number, at)}
+        onMouseEnter={enter}
+      >
+        <AddButton draft={draft} side={own} line={number} />
         {number}
       </td>
-      <td className={cn(codeCell, ROW[line.kind])}>
+      <td className={cn(codeCell, ROW[line.kind])} onMouseEnter={enter}>
         <span aria-hidden="true">{SIGN[line.kind]}</span>
         <span className="sr-only">{WORD[line.kind]} </span>
-        {line.text}
+        {code(line)}
       </td>
     </>
   );
@@ -364,11 +454,13 @@ function SplitHunk({
   threads,
   draft,
   ctx,
+  at,
 }: {
   hunk: Hunk;
   threads: ThreadNodes;
   draft: DraftFile;
   ctx: NoteCtx;
+  at: number;
 }) {
   return (
     <>
@@ -380,8 +472,8 @@ function SplitHunk({
       {pairForSplit(hunk.lines).map((row, index) => (
         <Fragment key={index}>
           <tr className="group/row">
-            <SplitCells line={row.left} side="left" draft={draft} />
-            <SplitCells line={row.right} side="right" draft={draft} />
+            <SplitCells line={row.left} side="left" draft={draft} at={at} />
+            <SplitCells line={row.right} side="right" draft={draft} at={at} />
           </tr>
           <UnderRows
             nodes={[
@@ -409,6 +501,8 @@ function SplitHunk({
                 { left: false, right: true },
                 ctx,
               ),
+              ...composerUnder(draft, row.left, { left: true, right: false }),
+              ...composerUnder(draft, row.right, { left: false, right: true }),
             ]}
             columns={4}
           />
@@ -436,6 +530,10 @@ export function DiffRows({
   const comments = useFileComments(path);
   const canAdd = useCanAdd();
   const [composer, setComposer] = useState<ComposerState | null>(null);
+  const [drag, setDrag] = useState<Drag | null>(null);
+  // The press in progress. It is state (`drag`) only once it reaches a second line: a plain click on a
+  // + would otherwise draw the whole file three times (press, release, click).
+  const pressed = useRef<Drag | null>(null);
   const draft: DraftFile = {
     path,
     comments,
@@ -443,10 +541,42 @@ export function DiffRows({
     canAdd,
     composer,
     close: () => setComposer(null),
+    drag,
+    // The mouse drags over lines; Shift-click stays the way to pick a range by keyboard or touch.
+    press: (event, side, line, hunk) => {
+      if (!canAdd || line === null || event.button !== 0 || event.shiftKey)
+        return;
+      event.preventDefault(); // no text selection while dragging
+      pressed.current = { side, hunk, from: line, to: line };
+      const onButton = (event.target as Element).closest("button") !== null;
+      const release = () => {
+        const range = pressed.current;
+        pressed.current = null;
+        setDrag(null);
+        // A plain click on a + opens the composer by itself.
+        if (!range || (onButton && range.from === range.to)) return;
+        const line = Math.max(range.from, range.to);
+        const startLine = Math.min(range.from, range.to);
+        setComposer({
+          side,
+          line,
+          startLine: startLine === line ? undefined : startLine,
+        });
+      };
+      window.addEventListener("mouseup", release, { once: true });
+    },
+    enter: (line, hunk) => {
+      const range = pressed.current;
+      if (range?.hunk !== hunk) return;
+      const to = range.side === "LEFT" ? line?.oldLine : line?.newLine;
+      if (to === null || to === undefined || to === range.to) return;
+      pressed.current = { ...range, to };
+      setDrag(pressed.current);
+    },
     // Shift-click on a second line of the same side extends the comment to a range (spec FR-019).
     open: (side, line, extend) =>
       setComposer((current) =>
-        extend && current && current.side === side && side === "RIGHT"
+        extend && current && current.side === side
           ? {
               side,
               startLine: Math.min(current.startLine ?? current.line, line),
@@ -518,6 +648,7 @@ export function DiffRows({
             threads={threads}
             draft={draft}
             ctx={ctx}
+            at={index}
           />
         ) : (
           <UnifiedHunk
@@ -527,6 +658,7 @@ export function DiffRows({
             draft={draft}
             ctx={ctx}
             base={at}
+            at={index}
           />
         );
       })}

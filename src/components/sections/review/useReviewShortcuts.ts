@@ -6,6 +6,7 @@ import {
   isTypingTarget,
   type ShortcutAction,
 } from "@/lib/review/keymap";
+import { ANY_COMMENT, commentBoxes, stepTo } from "./commentSteps";
 import { useDraft } from "./DraftProvider";
 import { useDraftActions } from "./useDraftActions";
 
@@ -14,11 +15,6 @@ import { useDraftActions } from "./useDraftActions";
 // or a dialog is only a key. Movement focuses the box (visible focus ring), opens any <details> around it
 // and scrolls it into view, without animation when the person asked for less motion. The same handlers
 // are the buttons' handlers: every action stays reachable without the keyboard.
-
-const boxes = () =>
-  Array.from(
-    document.querySelectorAll<HTMLElement>("article[data-comment-id]"),
-  ).filter((el) => el.getClientRects().length > 0);
 
 function openAround(element: Element) {
   for (
@@ -42,19 +38,18 @@ export function useReviewShortcuts(
 
   useEffect(() => {
     const go = (step: 1 | -1) => {
-      const list = boxes();
+      const list = commentBoxes(ANY_COMMENT);
       if (list.length === 0)
         return latest.current.announce(
           "There are no comments to move between.",
         );
-      const here =
-        document.activeElement?.closest("article[data-comment-id]") ?? null;
-      const at = here ? list.indexOf(here as HTMLElement) : -1;
-      const to = at === -1 ? (step === 1 ? 0 : list.length - 1) : at + step;
-      if (to < 0) return latest.current.announce("This is the first comment.");
-      if (to >= list.length)
-        return latest.current.announce("This is the last comment.");
-      const target = list[to];
+      const target = stepTo(list, step);
+      if (!target)
+        return latest.current.announce(
+          step === 1
+            ? "This is the last comment."
+            : "This is the first comment.",
+        );
       openAround(target);
       const reduced = window.matchMedia(
         "(prefers-reduced-motion: reduce)",
@@ -64,7 +59,9 @@ export function useReviewShortcuts(
         behavior: reduced ? "auto" : "smooth",
       });
       target.focus({ preventScroll: true });
-      latest.current.announce(`Comment ${to + 1} of ${list.length}.`);
+      latest.current.announce(
+        `Comment ${list.indexOf(target) + 1} of ${list.length}.`,
+      );
     };
     const inFocus = () =>
       document.activeElement?.closest<HTMLElement>(

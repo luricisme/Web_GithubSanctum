@@ -15,7 +15,7 @@ import {
   discardDraft,
   editComment,
   reanchorComment,
-  removeUneditedAiComments,
+  removeEarlierAiComments,
   restoreComment,
   setDraftFields,
 } from "@/server/review/edit";
@@ -537,7 +537,7 @@ describe("editing a draft", () => {
     expect(a.id).toBeGreaterThan(0);
   });
 
-  it("starting the AI part over removes unedited AI comments only, as replaced", async () => {
+  it("starting the AI part over removes unedited and deleted AI comments, as replaced", async () => {
     await ensureDraft("N1", REF, "review");
     const [ai1, ai2, mine] = await insertComments("N1", [
       comment("ai one"),
@@ -549,7 +549,7 @@ describe("editing a draft", () => {
       expectedVersion: ai2.version,
       body: "ai two, edited",
     });
-    const removed = await removeUneditedAiComments("N1");
+    const removed = await removeEarlierAiComments("N1");
     expect(removed).toBe(1);
     const left = (await getDraft("N1"))?.comments.map((c) => c.id);
     expect(left).toEqual([ai2.id, mine.id]);

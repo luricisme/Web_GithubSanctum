@@ -45,7 +45,9 @@ Eight decisions shape the design (details in [research.md](./research.md)):
 React 19, Tailwind v4, shadcn/ui, `@octokit/core`, Zod 4, Drizzle ORM + `postgres`. New:
 `react-markdown` ^10 and `remark-gfm` ^4 (server-side content parsing; not UI or styling libraries,
 see Constitution Check II). shadcn component added: `checkbox`; `tabs`, `button`, `badge`,
-`skeleton`, `label` already exist. No diff, syntax-highlight or virtual-scroll library.
+`skeleton`, `label` already exist. No diff or virtual-scroll library.
+Added 2027-01-02 (FR-031, research R15): `lowlight` ^3 and `highlight.js` ^11 (server-side tokenizing
+only; no styles or components).
 
 **Storage**: Local PostgreSQL via Drizzle. One versioned migration `0002_pr_detail` adds four
 tables and two columns ([data-model.md](./data-model.md)). No credential is stored.
@@ -170,6 +172,7 @@ makes visible, none a violation:
 | `NewMarker` | custom | `--color-label-new*` | no |
 | `FilesView`, `FileList`, `FileSection` (`<details>`) | custom | `--color-paper-2`, `--color-rule` | no |
 | `DiffTable` (unified, split) | custom | `--color-diff-add*`, `--color-diff-remove*`, `--color-diff-context*`, `--color-diff-highlight*`, mono font token | no |
+| Syntax colours in `DiffTable` / `DiffRows` (FR-031) | `lib/pr/highlight.ts` (server, `lowlight`) | `--color-syntax-*` | no |
 | `ThreadBox`, `ThreadComment`, `ThreadState` | custom | `--color-source-github*`, `--color-label-changed*`, `--color-ci-none*`, `--color-ci-pending*` | no |
 | `ThreadPanel` (client) | custom, composes `Button`, `Badge` | `--color-paper-2`, `--color-rule`, `--color-focus` | no |
 | `ViewedToggle`, `DoneToggle` (client, optimistic) | project/shadcn `checkbox` (added), `Button` | `--color-source-mine*` | no |
@@ -265,5 +268,7 @@ bundle holds just the frame, panel and toggles.
 | Item | Why needed | Simpler alternative rejected because |
 |------|------------|--------------------------------------|
 | Two content-parsing dependencies (`react-markdown`, `remark-gfm`), a reading of constitution II | GitHub text is Markdown with tables and task lists; the spec requires formatted text that can never execute (FR-007, FR-024) | Injecting GitHub's `bodyHTML` needs a sanitiser (a second dependency and the main attack surface); a hand-written subset renderer is where tables and nested lists break and bypass. Neither is a UI or styling library as the rule names them. |
+
+| `lowlight` + `highlight.js`, and five new `--color-syntax-*` tokens (FR-031) | Colouring code needs a grammar per language, Groovy included | A hand-written tokenizer is wrong on most languages; Shiki is closer to GitHub but async and much heavier; highlight.js themes would hardcode colours (III). The tokens are a design decision, recorded in `design.md` and `contrast-pairs.json`. |
 
 No Constitution Check item is a violation.

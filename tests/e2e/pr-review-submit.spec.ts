@@ -124,6 +124,20 @@ test.describe("@stateful", () => {
         .first()
         .getByRole("button", { name: "Edit" }),
     ).toHaveCount(0);
+
+    // but I can still comment: it starts a new draft holding only that comment
+    await page
+      .getByRole("region", { name: "Changes in src/checkout/schema.ts" })
+      .getByRole("button", { name: "Add a comment on line 3" })
+      .click();
+    const composer = page.getByTestId("composer");
+    await composer.getByLabel(/Comment on line 3/).fill("One more thing.");
+    await composer.getByRole("button", { name: "Add comment" }).click();
+    await expect(composer).toHaveCount(0);
+    await expect(page.locator("main article[data-source]")).not.toHaveCount(0);
+    await expect(page.locator('main article[data-source="ai"]')).toHaveCount(0);
+    await page.getByTestId("submit-review").click();
+    await expect(dialog(page).getByText("Comments to post (1)")).toBeVisible();
   });
 
   test("deleted comments are left out and counted", async ({ page }) => {

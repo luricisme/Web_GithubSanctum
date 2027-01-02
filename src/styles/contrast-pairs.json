@@ -334,5 +334,125 @@
     "bg": "--color-ai-wash",
     "min": 3,
     "note": "the AI note's edge and thin line on its own background"
+  },
+  {
+    "fg": "--color-syntax-keyword",
+    "bg": "--color-diff-add-bg",
+    "min": 4.5,
+    "note": "keyword in diff code"
+  },
+  {
+    "fg": "--color-syntax-keyword",
+    "bg": "--color-diff-remove-bg",
+    "min": 4.5,
+    "note": "keyword in diff code"
+  },
+  {
+    "fg": "--color-syntax-keyword",
+    "bg": "--color-diff-context-bg",
+    "min": 4.5,
+    "note": "keyword in diff code"
+  },
+  {
+    "fg": "--color-syntax-keyword",
+    "bg": "--color-ai-wash",
+    "min": 4.5,
+    "note": "keyword in diff code"
+  },
+  {
+    "fg": "--color-syntax-string",
+    "bg": "--color-diff-add-bg",
+    "min": 4.5,
+    "note": "string in diff code"
+  },
+  {
+    "fg": "--color-syntax-string",
+    "bg": "--color-diff-remove-bg",
+    "min": 4.5,
+    "note": "string in diff code"
+  },
+  {
+    "fg": "--color-syntax-string",
+    "bg": "--color-diff-context-bg",
+    "min": 4.5,
+    "note": "string in diff code"
+  },
+  {
+    "fg": "--color-syntax-string",
+    "bg": "--color-ai-wash",
+    "min": 4.5,
+    "note": "string in diff code"
+  },
+  {
+    "fg": "--color-syntax-number",
+    "bg": "--color-diff-add-bg",
+    "min": 4.5,
+    "note": "number in diff code"
+  },
+  {
+    "fg": "--color-syntax-number",
+    "bg": "--color-diff-remove-bg",
+    "min": 4.5,
+    "note": "number in diff code"
+  },
+  {
+    "fg": "--color-syntax-number",
+    "bg": "--color-diff-context-bg",
+    "min": 4.5,
+    "note": "number in diff code"
+  },
+  {
+    "fg": "--color-syntax-number",
+    "bg": "--color-ai-wash",
+    "min": 4.5,
+    "note": "number in diff code"
+  },
+  {
+    "fg": "--color-syntax-comment",
+    "bg": "--color-diff-add-bg",
+    "min": 4.5,
+    "note": "comment in diff code"
+  },
+  {
+    "fg": "--color-syntax-comment",
+    "bg": "--color-diff-remove-bg",
+    "min": 4.5,
+    "note": "comment in diff code"
+  },
+  {
+    "fg": "--color-syntax-comment",
+    "bg": "--color-diff-context-bg",
+    "min": 4.5,
+    "note": "comment in diff code"
+  },
+  {
+    "fg": "--color-syntax-comment",
+    "bg": "--color-ai-wash",
+    "min": 4.5,
+    "note": "comment in diff code"
+  },
+  {
+    "fg": "--color-syntax-title",
+    "bg": "--color-diff-add-bg",
+    "min": 4.5,
+    "note": "title in diff code"
+  },
+  {
+    "fg": "--color-syntax-title",
+    "bg": "--color-diff-remove-bg",
+    "min": 4.5,
+    "note": "title in diff code"
+  },
+  {
+    "fg": "--color-syntax-title",
+    "bg": "--color-diff-context-bg",
+    "min": 4.5,
+    "note": "title in diff code"
+  },
+  {
+    "fg": "--color-syntax-title",
+    "bg": "--color-ai-wash",
+    "min": 4.5,
+    "note": "title in diff code"
   }
 ]

@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 // the card around a review thread or a draft comment. It carries the number, the shape and word of its
 // source, and its line label.
 
-const SHAPE: Record<NoteSource, string> = {
+export const SHAPE: Record<NoteSource, string> = {
   // GitHub: a square. AI suggestion: a diamond. Mine: a circle (feature 002, FR-004).
   github: "rounded-control bg-pastel-grey",
   ai: "bg-pastel-sky [clip-path:polygon(50%_0,100%_50%,50%_100%,0_50%)]",

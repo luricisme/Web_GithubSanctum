@@ -255,6 +255,10 @@ Phase 2 builds the shared base once: the schema and migration, the pure limits a
 - US1: the two unit-test tasks, the matcher task and the batches/dedupe/rule-mapping/similar task are in different files and can run together; the prompt, the partition amendment and the `fetchReviewTarget` task are separate files.
 - After US2: US5, US6, US7 and US8 can proceed in parallel by different people, provided the shared files named above are taken one at a time.
 
+## Added 2027-01-03: step through the AI comments (FR-037)
+
+- [X] Add commentSteps.ts (shared by j, k and the buttons) and AiCommentNav.tsx in the tab row of PrFrame; cover them in tests/e2e/pr-review-keyboard.spec.ts; regenerate the visual baselines
+
 ## Implementation Strategy
 
 ### MVP First (User Story 1)
