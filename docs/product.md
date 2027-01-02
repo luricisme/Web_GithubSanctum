@@ -290,10 +290,11 @@ v1. These are the rule sets offered in the AI run panel (6.1.1).
   which sets are left out and why, and flag **duplicates** and **severity conflicts** (same title,
   overlapping file scope). The check compares titles and file scopes only; it does not read meaning
   and starts no AI run (D19).
-- **Starter rule set** ("Katalon - Align manual with automation script") can be added as a starting point and then edited.
-  Its rules check the script against the steps, expected results and values of the manual test, the notes of its
-  defects, and what the team agreed or left open in the comments of the test case and its linked tickets (D28). A
-  copy already added does not change when the starter does.
+- **Starter rule sets**, five for Katalon tests, can be added as a starting point and then edited (D29).
+  The rules of "Katalon - Align manual with automation script" check the script against the steps, expected
+  results and values of the manual test, the notes of its defects, and what the team agreed or left open in the
+  comments of the test case and its linked tickets (D28). The other four check the structure of the script, its
+  code, its JSON data and the shared keywords. A copy already added does not change when the starter does.
 - **Rule stats** (feature 010): per rule, how many findings it produced, how many were posted,
   fixed, deleted (by reason) or not sent, so I can fix or drop noisy rules. A rule is matched by its
   recorded set name and title.
@@ -419,6 +420,7 @@ Measured locally from the activity log and draft history; no telemetry leaves th
 | D26 | 2026-12-31 | **Desktop app (feature 014).** So that other people can use the app without Podman, Node or a terminal: (1) it ships as **one Windows installer** (Electron); Git and Copilot CLI stay separate installs with their own sign-ins. (2) The **database is embedded** and its files live in a **data folder chosen in the installer**, with a default in the user's Windows profile; each person has their own, nothing is shared or synchronised. (3) **Keys are entered in the app**, on first start and in Setup → Connections, saved encrypted for the Windows account, checked before they are saved and never shown again. This replaces the env file of D1 and D24 (8); the classic token and its two scopes stay. (4) Closing the window keeps the app running for the daily fetch (D8). (5) The last web version is kept as release **v0.1.0**. (6) Not included: macOS and Linux, automatic updates, a signed installer, moving the data of the web version over. Constitution 2.0.0. |
 | D27 | 2027-01-01 | **The quick check is removed (feature 015).** The user did not need it, and it repeated under every repository in Setup. The setting, the button and the stored commands and results are gone; old entries stay in Activity. Replaces the quick check part of D2 and point (5) of D25. |
 | D28 | 2027-01-02 | **The discussion in linked tickets (changes D24).** The team discusses a test case in the ticket linked to it, not in the test case. (1) A ticket reached by a link keeps its **10 newest comments**, like a ticket the PR names (before: 3). (2) Project keys of **up to 20 characters** are recognised (before: 10, so a test case with a longer key was skipped without a notice). (3) Still **one step along links**: a ticket that is only mentioned in a comment is not loaded. (4) The starter rule set gets two rules, one for what was **agreed** in the comments and one for questions that are **still open**; steps the manual test leaves to a person are not reported as missing. The app itself knows no project or ticket type by name. |
+| D29 | 2027-01-02 | **Five starter rule sets for Katalon tests.** The review rules the user's team already works with are split by what they look at, so a run can use only the sets that fit the PR: "Katalon - Script structure and steps", "Katalon - Script code quality", "Katalon - JSON test data" and "Katalon - Keywords and page objects", next to "Katalon - Align manual with automation script". Rules that need a command to run (the linter) or that fit one client only are left out. |
 
 
 ## 11. Open questions
