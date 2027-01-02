@@ -25,13 +25,13 @@ export const STARTER_SETS: StarterSet[] = [
     key: "manual-test",
     name: "Katalon - Align manual with automation script",
     description:
-      "Goes through the manual test step by step and checks that the Katalon script handles every action and expected result. Needs linked Jira issues turned on for the repository, and Zephyr keys for the test steps.",
+      "Goes through the manual test step by step and checks that the Katalon script handles every action and expected result, and that its defects are noted. Needs linked Jira issues turned on for the repository, and Zephyr keys for the test steps.",
     rules: [
       {
         title: "Handle every manual step",
         severity: "blocker",
         rationale:
-          "Read the issue file of the test case this script automates: the Test issue that lists this script among its files. The manual test is the guide: go through its Test steps one by one, in order, and find the action that handles each one. Read the whole test before you call something missing, not only the diff: the parent script, all its parts (TC1, TC2), the keywords they call and the JSON data. Match by meaning: the step numbers of the script are not those of the manual test.\n\nReport only a manual step, or a part of it, that no action handles. Write the manual step number and what is missing. Put all gaps that belong to one line in one comment.\n\nDo not comment on how the script is written. Report nothing when there is no issue file or it has no Test steps.",
+          "Read the issue file of the test case this script automates: the Test issue that lists this script among its files. The manual test is the guide: go through its Test steps one by one, in order, and find the action that handles each one. Read the whole test before you call something missing, not only the diff: the parent script, all its parts (TC1, TC2), the keywords they call and the JSON data. Match by meaning: the step numbers of the script are not those of the manual test.\n\nReport only a manual step, or a part of it, that no action handles. One that is commented out with a comment that names an open defect is not missing. Write the manual step number and what is missing. Put all gaps that belong to one line in one comment.\n\nDo not comment on how the script is written. Report nothing when there is no issue file or it has no Test steps.",
         fileScope: ["**/*.groovy"],
         goodExample:
           '// Manual step 5: add one primary beneficiary, then go to the next screen\n"Step 8: Beneficiaries - Add one primary beneficiary"\nPage.As(BeneficiariesPage)\n    .addMultipleRecords(data.Beneficiaries.Primary, 1)\n    .nextScreen()',
@@ -42,7 +42,7 @@ export const STARTER_SETS: StarterSet[] = [
         title: "Have a checkpoint for every expected result",
         severity: "blocker",
         rationale:
-          'Read the issue file of the test case this script automates: the Test issue that lists this script among its files. The manual test is the guide: for each Test step with an Expected text, find the checkpoint that verifies it, a "VP: Verify ..." or a verify call inside a step. When one Expected text names several results, each needs a checkpoint. The label alone does not count: the call under it must check that result. Read the whole test before you call something missing, not only the diff: the parent script, all its parts (TC1, TC2), the keywords they call and the JSON data.\n\nReport only an expected result with no checkpoint, or one that is checked in part. Write the manual step number and the result that is not checked, and comment on the line right after the action of that step. Put all gaps that belong to one line in one comment.\n\nDo not comment on how the script is written. Report nothing when there is no issue file or it has no Test steps.',
+          'Read the issue file of the test case this script automates: the Test issue that lists this script among its files. The manual test is the guide: for each Test step with an Expected text, find the checkpoint that verifies it, a "VP: Verify ..." or a verify call inside a step. When one Expected text names several results, each needs a checkpoint. The label alone does not count: the call under it must check that result. Read the whole test before you call something missing, not only the diff: the parent script, all its parts (TC1, TC2), the keywords they call and the JSON data.\n\nReport only an expected result with no checkpoint, or one that is checked in part. A checkpoint that is commented out with a comment that names an open defect is not missing. Write the manual step number and the result that is not checked, and comment on the line right after the action of that step. Put all gaps that belong to one line in one comment.\n\nDo not comment on how the script is written. Report nothing when there is no issue file or it has no Test steps.',
         fileScope: ["**/*.groovy"],
         goodExample:
           '// Manual step 7, Expected: a submission message is shown and the status is "Submitted"\n"Step 20: Submit the application"\nPage.As(SubmitPage).submitTheApplication(data.Submit)\n\n"VP: Verify the submission message is displayed"\nPage.As(SubmitPage).verifyMessages(data.Submit.Message)\n\n"VP: Verify the status of the case is \'Submitted\'"\nPage.As(ViewMyCasesPage).verifyMyCaseStatusInCaseSection(firstName, lastName, data.Submit.StatusOfCase)',
@@ -59,6 +59,28 @@ export const STARTER_SETS: StarterSet[] = [
           '// Manual step 7, Expected: the status is "Submitted"\n"Submit": { "StatusOfCase": "Submitted" }',
         badExample:
           '// Manual step 7, Expected: the status is "Submitted"\n"Submit": { "StatusOfCase": "Pending" }',
+      },
+      {
+        title: "Note every open defect that affects the test",
+        severity: "major",
+        rationale:
+          'Read the issue file of every linked issue marked OPEN DEFECT and find the manual step or expected result it touches, then the script step that handles it. Read the whole test and its test case (.tc) file, not only the diff.\n\nThe action and the checkpoint stay in the script, so the test fails while the defect is open, and the defect is noted. The note is a line in TC_NOTE, in the description of the test case (.tc) file: "- BUG:KEY:StepN", with ";" between several defects. StepN is the step number of the script, not of the manual test. For a test in parts (TC1, TC2) the note may be in the parent or in the part.\n\nReport:\n- an open defect that touches the test and has no BUG note;\n- a BUG note with a step that is not the one the defect touches;\n- an action or checkpoint that was removed, weakened or commented out because of the defect, with no comment that names its key.\n\nWrite the defect key, the manual step number and the script step. When the .tc file is not in the diff, comment on the script line the defect touches. Say nothing about a defect that does not touch this test or has no issue file.',
+        fileScope: ["**/*.groovy", "**/*.tc"],
+        goodExample:
+          '// .tc file; ABC-9 is open: the status of the case is not updated\nTC_NOTE:\n- Priority:Medium\n- BUG:ABC-9:Step21\n\n// Script: the checkpoint stays on\n"Step 21: Return to the case list"\nPage.As(ApplicationStartupPage).clickMyCases()\n\n"VP: Verify the status of the case is \'Submitted\'"\nPage.As(ViewMyCasesPage).verifyMyCaseStatusInCaseSection(firstName, lastName, data.Submit.StatusOfCase)',
+        badExample:
+          '// .tc file: no BUG note for ABC-9\nTC_NOTE:\n- Priority:Medium\n\n// Script: the checkpoint is off and nothing says why\n"Step 21: Return to the case list"\nPage.As(ApplicationStartupPage).clickMyCases()\n\n//"VP: Verify the status of the case is \'Submitted\'"\n//Page.As(ViewMyCasesPage).verifyMyCaseStatusInCaseSection(firstName, lastName, data.Submit.StatusOfCase)',
+      },
+      {
+        title: "Clean up after a resolved defect",
+        severity: "major",
+        rationale:
+          'Read the issue file of every linked Bug or Defect that has a resolution, and look in the whole test and its test case (.tc) file for what was done because of it. The note is a line in TC_NOTE, in the description of the test case (.tc) file: "- BUG:KEY:StepN", with ";" between several defects. StepN is the step number of the script, not of the manual test. For a test in parts (TC1, TC2) the note may be in the parent or in the part.\n\nWhen the defect was fixed, ask to:\n- remove its entry from the BUG note and keep the other defects on that line;\n- turn on again the action or checkpoint that was commented out or weakened for it;\n- remove the workaround that was added for it, such as an extra step, retry or delay.\n\nWhen the resolution says it will not be fixed, or that it is not a defect, the script may stay as it is; ask whether the manual test needs an update.\n\nReport only what you can point to: the key in a BUG note or a code comment, or a workaround whose comment describes this defect. Write the defect key and its resolution. When the .tc file is not in the diff, comment on the script line the defect touched.',
+        fileScope: ["**/*.groovy", "**/*.tc"],
+        goodExample:
+          "// ABC-9 is fixed: no BUG note in the .tc file, and the checkpoint is on again\n\"VP: Verify the status of the case is 'Submitted'\"\nPage.As(ViewMyCasesPage).verifyMyCaseStatusInCaseSection(firstName, lastName, data.Submit.StatusOfCase)",
+        badExample:
+          "// ABC-9 is fixed, but the .tc file still has this note\n- BUG:ABC-9:Step21\n\n// and the checkpoint is still off\n// ABC-9 is open: turn this checkpoint on again when it is fixed\n//\"VP: Verify the status of the case is 'Submitted'\"\n//Page.As(ViewMyCasesPage).verifyMyCaseStatusInCaseSection(firstName, lastName, data.Submit.StatusOfCase)",
       },
       {
         title: "Point out checkpoints the manual test does not have",
