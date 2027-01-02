@@ -134,6 +134,49 @@ describe("one found issue with its linked issues", () => {
     expect(issues[0].comments[0].created).toBe("c5");
     expect(issues[0].comments[0].text).toHaveLength(2048);
   });
+
+  it("loads a test with a long project key and the discussion in the ticket linked to it", async () => {
+    server.custom = ({ path, query }) => {
+      if (path === "/rest/api/2/issue/LONGPROJECT-7")
+        return {
+          status: 200,
+          body: generic("LONGPROJECT-7", {
+            issuelinks: [
+              {
+                type: { inward: "associated with" },
+                inwardIssue: { key: "TASK-1" },
+              },
+            ],
+          }),
+        };
+      if (path === "/rest/api/3/search/jql" && query.jql === "key in (TASK-1)")
+        return {
+          status: 200,
+          body: {
+            issues: [
+              generic("TASK-1", {
+                comment: {
+                  comments: Array.from({ length: 12 }, (_, i) => ({
+                    author: { displayName: "A" },
+                    created: `c${i}`,
+                    body: `comment ${i}`,
+                  })),
+                },
+              }),
+            ],
+          },
+        };
+    };
+    const { issues } = await fetchLinkedIssues(
+      { found: [key("LONGPROJECT-7")] },
+      deps(),
+    );
+    expect(issues.map((i) => i.key)).toEqual(["LONGPROJECT-7", "TASK-1"]);
+    expect(issues[1].comments.map((c) => c.created)).toEqual(
+      Array.from({ length: 10 }, (_, i) => `c${i + 2}`),
+    );
+    expect(issues[1].markdown).toContain("comment 11");
+  });
 });
 
 describe("a bad Jira day (FR-014, FR-015)", () => {

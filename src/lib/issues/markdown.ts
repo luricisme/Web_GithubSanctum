@@ -5,7 +5,7 @@ import { isIssueKey, type LoadedIssue } from "./schema";
 // Pure. Everything after the first line is text written by other people: control characters are removed
 // and `<<<` is broken so a file cannot close the data block of a later read (same rule as `asData`).
 
-const FILE_NAME = /^issues\/[A-Z][A-Z0-9]{1,9}-\d{1,7}\.md$/;
+const FILE_NAME = /^issues\/[A-Z][A-Z0-9]{1,19}-\d{1,7}\.md$/;
 
 export const isSafeIssueFileName = (name: string): boolean =>
   FILE_NAME.test(name);

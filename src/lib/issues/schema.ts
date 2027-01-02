@@ -3,8 +3,8 @@ import { z } from "zod";
 // The value types of the linked-issues feature (specs/011-linked-issues/data-model.md). Plain data, no
 // I/O, no credential. A stored snapshot is only ever read through `issueSnapshotSchema.safeParse`.
 
-/** A Jira key: upper case project prefix, a dash, a number. */
-export const ISSUE_KEY = /^[A-Z][A-Z0-9]{1,9}-\d{1,7}$/;
+/** A Jira key: upper case project prefix (Jira allows more than its default of 10 characters), a dash, a number. */
+export const ISSUE_KEY = /^[A-Z][A-Z0-9]{1,19}-\d{1,7}$/;
 export const isIssueKey = (value: string): boolean => ISSUE_KEY.test(value);
 
 export const MAX_FOUND_KEYS = 20;

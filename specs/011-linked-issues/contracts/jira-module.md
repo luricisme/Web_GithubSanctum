@@ -72,7 +72,7 @@ only for a programming error (a key that does not match the pattern, which `find
 | `searchLinked(keys)` | `GET /rest/api/3/search/jql?jql=key in (K1,K2,…)&fields=summary,status,issuetype,resolution,description,comment` | all linked issues in one call (≤ 50 keys) |
 | `getTestSteps(issue)` | Zephyr Squad: signed `GET` of the teststep endpoint (2.0, paged; 1.0 on 404) | Test issues, only with Zephyr values |
 
-`{key}` is interpolated only after matching `^[A-Z][A-Z0-9]{1,9}-\d{1,7}$`. The JQL list is built only from keys
+`{key}` is interpolated only after matching `^[A-Z][A-Z0-9]{1,19}-\d{1,7}$`. The JQL list is built only from keys
 that match the same pattern. Zephyr: JWT claims `sub`, `iss`, `qsh`, `iat`, `exp` (≈ 3 min), HS256 with the secret
 key via `node:crypto`; the exact paths and headers come from the user's `fetch-testcase.mjs` (research R3) and
 are pinned by a fixed-vector unit test before any contract test is written.

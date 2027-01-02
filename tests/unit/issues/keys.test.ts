@@ -30,11 +30,24 @@ describe("findKeys: file names (priority 1)", () => {
       keysOf({ ...none, files: [{ path: "x/nlx-1-2-uat.md", patch: null }] }),
     ).toEqual(["NLX-1", "NLX-2"]);
   });
+  it("takes a project key longer than Jira's default of 10 characters", () => {
+    const path = "Scripts/LONGPROJECT-7/Script1.groovy";
+    expect(keysOf({ ...none, files: [{ path, patch: null }] })).toEqual([
+      "LONGPROJECT-7",
+    ]);
+    expect(
+      keysOf({
+        ...none,
+        files: [],
+        body: "https://example.invalid/browse/LONGPROJECT-7",
+      }),
+    ).toEqual(["LONGPROJECT-7"]);
+  });
   it("ignores a key-looking tail that is too long", () => {
     expect(
       keysOf({
         ...none,
-        files: [{ path: "ABCDEFGHIJKLMN-7.md", patch: null }],
+        files: [{ path: "ABCDEFGHIJKLMNOPQRSTU-7.md", patch: null }],
       }),
     ).toEqual([]);
   });

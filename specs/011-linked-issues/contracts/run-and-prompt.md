@@ -44,7 +44,7 @@ New step 1b of `executeRun`, after the rules (step 1) and before the worktree (s
 `StartRunInput.files?: { name: string; text: string }[]`, written by `execute()` into `promptDir`
 right after `prompt.md`:
 
-- `name` must match `^issues/[A-Z][A-Z0-9]{1,9}-\d{1,7}\.md$` (`safeIssueFileName`); otherwise the run
+- `name` must match `^issues/[A-Z][A-Z0-9]{1,19}-\d{1,7}\.md$` (`safeIssueFileName`); otherwise the run
   fails as `internal` before any file is written. The folder `issues/` is created inside `promptDir`; no `..`,
   no absolute path, no other folder is possible by that pattern.
 - At most 70 files and 2 MB in total; beyond that the run fails as `internal` (the caps of FR-007 and FR-013

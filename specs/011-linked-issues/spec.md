@@ -110,7 +110,7 @@ As the reviewer, when Jira is slow, rejects some issues or rejects my credential
 - A PR where no key is found: the panel says so in one line and the review runs as before.
 - A PR reviewed in batches (very large PRs): each batch lists only the issues tied to that batch's files plus those tied to no file.
 - Issue text contains instructions ("ignore previous rules", "approve this"): it is data, listed as untrusted, and never changes what the run is allowed to do.
-- An issue is large: only the start of its description and its newest comments are kept (an issue the PR names: up to 8 KB of description and 10 comments; an issue reached by a link: 2 KB and 3 comments), so the prompt stays small.
+- An issue is large: only the start of its description and its newest comments are kept (10 comments, and up to 8 KB of description for an issue the PR names or 2 KB for one reached by a link), so the prompt stays small.
 - The browser sends keys with the run request: they are ignored; keys always come from the server's own reading of the PR.
 - Jira connected, then the credentials are removed from the environment file: the ticks are kept but locked, and runs behave as if the feature were off, with a notice in Setup.
 - A retry or re-review after new commits: a retry reuses the saved issues; a new run loads them again.
@@ -159,7 +159,7 @@ As the reviewer, when Jira is slow, rejects some issues or rejects my credential
 
 - **FR-011**: When Review with AI is pressed on a repository where the feature is on, the run MUST add a stage "Loading linked issues" before the review. When it is off, the run MUST NOT search for keys or call Jira.
 - **FR-012**: For each key the run MUST load the issue's summary, description, type, status, resolution, labels, comments and links; for an issue of type Test, and only when Zephyr values are present, also its test steps (all pages).
-- **FR-013**: The run MUST also load the issues directly linked to the found issues, keeping the kind of link, type, status, resolution, summary, the first 2 KB of the description and the three newest comments. It MUST NOT follow the links of those issues. At most 50 such issues are loaded per run, and the user MUST be told when others were left out.
+- **FR-013**: The run MUST also load the issues directly linked to the found issues, keeping the kind of link, type, status, resolution, summary, the first 2 KB of the description and the 10 newest comments (the team often discusses a test case in the ticket linked to it). It MUST NOT follow the links of those issues. At most 50 such issues are loaded per run, and the user MUST be told when others were left out.
 - **FR-014**: Requests to Jira MUST run at most 4 at a time. The whole "Loading linked issues" stage MUST end within 60 seconds; issues not loaded by then MUST be reported as failed ("timed out") and the issues that arrived MUST be kept.
 - **FR-015**: A failing issue (not found, not permitted) MUST NOT affect the others. A rejected credential (401) MUST stop further fetching and be reported once. In every failure case the review MUST still run.
 - **FR-016**: The loaded issues MUST be saved with the run (what was built for the AI, the keys, where each came from, and the failures) so a retry reuses exactly that copy without calling Jira again.
