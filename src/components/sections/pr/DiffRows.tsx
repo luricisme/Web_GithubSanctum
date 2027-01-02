@@ -2,8 +2,8 @@
 
 import {
   Fragment,
-  useEffect,
   useMemo,
+  useRef,
   useState,
   type MouseEvent,
   type ReactNode,
@@ -531,21 +531,9 @@ export function DiffRows({
   const canAdd = useCanAdd();
   const [composer, setComposer] = useState<ComposerState | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
-  useEffect(() => {
-    if (!drag) return;
-    const release = () => {
-      const line = Math.max(drag.from, drag.to);
-      const startLine = Math.min(drag.from, drag.to);
-      setComposer({
-        side: drag.side,
-        line,
-        startLine: startLine === line ? undefined : startLine,
-      });
-      setDrag(null);
-    };
-    window.addEventListener("mouseup", release);
-    return () => window.removeEventListener("mouseup", release);
-  }, [drag]);
+  // The press in progress. It is state (`drag`) only once it reaches a second line: a plain click on a
+  // + would otherwise draw the whole file three times (press, release, click).
+  const pressed = useRef<Drag | null>(null);
   const draft: DraftFile = {
     path,
     comments,
@@ -559,14 +547,32 @@ export function DiffRows({
       if (!canAdd || line === null || event.button !== 0 || event.shiftKey)
         return;
       event.preventDefault(); // no text selection while dragging
-      setDrag({ side, hunk, from: line, to: line });
+      pressed.current = { side, hunk, from: line, to: line };
+      const onButton = (event.target as Element).closest("button") !== null;
+      const release = () => {
+        const range = pressed.current;
+        pressed.current = null;
+        setDrag(null);
+        // A plain click on a + opens the composer by itself.
+        if (!range || (onButton && range.from === range.to)) return;
+        const line = Math.max(range.from, range.to);
+        const startLine = Math.min(range.from, range.to);
+        setComposer({
+          side,
+          line,
+          startLine: startLine === line ? undefined : startLine,
+        });
+      };
+      window.addEventListener("mouseup", release, { once: true });
     },
-    enter: (line, hunk) =>
-      setDrag((current) => {
-        if (!current || current.hunk !== hunk) return current;
-        const to = current.side === "LEFT" ? line?.oldLine : line?.newLine;
-        return to === null || to === undefined ? current : { ...current, to };
-      }),
+    enter: (line, hunk) => {
+      const range = pressed.current;
+      if (range?.hunk !== hunk) return;
+      const to = range.side === "LEFT" ? line?.oldLine : line?.newLine;
+      if (to === null || to === undefined || to === range.to) return;
+      pressed.current = { ...range, to };
+      setDrag(pressed.current);
+    },
     // Shift-click on a second line of the same side extends the comment to a range (spec FR-019).
     open: (side, line, extend) =>
       setComposer((current) =>
