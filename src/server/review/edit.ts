@@ -247,15 +247,18 @@ export async function discardDraft(
   });
 }
 
-/** The unedited AI comments of earlier runs go when the user starts the AI part over (research R19). */
-export async function removeUneditedAiComments(
+/**
+ * Starting the AI part over (research R19): the AI comments of earlier runs go, deleted ones too, so the
+ * new run is not held back by them. An edited one stays unless it was deleted.
+ */
+export async function removeEarlierAiComments(
   nodeId: string,
   db: Db = getDb(),
 ): Promise<number> {
   return db.transaction(async (tx) => {
     const draft = await requireOpen(nodeId, tx);
     const rows = (await getCommentRows(nodeId, tx)).filter(
-      (c) => c.source === "ai" && !c.edited && c.state === "active",
+      (c) => c.source === "ai" && (c.state === "deleted" || !c.edited),
     );
     await recordUnposted(tx, draft, rows, "replaced");
     for (const row of rows)

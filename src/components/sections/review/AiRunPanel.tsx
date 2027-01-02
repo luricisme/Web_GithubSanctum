@@ -86,9 +86,7 @@ export function AiRunPanel({
   const [restart, setRestart] = useState(false);
   const [filesOpen, setFilesOpen] = useState(false);
   const { draft } = useDraft();
-  const hasFindings = (draft?.comments ?? []).some(
-    (c) => c.source === "ai" && c.state === "active",
-  );
+  const hasFindings = (draft?.comments ?? []).some((c) => c.source === "ai");
   const [runId, setRunId] = useState<number | null>(null);
   const [status, setStatus] = useState<RunStatusView | null>(null);
   const [error, setError] = useState<string | null>(null);

@@ -338,7 +338,7 @@ async function Body({
             canAdd={
               result.detail.author.toLowerCase() !==
                 result.detail.viewerLogin.toLowerCase() &&
-              (draft === null || draft.state === "open")
+              draft?.state !== "closed_readonly"
             }
             pr={{
               nodeId: result.detail.nodeId,

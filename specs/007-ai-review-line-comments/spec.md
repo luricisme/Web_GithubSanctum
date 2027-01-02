@@ -261,7 +261,7 @@ As a reviewer who goes through many findings, I move with the keyboard: next and
 - **FR-020**: A suggested change MUST be accepted only on added or changed lines of the right side, and MUST be sent as a GitHub suggestion block.
 - **FR-021**: Every comment MUST be checked against GitHub's comment length limit when saved.
 - **FR-022**: Each comment MUST know the commit it was anchored to. When the PR head moves, comments from earlier runs MUST be marked possibly out of date, and a comment whose line is no longer in the current diff MUST be marked not anchored, shown in the side panel, and blocked from submit until re-anchored to another line of the current diff or dropped.
-- **FR-023**: A new run on a PR that has a draft MUST ask whether to keep the earlier findings or start the AI part over; it MUST never remove my own comments, pending-review comments, or findings I edited, and MUST NOT add a finding at the same file, line and rule as an existing or deleted one.
+- **FR-023**: A new run on a PR that has a draft MUST ask whether to keep the earlier findings or start the AI part over; it MUST never remove my own comments, pending-review comments, or findings I edited, and MUST NOT add a finding at the same file, line and rule as an existing or deleted one. When the earlier findings are kept, the run MUST show the model the draft's comments and the deleted ones with their reason, so it does not report them again; starting over MUST show it none.
 
 **Submit**
 

@@ -67,7 +67,7 @@ import {
   registerRun,
   unregisterRun,
 } from "@/server/runs/active-runs";
-import { removeUneditedAiComments } from "./edit";
+import { removeEarlierAiComments } from "./edit";
 import { ensureDraft, insertComments, type Db } from "./store";
 
 // A review run (specs/007-ai-review-line-comments/contracts/review-run.md, "Orchestration"). It is a
@@ -195,7 +195,7 @@ export type ReviewJobInput = {
   retryOf?: number | null;
   /** since_last: the commit of my last review (US5); startReviewJob reads it from GitHub, never from the browser. */
   sinceOid?: string | null;
-  /** "Start the AI part over": the unedited AI comments of earlier runs go first (research R19). */
+  /** "Start the AI part over": the earlier AI comments, deleted ones too, go first (research R19). */
   restart?: boolean;
 };
 
@@ -465,7 +465,7 @@ async function executeRun(
 
   // 0. "Start the AI part over": my own, edited and pending comments stay; the rest of the AI's go
   if (input.restart)
-    await removeUneditedAiComments(input.nodeId, db).catch((error) =>
+    await removeEarlierAiComments(input.nodeId, db).catch((error) =>
       logSafe("the earlier findings could not be removed", error),
     );
 
@@ -557,6 +557,25 @@ async function executeRun(
 
   const language = await draftLanguageFor(target.owner, target.repo);
 
+  // Read once, before this run adds anything; starting over shows the model nothing old (R19).
+  const earlier = input.restart
+    ? []
+    : (
+        await db
+          .select()
+          .from(draftComments)
+          .where(eq(draftComments.nodeId, input.nodeId))
+          .orderBy(draftComments.id)
+      ).map((c) => ({
+        path: c.path,
+        side: c.side as "LEFT" | "RIGHT",
+        line: c.line,
+        ruleTitle: c.ruleTitle,
+        body: c.body,
+        deleted: c.state === "deleted",
+        deleteReason: c.deleteReason,
+      }));
+
   for (const [index, entries] of batches.entries()) {
     if (cancel.requested) break;
     await patchRun(db, row.id, { stage: "reviewing", batch: index + 1 });
@@ -582,6 +601,7 @@ async function executeRun(
       sinceRight: partition?.sinceRight,
       language,
       issues: batchIssues.map(toPromptIssue),
+      earlier,
     });
     const handle = deps.startRun({
       kind: "review",

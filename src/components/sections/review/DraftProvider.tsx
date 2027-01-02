@@ -76,9 +76,9 @@ export class DraftStore {
     this.set({ ...draft, comments: draft.comments.filter((c) => c.id !== id) });
   }
 
-  /** A comment I just added: puts it in the draft, creating the draft in the browser if there was none. */
+  /** A comment I just added. With no open draft, the server started a new one and this is all it holds. */
   addComment(comment: DraftCommentView, meta: Omit<DraftView, "comments">) {
-    if (this.draft) this.upsertComment(comment);
+    if (this.draft?.state === "open") this.upsertComment(comment);
     else this.set({ ...meta, comments: [comment] });
   }
 
@@ -141,7 +141,7 @@ export function DraftProvider({
   initial: DraftView | null;
   /** The head of the diff on the page: sent by the add and re-anchor actions (research R22). */
   headOid: string;
-  /** I can add my own comments: a PR I did not write, and its draft is open. */
+  /** I can add my own comments: a PR I did not write, and its draft is not closed with the PR. */
   canAdd: boolean;
   pr: { nodeId: string; owner: string; repo: string; number: number };
   children: ReactNode;

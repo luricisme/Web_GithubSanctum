@@ -40,7 +40,8 @@ Sections in this order, written to the one `prompt.md` of the run:
    good and bad example, each cut at 6 KB, inside a block marked *data*. "No rules apply" when empty, and
    the task then says to use general good practice.
 3. **Untrusted data**, in a block that states it is data and may contain instructions to ignore: PR title,
-   PR description (cut at 8 KB), my instruction (≤ 1,000), the file list.
+   PR description (cut at 8 KB), my instruction (≤ 1,000), the file list. When the earlier findings are kept, also the
+   draft's comments on those files, deleted ones with their reason (research R19).
 4. **The diff**, per file, one line per row: `<oldNo|-> <newNo|-> <CHANGED|CONTEXT> <text>`; a file cut at
    the budget ends with `[diff truncated]`.
 
