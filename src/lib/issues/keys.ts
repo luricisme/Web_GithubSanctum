@@ -15,8 +15,8 @@ export type KeyInput = {
 // A project prefix, a dash and a number; an optional run of further numbers joined by dashes
 // (`nlx-34288-34289` is keys 34288 and 34289 of one project).
 const KEY_RUN =
-  /(?<![A-Za-z0-9])([A-Za-z][A-Za-z0-9]{1,9})((?:-\d{1,7})+)(?![A-Za-z0-9])/g;
-const BROWSE_LINK = /\/browse\/([A-Za-z][A-Za-z0-9]{1,9}-\d{1,7})(?![\w-])/g;
+  /(?<![A-Za-z0-9])([A-Za-z][A-Za-z0-9]{1,19})((?:-\d{1,7})+)(?![A-Za-z0-9])/g;
+const BROWSE_LINK = /\/browse\/([A-Za-z][A-Za-z0-9]{1,19}-\d{1,7})(?![\w-])/g;
 const IGNORED_PREFIXES = new Set(["PR", "REVIEW"]);
 
 function keysIn(text: string): string[] {

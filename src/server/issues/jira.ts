@@ -67,13 +67,11 @@ export function toLoadedIssue(
   const f = issue.fields;
   const type = cut(f.issuetype.name, 60);
   const resolution = f.resolution?.name ? cut(f.resolution.name, 60) : null;
-  const comments = (f.comment?.comments ?? [])
-    .slice(found ? -10 : -3)
-    .map((c) => ({
-      author: cut(c.author?.displayName ?? "unknown", 200),
-      created: cut(c.created ?? "", 40),
-      text: cut(plain(c.body), 2048),
-    }));
+  const comments = (f.comment?.comments ?? []).slice(-10).map((c) => ({
+    author: cut(c.author?.displayName ?? "unknown", 200),
+    created: cut(c.created ?? "", 40),
+    text: cut(plain(c.body), 2048),
+  }));
   const links = (f.issuelinks ?? []).flatMap((link) => {
     if (link.outwardIssue && isIssueKey(link.outwardIssue.key))
       return [

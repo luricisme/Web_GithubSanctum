@@ -31,7 +31,7 @@ export function PrRow({ pr, backQuery }: Props) {
   );
 
   return (
-    <li className="grid gap-2 bw-b-hair border-rule py-2 leading-tight lg:h-14 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-6 lg:py-1">
+    <li className="grid gap-2 bw-b-hair border-rule py-2 leading-tight xl:h-14 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center xl:gap-6 xl:py-1">
       <div className="min-w-0">
         <div className="relative flex min-w-0 items-center gap-2">
           {/* No prefetch: opening a PR is the user's action, a render must not look like one. */}
@@ -69,47 +69,51 @@ export function PrRow({ pr, backQuery }: Props) {
             </span>
           ))}
         </div>
-        <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted lg:flex-nowrap">
+        <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted xl:flex-nowrap">
           <span
             title={repository}
-            className="max-w-full min-w-0 truncate lg:max-w-2/5"
+            className="max-w-full min-w-0 truncate xl:max-w-2/5"
           >
             {repository}
           </span>
           <span className="shrink-0">#{pr.number}</span>
-          <span className="flex max-w-full min-w-0 items-center gap-1 lg:flex-1">
+          <span className="flex max-w-full min-w-0 items-center xl:flex-1">
+            {/* The head gives way first; the base only when the head is gone. */}
             <span title={pr.branch.head} className="min-w-0 truncate font-mono">
               {pr.branch.head}
             </span>
-            <span className="shrink-0">
+            <span
+              title={pr.branch.base}
+              className="max-w-full shrink-0 truncate pl-1"
+            >
               into <span className="font-mono">{pr.branch.base}</span>
             </span>
           </span>
-          {/* Fixed width on lg so the author column lines up down the list. */}
+          {/* As wide as the login, so the branches get the rest of the line. */}
           {pr.tab !== "mine" && (
-            <span className="inline-flex shrink-0 items-center gap-1.5 lg:w-32">
+            <span className="inline-flex shrink-0 items-center gap-1.5 xl:max-w-32">
               <Avatar login={pr.author.login} size="xs" />
               <span className="min-w-0 truncate">{pr.author.login}</span>
             </span>
           )}
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+      <div className="flex flex-wrap items-center gap-2 xl:justify-end">
         {pr.tab === "mine" ? (
-          <span className="shrink-0 text-xs text-muted lg:w-24">
+          <span className="shrink-0 text-xs text-muted xl:w-24">
             {pr.unresolvedThreads} unresolved
           </span>
         ) : (
           <>
             {/* Fixed widths on lg so files and counts line up with the badges down the list. */}
-            <span className="shrink-0 text-xs text-muted lg:w-16">
+            <span className="shrink-0 text-xs text-muted xl:w-16">
               {plural(pr.changedFiles, "file", "files")}
             </span>
             <LineCounts
               additions={pr.additions}
               deletions={pr.deletions}
               format={formatCount}
-              className="lg:w-28"
+              className="xl:w-28"
             />
           </>
         )}
@@ -117,7 +121,7 @@ export function PrRow({ pr, backQuery }: Props) {
         <ReviewBadge state={pr.review} />
         <time
           dateTime={pr.updatedAt}
-          className="w-20 shrink-0 text-xs text-muted lg:text-right"
+          className="w-20 shrink-0 text-xs text-muted xl:text-right"
         >
           {pr.updatedLabel}
           <span className="sr-only">, {exact}</span>

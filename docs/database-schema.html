@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GithubSanctum database diagram</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --green: light-dark(oklch(92.5% 0.06 155), oklch(86% 0.08 155));
+  --butter: light-dark(oklch(94% 0.07 95), oklch(88% 0.08 95));
+  --sky: light-dark(oklch(92% 0.05 225), oklch(86% 0.06 225));
+  --lilac: light-dark(oklch(92% 0.05 300), oklch(86% 0.07 300));
+  --peach: light-dark(oklch(93% 0.05 50), oklch(86% 0.07 50));
+  --on-pastel: oklch(17% 0.005 260);
+  --paper: light-dark(oklch(99.6% 0.005 260), oklch(14% 0.005 260));
+  --paper-2: light-dark(oklch(97.2% 0.005 260), oklch(18.5% 0.005 260));
+  --ink: light-dark(oklch(17% 0.005 260), oklch(96% 0.005 260));
+  --muted: light-dark(oklch(47% 0.005 260), oklch(70% 0.005 260));
+  --rule: light-dark(oklch(88% 0.005 260), oklch(32% 0.005 260));
+  --line: light-dark(oklch(55% 0.005 260), oklch(62% 0.005 260));
+  --body: Figtree, ui-sans-serif, "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+  --small: 0.875rem;
+  --gutter: 4.5rem;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 var(--body); }
+h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
+h1 { font-size: 1.75rem; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; }
+h2 { font-size: 1.25rem; line-height: 1.3; font-weight: 600; }
+h3 { font-size: 1rem; font-weight: 600; }
+ul { list-style: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.mono { font-family: var(--mono); font-size: var(--small); }
+.muted { color: var(--muted); }
+
+.page { max-width: 96rem; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+.top { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: end; justify-content: space-between; margin-bottom: 2rem; }
+.top p { max-width: 65ch; margin-top: 0.5rem; color: var(--muted); }
+.toggle { display: flex; gap: 0.5rem; align-items: center; min-height: 2.75rem; cursor: pointer; }
+.toggle input { width: 1.125rem; height: 1.125rem; accent-color: var(--ink); }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 25rem; gap: 2rem; align-items: start; }
+
+.group { margin-bottom: 2.5rem; }
+.group > p { color: var(--muted); max-width: 70ch; margin: 0.25rem 0 1rem; }
+.map { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gutter); padding: 1.5rem 2.5rem 1.5rem 1.5rem; background: var(--paper-2); border-radius: 12px; }
+.map.loose { gap: 1rem; padding-right: 1.5rem; }
+.map svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.col { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; justify-content: center; }
+.loose .col { gap: 1rem; justify-content: start; }
+
+.card { background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; overflow: clip; transition: opacity 120ms; }
+.card > button { display: flex; width: 100%; gap: 0.5rem; justify-content: space-between; align-items: baseline; border: 0; padding: 0.5rem 0.75rem; background: var(--tone); color: var(--on-pastel); text-align: left; }
+.card > button:focus-visible { outline-color: var(--on-pastel); outline-offset: -3px; }
+.card > button:hover .name { text-decoration: underline; text-underline-offset: 3px; }
+.card .name { font-family: var(--mono); font-weight: 600; font-size: 0.9375rem; overflow-wrap: anywhere; }
+.card .count { font-size: var(--small); white-space: nowrap; }
+.card li { display: flex; flex-wrap: wrap; gap: 0 0.5rem; align-items: baseline; padding: 0.25rem 0.75rem; font-family: var(--mono); font-size: 0.8125rem; border-top: 1px solid var(--rule); }
+.card li .type { margin-left: auto; color: var(--muted); }
+.card li .to { flex-basis: 100%; text-align: right; color: var(--muted); }
+.card li:not(.key) { display: none; }
+.all .card li:not(.key) { display: flex; }
+.all .col { justify-content: start; }
+.all .map:not(.loose) .col { gap: 2.75rem; }
+.card.on { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.picking .card:not(.on, .near) { opacity: 0.35; }
+.badge { font: 600 0.75rem/1.4 var(--body); padding: 0 0.375rem; border-radius: 4px; border: 1px solid var(--line); }
+.badge.PK { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.badge.Ref { border-style: dashed; }
+
+.edge { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.edge.soft .run { stroke-dasharray: 4 4; }
+.picking .edge { opacity: 0.25; }
+.picking .edge.hot { opacity: 1; stroke: var(--ink); stroke-width: 2; }
+
+aside { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow: auto; border: 1px solid var(--rule); border-radius: 12px; padding: 1.25rem; background: var(--paper); }
+aside section { margin-top: 1.25rem; }
+aside section > h3 { margin-bottom: 0.5rem; }
+.head { display: flex; justify-content: space-between; gap: 1rem; align-items: start; }
+.head h2 { font-family: var(--mono); overflow-wrap: anywhere; }
+.close, .link { background: none; border: 1px solid var(--line); border-radius: 8px; padding: 0.25rem 0.625rem; }
+.close:hover, .link:hover { background: var(--paper-2); }
+.link { font-family: var(--mono); font-size: var(--small); text-align: left; overflow-wrap: anywhere; }
+.links li { margin-bottom: 0.625rem; font-size: var(--small); }
+.links .muted { display: block; margin-top: 0.125rem; }
+.cols li { padding: 0.5rem 0; border-top: 1px solid var(--rule); font-size: var(--small); overflow-wrap: anywhere; }
+.cols .line { display: flex; flex-wrap: wrap; gap: 0 0.5rem; align-items: baseline; }
+.cols .type { margin-left: auto; color: var(--muted); }
+.cols strong { font-weight: 600; }
+.rules li { font-size: var(--small); margin-bottom: 0.5rem; overflow-wrap: anywhere; }
+.guide li { display: grid; grid-template-columns: 3.25rem 1fr; gap: 0.75rem; align-items: start; margin-bottom: 0.5rem; font-size: var(--small); }
+.guide svg { width: 3.25rem; height: 1.25rem; }
+.guide .badge { justify-self: start; }
+
+@media (max-width: 84rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  aside { position: static; max-height: none; order: -1; }
+  .layout:not(.picked) aside ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 0 1.5rem; }
+  .picked aside { position: fixed; z-index: 2; inset: 0 0 0 auto; width: min(26rem, 100%); border-radius: 0; border-width: 0 0 0 1px; }
+}
+@media (max-width: 56rem) {
+  .page { padding: 1.25rem 1rem 3rem; }
+  .map, .map.loose { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; }
+  .map svg { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <div>
+      <h1>GithubSanctum database diagram</h1>
+      <p id="sub"></p>
+    </div>
+    <label class="toggle"><input type="checkbox" id="all" checked> Show all columns on the diagram</label>
+  </header>
+  <div class="layout" id="layout">
+    <main id="main"></main>
+    <aside id="panel" aria-live="polite" aria-label="Table details" tabindex="-1"></aside>
+  </div>
+</div>
+<script>
+const { groups, tables, links, stamp } = {"groups":[{"title":"Inbox and PR page","tone":"sky","text":"Data each fetch brings from GitHub, plus what you have viewed or marked on each PR.","cols":[["fetch_runs","known_repositories"],["pull_requests"],["pr_open_state","pr_viewed_files","pr_done_items","pr_detail_cache"]]},{"title":"AI review","tone":"lilac","text":"An AI run produces draft comments. Each PR has one draft review, and the outcome of each finding is recorded.","cols":[["review_drafts"],["draft_comments"],["review_runs","finding_outcomes"]]},{"title":"Resolving comments","tone":"green","text":"Copilot proposes a fix for each comment. You approve, commit and push, then reply on GitHub.","cols":[["resolve_runs"],["resolve_proposals"],["resolve_pushes","resolve_replies"]]},{"title":"Review rule sets","tone":"butter","text":"The rules you write for the AI, grouped into sets. Each set applies to all repositories or only some.","cols":[["rules"],["rule_sets"],["rule_set_repos"]]},{"title":"Settings and activity log","tone":"peach","loose":true,"text":"Standalone tables with no foreign keys.","cols":[["settings","model_settings","app_meta"],["scope_rules","repo_languages"],["linked_issue_repos","activity_entries"]]}],"tables":{"activity_entries":{"text":"The local log of every write the app makes.","rules":[{"kind":"Index","text":"at desc"}],"cols":[{"name":"id","type":"serial","badges":["PK"]},{"name":"at","type":"timestamptz","def":"now()","badges":[]},{"name":"kind","type":"text","values":["review_submitted","pending_review_deleted","worktree_prepared","clone","commit_pushed","thread_reply","thread_resolved","pr_comment","quick_check"],"badges":[]},{"name":"owner","type":"text","badges":[]},{"name":"repo","type":"text","badges":[]},{"name":"number","type":"integer","nullable":true,"badges":[]},{"name":"what","type":"text","badges":[]},{"name":"where_text","type":"text","badges":[]},{"name":"source","type":"text","badges":[]},{"name":"detail","type":"jsonb","def":"{}","badges":[]},{"name":"result","type":"text","def":"ok","badges":[]}]},"app_meta":{"text":"Key and value pairs about the app itself, such as the flag that the first-start screen is finished.","rules":[],"cols":[{"name":"key","type":"text","badges":["PK"]},{"name":"value","type":"text","badges":[]},{"name":"updated_at","type":"timestamptz","def":"now()","badges":[]}]},"draft_comments":{"text":"One comment in a draft: found by AI, written by you, or imported from a GitHub pending review.","rules":[{"kind":"Check constraint","text":"line >= 1"},{"kind":"Check constraint","text":"start_line is null or (start_line >= 1 and start_line \u003c= line)"},{"kind":"Check constraint","text":"delete_reason is null or (state = 'deleted' and delete_reason in ('wrong', 'not_relevant', 'duplicate', 'too_minor'))"},{"kind":"Check constraint","text":"suggestion is null or side = 'RIGHT'"},{"kind":"Check constraint","text":"length(body) between 1 and 60000"},{"kind":"Index","text":"node_id, id"},{"kind":"Unique index","text":"node_id, github_comment_id where github_comment_id is not null"}],"cols":[{"name":"id","type":"serial","badges":["PK"]},{"name":"node_id","type":"text","badges":["FK"]},{"name":"source","type":"text","values":["ai","mine","github_pending"],"badges":[]},{"name":"run_id","type":"integer","nullable":true,"badges":["FK"]},{"name":"path","type":"text","badges":[]},{"name":"side","type":"text","values":["LEFT","RIGHT"],"badges":[]},{"name":"line","type":"integer","badges":[]},{"name":"start_line","type":"integer","nullable":true,"badges":[]},{"name":"anchored_oid","type":"text","badges":[]},{"name":"severity","type":"text","nullable":true,"values":["blocker","major","minor","nit"],"badges":[]},{"name":"rule_title","type":"text","nullable":true,"badges":[]},{"name":"rule_set_name","type":"text","nullable":true,"badges":[]},{"name":"explanation","type":"text","def":"empty string","badges":[]},{"name":"body","type":"text","badges":[]},{"name":"suggestion","type":"text","nullable":true,"badges":[]},{"name":"original_body","type":"text","nullable":true,"badges":[]},{"name":"original_suggestion","type":"text","nullable":true,"badges":[]},{"name":"edited","type":"boolean","def":"false","badges":[]},{"name":"state","type":"text","def":"active","values":["active","deleted"],"badges":[]},{"name":"delete_reason","type":"text","nullable":true,"badges":[]},{"name":"deleted_at","type":"timestamptz","nullable":true,"badges":[]},{"name":"github_comment_id","type":"text","nullable":true,"badges":[]},{"name":"github_flag","type":"text","nullable":true,"values":["changed_on_github","missing_on_github"],"badges":[]},{"name":"similar_thread_id","type":"text","nullable":true,"badges":[]},{"name":"version","type":"integer","def":"1","badges":[]},{"name":"created_at","type":"timestamptz","def":"now()","badges":[]},{"name":"updated_at","type":"timestamptz","def":"now()","badges":[]}]},"fetch_runs":{"text":"One row per fetch. At most one fetch runs at a time.","rules":[{"kind":"Unique index","text":"scheduled_for where scheduled_for is not null"},{"kind":"Unique index","text":"(true) where status = 'running'"}],"cols":[{"name":"id","type":"serial","badges":["PK"]},{"name":"trigger","type":"text","values":["scheduled","catch_up","manual"],"badges":[]},{"name":"scheduled_for","type":"timestamptz","nullable":true,"badges":[]},{"name":"started_at","type":"timestamptz","badges":[]},{"name":"finished_at","type":"timestamptz","nullable":true,"badges":[]},{"name":"status","type":"text","values":["running","success","partial","failed"],"badges":[]},{"name":"error_code","type":"text","nullable":true,"badges":[]},{"name":"retry_at","type":"timestamptz","nullable":true,"badges":[]},{"name":"failures","type":"jsonb","def":"{\"ssoOrganizations\":[],\"notes\":[]}","badges":[]},{"name":"new_counts","type":"jsonb","nullable":true,"badges":[]},{"name":"notification","type":"text","def":"not_applicable","badges":[]}]},"finding_outcomes":{"text":"What became of each AI finding. Holds no comment text and outlives the draft.","rules":[{"kind":"Index","text":"comment_id"}],"cols":[{"name":"id","type":"serial","badges":["PK"]},{"name":"run_id","type":"integer","nullable":true,"badges":["Ref"]},{"name":"comment_id","type":"integer","nullable":true,"note":"Null once the draft is gone.","badges":["Ref"]},{"name":"owner","type":"text","badges":[]},{"name":"repo","type":"text","badges":[]},{"name":"number","type":"integer","badges":[]},{"name":"rule_title","type":"text","nullable":true,"badges":[]},{"name":"rule_set_name","type":"text","nullable":true,"badges":[]},{"name":"severity","type":"text","nullable":true,"badges":[]},{"name":"outcome","type":"text","values":["posted","deleted","dismissed","replaced","left_unposted","fixed"],"badges":[]},{"name":"reason","type":"text","nullable":true,"badges":[]},{"name":"edited","type":"boolean","def":"false","badges":[]},{"name":"at","type":"timestamptz","def":"now()","badges":[]}]},"known_repositories":{"text":"Every repository the token can access, refreshed by each fetch. Feeds the repository picker.","rules":[{"kind":"Unique index","text":"lower(owner), lower(name)"}],"cols":[{"name":"id","type":"serial","badges":["PK"]},{"name":"owner","type":"text","badges":[]},{"name":"name","type":"text","badges":[]},{"name":"is_private","type":"boolean","def":"false","badges":[]},{"name":"is_archived","type":"boolean","def":"false","badges":[]},{"name":"last_seen_at","type":"timestamptz","badges":[]}]},"linked_issue_repos":{"text":"A row here means fetching linked Jira issues is on for that repository.","rules":[{"kind":"Unique index","text":"lower(owner), lower(name)"}],"cols":[{"name":"owner","type":"text","badges":["UQ","Ref"]},{"name":"name","type":"text","badges":["UQ","Ref"]}]},"model_settings":{"text":"The models you allow and the two default models. Always exactly one row (id = 1).","rules":[{"kind":"Check constraint","text":"id = 1"},{"kind":"Check constraint","text":"review_default is null or jsonb_exists(ticked, review_default)"},{"kind":"Check constraint","text":"resolve_default is null or jsonb_exists(ticked, resolve_default)"}],"cols":[{"name":"id","type":"smallint","def":"1","badges":["PK"]},{"name":"ticked","type":"jsonb","def":"[]","note":"The allowed models.","badges":[]},{"name":"review_default","type":"text","nullable":true,"badges":[]},{"name":"resolve_default","type":"text","nullable":true,"badges":[]},{"name":"last_list","type":"jsonb","nullable":true,"badges":[]},{"name":"listed_at","type":"timestamptz","nullable":true,"badges":[]},{"name":"updated_at","type":"timestamptz","def":"now()","badges":[]}]},"pr_detail_cache":{"text":"The last successful load of a PR, for reading offline.","rules":[{"kind":"Index","text":"lower(owner), lower(repo), number"}],"cols":[{"name":"node_id","type":"text","badges":["PK","Ref"]},{"name":"owner","type":"text","badges":[]},{"name":"repo","type":"text","badges":[]},{"name":"number","type":"integer","badges":[]},{"name":"head_oid","type":"text","badges":[]},{"name":"loaded_at","type":"timestamptz","badges":[]},{"name":"patches_stored","type":"boolean","def":"true","badges":[]},{"name":"payload","type":"jsonb","badges":[]}]},"pr_done_items":{"text":"General comments or review summaries you marked as done. Local only, never sent to GitHub.","rules":[],"cols":[{"name":"node_id","type":"text","badges":["PK","Ref"]},{"name":"item_id","type":"text","badges":["PK"]},{"name":"done_at","type":"timestamptz","badges":[]}]},"pr_open_state":{"text":"When you last opened a PR, used to work out what is new.","rules":[],"cols":[{"name":"node_id","type":"text","badges":["PK","Ref"]},{"name":"opened_at","type":"timestamptz","badges":[]},{"name":"marks_since","type":"timestamptz","nullable":true,"badges":[]}]},"pr_viewed_files":{"text":"Files you marked as viewed. The mark is cleared when the file’s content changes.","rules":[],"cols":[{"name":"node_id","type":"text","badges":["PK","Ref"]},{"name":"path","type":"text","badges":["PK"]},{"name":"content_sha","type":"text","note":"The file’s blob SHA when it was marked.","badges":[]},{"name":"viewed_at","type":"timestamptz","badges":[]}]},"pull_requests":{"text":"The state of each PR from the latest fetch. A PR can be in both the mine and review lists.","rules":[{"kind":"Index","text":"list, updated_at desc"},{"kind":"Index","text":"lower(owner), lower(repo)"}],"cols":[{"name":"list","type":"text","values":["mine","review"],"badges":["PK"]},{"name":"node_id","type":"text","badges":["PK"]},{"name":"review_reason","type":"text","nullable":true,"values":["requested","reviewed_changed"],"badges":[]},{"name":"owner","type":"text","badges":[]},{"name":"repo","type":"text","badges":[]},{"name":"number","type":"integer","badges":[]},{"name":"title","type":"text","badges":[]},{"name":"url","type":"text","badges":[]},{"name":"author_login","type":"text","badges":[]},{"name":"head_ref","type":"text","badges":[]},{"name":"base_ref","type":"text","badges":[]},{"name":"is_draft","type":"boolean","badges":[]},{"name":"ci_state","type":"text","badges":[]},{"name":"review_state","type":"text","badges":[]},{"name":"unresolved_threads","type":"integer","def":"0","badges":[]},{"name":"changed_files","type":"integer","def":"0","badges":[]},{"name":"additions","type":"integer","def":"0","badges":[]},{"name":"deletions","type":"integer","def":"0","badges":[]},{"name":"comments_count","type":"integer","def":"0","badges":[]},{"name":"reviews_count","type":"integer","def":"0","badges":[]},{"name":"activity","type":"jsonb","def":"{\"comments\":[],\"reviews\":[],\"commits\":[]}","note":"Times of comments, reviews and commits by other people, at most 100 of each.","badges":[]},{"name":"updated_at","type":"timestamptz","badges":[]},{"name":"run_id","type":"integer","note":"The fetch that wrote this row.","badges":["FK"]}]},"repo_languages":{"text":"The draft language for one repository, which overrides settings.draft_language.","rules":[{"kind":"Unique index","text":"lower(owner), lower(name)"}],"cols":[{"name":"owner","type":"text","badges":["UQ","Ref"]},{"name":"name","type":"text","badges":["UQ","Ref"]},{"name":"language","type":"text","badges":[]}]},"resolve_proposals":{"text":"The AI’s proposal for one comment or finding, and what you did with it.","rules":[{"kind":"Unique index","text":"node_id, ref where state \u003c> 'superseded'"},{"kind":"Index","text":"run_id"}],"cols":[{"name":"id","type":"serial","badges":["PK"]},{"name":"run_id","type":"integer","badges":["FK"]},{"name":"node_id","type":"text","badges":["Ref"]},{"name":"ref","type":"text","badges":[]},{"name":"target_kind","type":"text","values":["thread","general","finding"],"badges":[]},{"name":"target_path","type":"text","nullable":true,"badges":[]},{"name":"target_line","type":"integer","nullable":true,"badges":[]},{"name":"no_change","type":"boolean","def":"false","badges":[]},{"name":"explanation","type":"text","badges":[]},{"name":"reply","type":"text","def":"empty string","badges":[]},{"name":"edits","type":"jsonb","def":"[]","badges":[]},{"name":"diff","type":"text","def":"empty string","badges":[]},{"name":"diff_edited","type":"boolean","def":"false","badges":[]},{"name":"state","type":"text","def":"proposed","values":["proposed","approved","rejected","applied","apply_failed","pushed","superseded","out_of_date"],"badges":[]},{"name":"approved_seq","type":"integer","nullable":true,"badges":[]},{"name":"apply_error","type":"text","nullable":true,"badges":[]},{"name":"regen_of","type":"integer","nullable":true,"badges":["Ref"]},{"name":"head_oid","type":"text","badges":[]},{"name":"push_id","type":"integer","nullable":true,"badges":["FK"]},{"name":"created_at","type":"timestamptz","def":"now()","badges":[]},{"name":"updated_at","type":"timestamptz","def":"now()","badges":[]}]},"resolve_pushes":{"text":"One row per commit and push attempt, with what it contained.","rules":[{"kind":"Index","text":"node_id, id desc"}],"cols":[{"name":"id","type":"serial","badges":["PK"]},{"name":"node_id","type":"text","badges":["Ref"]},{"name":"owner","type":"text","badges":[]},{"name":"repo","type":"text","badges":[]},{"name":"number","type":"integer","badges":[]},{"name":"commit_oid","type":"text","nullable":true,"badges":[]},{"name":"pushed_oid","type":"text","nullable":true,"badges":[]},{"name":"branch","type":"text","badges":[]},{"name":"message","type":"text","badges":[]},{"name":"files","type":"jsonb","def":"[]","badges":[]},{"name":"proposal_ids","type":"jsonb","def":"[]","badges":["Ref"]},{"name":"outcome","type":"text","values":["pushed","failed"],"badges":[]},{"name":"failure_reason","type":"text","nullable":true,"badges":[]},{"name":"at","type":"timestamptz","def":"now()","badges":[]}]},"resolve_replies":{"text":"The reply ledger, which prevents replying to or resolving a thread twice.","rules":[{"kind":"Unique index","text":"node_id, target_id, coalesce(push_id, 0)"}],"cols":[{"name":"id","type":"serial","badges":["PK"]},{"name":"node_id","type":"text","badges":["Ref"]},{"name":"proposal_id","type":"integer","nullable":true,"badges":["FK"]},{"name":"push_id","type":"integer","nullable":true,"badges":["FK"]},{"name":"target_kind","type":"text","values":["thread","general"],"badges":[]},{"name":"target_id","type":"text","badges":[]},{"name":"body","type":"text","badges":[]},{"name":"also_resolve","type":"boolean","def":"false","badges":[]},{"name":"state","type":"text","def":"draft","values":["draft","sending","sent","failed","skipped"],"badges":[]},{"name":"resolve_state","type":"text","def":"none","values":["none","pending","done","failed","skipped"],"badges":[]},{"name":"error","type":"text","nullable":true,"badges":[]},{"name":"github_comment_id","type":"text","nullable":true,"badges":[]},{"name":"sending_at","type":"timestamptz","nullable":true,"badges":[]},{"name":"sent_at","type":"timestamptz","nullable":true,"badges":[]},{"name":"updated_at","type":"timestamptz","def":"now()","badges":[]}]},"resolve_runs":{"text":"One Copilot run that fixes comments, for one PR at one commit. At most one runs per PR at a time.","rules":[{"kind":"Check constraint","text":"target_count between 0 and 20"},{"kind":"Index","text":"node_id, id desc"},{"kind":"Unique index","text":"node_id where status = 'running'"}],"cols":[{"name":"id","type":"serial","badges":["PK"]},{"name":"node_id","type":"text","badges":["Ref"]},{"name":"owner","type":"text","badges":[]},{"name":"repo","type":"text","badges":[]},{"name":"number","type":"integer","badges":[]},{"name":"kind","type":"text","def":"resolve","values":["resolve","fix_findings"],"badges":[]},{"name":"status","type":"text","def":"running","values":["running","done","failed","cancelled"],"badges":[]},{"name":"failure_reason","type":"text","nullable":true,"badges":[]},{"name":"stage","type":"text","def":"worktree","badges":[]},{"name":"model","type":"text","badges":[]},{"name":"rule_set_ids","type":"jsonb","def":"[]","badges":["Ref"]},{"name":"no_rules","type":"boolean","def":"false","badges":[]},{"name":"instruction","type":"text","nullable":true,"badges":[]},{"name":"head_oid","type":"text","badges":[]},{"name":"base_oid","type":"text","badges":[]},{"name":"owner_pid","type":"integer","nullable":true,"badges":[]},{"name":"failure_detail","type":"text","nullable":true,"badges":[]},{"name":"target_count","type":"integer","def":"0","badges":[]},{"name":"proposals_kept","type":"integer","def":"0","badges":[]},{"name":"proposals_failed","type":"integer","def":"0","badges":[]},{"name":"failed","type":"jsonb","def":"[]","badges":[]},{"name":"cli_version","type":"text","nullable":true,"badges":[]},{"name":"cli_path","type":"text","nullable":true,"badges":[]},{"name":"started_at","type":"timestamptz","def":"now()","badges":[]},{"name":"finished_at","type":"timestamptz","nullable":true,"badges":[]},{"name":"duration_ms","type":"integer","nullable":true,"badges":[]}]},"review_drafts":{"text":"The local draft review, one per PR. A self draft can never be submitted to GitHub.","rules":[{"kind":"Check constraint","text":"mode \u003c> 'self' or verdict is null"},{"kind":"Check constraint","text":"state \u003c> 'closed_readonly' or closed_at is not null"},{"kind":"Check constraint","text":"state \u003c> 'submitted' or submitted_at is not null"}],"cols":[{"name":"node_id","type":"text","badges":["PK","Ref"]},{"name":"owner","type":"text","badges":[]},{"name":"repo","type":"text","badges":[]},{"name":"number","type":"integer","badges":[]},{"name":"mode","type":"text","values":["review","self"],"badges":[]},{"name":"state","type":"text","def":"open","values":["open","submitted","closed_readonly"],"badges":[]},{"name":"verdict","type":"text","nullable":true,"values":["COMMENT","APPROVE","REQUEST_CHANGES"],"badges":[]},{"name":"summary","type":"text","def":"empty string","badges":[]},{"name":"submit_state","type":"text","def":"idle","values":["idle","sending","unknown"],"badges":[]},{"name":"submit_started_at","type":"timestamptz","nullable":true,"badges":[]},{"name":"submit_head_oid","type":"text","nullable":true,"badges":[]},{"name":"submit_comment_count","type":"integer","nullable":true,"badges":[]},{"name":"submitted_at","type":"timestamptz","nullable":true,"badges":[]},{"name":"submitted_url","type":"text","nullable":true,"badges":[]},{"name":"closed_at","type":"timestamptz","nullable":true,"badges":[]},{"name":"version","type":"integer","def":"1","badges":[]},{"name":"created_at","type":"timestamptz","def":"now()","badges":[]},{"name":"updated_at","type":"timestamptz","def":"now()","badges":[]}]},"review_runs":{"text":"One row per press of Review with AI or Self-review. At most one runs per PR at a time.","rules":[{"kind":"Index","text":"node_id, id desc"},{"kind":"Unique index","text":"node_id where status = 'running'"}],"cols":[{"name":"id","type":"serial","badges":["PK"]},{"name":"node_id","type":"text","badges":["Ref"]},{"name":"owner","type":"text","badges":[]},{"name":"repo","type":"text","badges":[]},{"name":"number","type":"integer","badges":[]},{"name":"mode","type":"text","values":["review","self"],"badges":[]},{"name":"status","type":"text","def":"running","values":["running","done","failed","cancelled"],"badges":[]},{"name":"failure_reason","type":"text","nullable":true,"badges":[]},{"name":"stage","type":"text","def":"worktree","badges":[]},{"name":"batch","type":"integer","def":"0","badges":[]},{"name":"batches","type":"integer","def":"0","badges":[]},{"name":"model","type":"text","badges":[]},{"name":"rule_set_ids","type":"jsonb","def":"[]","badges":["Ref"]},{"name":"no_rules","type":"boolean","def":"false","badges":[]},{"name":"instruction","type":"text","nullable":true,"badges":[]},{"name":"range","type":"text","def":"whole","values":["whole","since_last"],"badges":[]},{"name":"since_oid","type":"text","nullable":true,"badges":[]},{"name":"file_scope","type":"jsonb","nullable":true,"badges":[]},{"name":"head_oid","type":"text","badges":[]},{"name":"base_oid","type":"text","badges":[]},{"name":"findings_kept","type":"integer","def":"0","badges":[]},{"name":"findings_dropped","type":"integer","def":"0","badges":[]},{"name":"dropped","type":"jsonb","def":"[]","badges":[]},{"name":"partial_files","type":"integer","def":"0","badges":[]},{"name":"failed_batches","type":"jsonb","def":"[]","badges":[]},{"name":"retry_of","type":"integer","nullable":true,"note":"The run that this one retries.","badges":["Ref"]},{"name":"linked_issues","type":"jsonb","nullable":true,"note":"The issues loaded for this run.","badges":[]},{"name":"owner_pid","type":"integer","nullable":true,"note":"The process running it.","badges":[]},{"name":"failure_detail","type":"text","nullable":true,"badges":[]},{"name":"cli_version","type":"text","nullable":true,"badges":[]},{"name":"cli_path","type":"text","nullable":true,"badges":[]},{"name":"started_at","type":"timestamptz","def":"now()","badges":[]},{"name":"finished_at","type":"timestamptz","nullable":true,"badges":[]},{"name":"duration_ms","type":"integer","nullable":true,"badges":[]}]},"rule_set_repos":{"text":"The repositories that a rule set with the selected scope applies to.","rules":[{"kind":"Unique index","text":"rule_set_id, lower(owner), lower(name)"}],"cols":[{"name":"rule_set_id","type":"integer","badges":["FK"]},{"name":"owner","type":"text","badges":["UQ","Ref"]},{"name":"name","type":"text","badges":["UQ","Ref"]}]},"rule_sets":{"text":"A named set of rules.","rules":[{"kind":"Unique index","text":"lower(name)"}],"cols":[{"name":"id","type":"serial","badges":["PK"]},{"name":"name","type":"text","badges":[]},{"name":"enabled","type":"boolean","def":"true","badges":[]},{"name":"scope","type":"text","def":"all","values":["all","selected"],"badges":[]},{"name":"version","type":"integer","def":"1","badges":[]},{"name":"created_at","type":"timestamptz","def":"now()","badges":[]},{"name":"updated_at","type":"timestamptz","def":"now()","badges":[]}]},"rules":{"text":"One review rule. Order within a set follows id.","rules":[{"kind":"Index","text":"rule_set_id, id"}],"cols":[{"name":"id","type":"serial","badges":["PK"]},{"name":"rule_set_id","type":"integer","badges":["FK"]},{"name":"title","type":"text","badges":[]},{"name":"severity","type":"text","values":["blocker","major","minor","nit"],"badges":[]},{"name":"rationale","type":"text","def":"empty string","badges":[]},{"name":"file_scope","type":"jsonb","def":"[]","badges":[]},{"name":"good_example","type":"text","nullable":true,"badges":[]},{"name":"bad_example","type":"text","nullable":true,"badges":[]},{"name":"version","type":"integer","def":"1","badges":[]},{"name":"created_at","type":"timestamptz","def":"now()","badges":[]},{"name":"updated_at","type":"timestamptz","def":"now()","badges":[]}]},"scope_rules":{"text":"Repositories or owners that are hidden or selected. An empty name means the whole owner.","rules":[{"kind":"Unique index","text":"kind, owner, name"}],"cols":[{"name":"id","type":"serial","badges":["PK"]},{"name":"kind","type":"text","values":["hidden","selected"],"badges":[]},{"name":"owner","type":"text","badges":["Ref"]},{"name":"name","type":"text","def":"empty string","note":"Empty means the whole owner.","badges":["Ref"]},{"name":"created_at","type":"timestamptz","def":"now()","badges":[]}]},"settings":{"text":"General app settings. Always exactly one row (id = 1).","rules":[{"kind":"Check constraint","text":"id = 1"},{"kind":"Check constraint","text":"fetch_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'"}],"cols":[{"name":"id","type":"smallint","def":"1","badges":["PK"]},{"name":"repo_scope","type":"text","def":"all_except_hidden","values":["all_except_hidden","only_selected"],"badges":[]},{"name":"keep_reviewed","type":"boolean","def":"true","badges":[]},{"name":"repos_folder","type":"text","nullable":true,"badges":[]},{"name":"fetch_time","type":"text","def":"06:00","note":"Daily fetch time, as HH:MM.","badges":[]},{"name":"autostart","type":"boolean","def":"true","badges":[]},{"name":"open_browser","type":"boolean","def":"false","badges":[]},{"name":"notifications","type":"boolean","def":"true","badges":[]},{"name":"diff_layout","type":"text","def":"unified","values":["unified","split"],"badges":[]},{"name":"also_resolve_default","type":"boolean","def":"false","note":"Pre-ticks the resolve thread box in the reply step.","badges":[]},{"name":"default_verdict","type":"text","def":"COMMENT","values":["COMMENT","APPROVE","REQUEST_CHANGES"],"note":"Verdict preselected when submitting a review.","badges":[]},{"name":"draft_language","type":"text","def":"English","note":"Language of AI drafts.","badges":[]},{"name":"updated_at","type":"timestamptz","def":"now()","badges":[]}]}},"links":[{"from":"draft_comments","cols":["node_id"],"to":"review_drafts","toCols":["node_id"],"note":"","fk":"cascade","draw":true},{"from":"draft_comments","cols":["run_id"],"to":"review_runs","toCols":["id"],"note":"","fk":"set null","draw":true,"lane":12},{"from":"pull_requests","cols":["run_id"],"to":"fetch_runs","toCols":["id"],"note":"","fk":"cascade","draw":true},{"from":"resolve_proposals","cols":["run_id"],"to":"resolve_runs","toCols":["id"],"note":"","fk":"cascade","draw":true},{"from":"resolve_proposals","cols":["push_id"],"to":"resolve_pushes","toCols":["id"],"note":"","fk":"set null","draw":true,"lane":12},{"from":"resolve_replies","cols":["proposal_id"],"to":"resolve_proposals","toCols":["id"],"note":"","fk":"set null","draw":true,"lane":-12},{"from":"resolve_replies","cols":["push_id"],"to":"resolve_pushes","toCols":["id"],"note":"","fk":"set null","draw":true},{"from":"rule_set_repos","cols":["rule_set_id"],"to":"rule_sets","toCols":["id"],"note":"","fk":"cascade","draw":true},{"from":"rules","cols":["rule_set_id"],"to":"rule_sets","toCols":["id"],"note":"","fk":"cascade","draw":true},{"from":"pr_open_state","cols":["node_id"],"to":"pull_requests","toCols":["node_id"],"note":"Same PR, no foreign key","draw":true,"one":true},{"from":"pr_viewed_files","cols":["node_id"],"to":"pull_requests","toCols":["node_id"],"note":"Same PR, no foreign key","draw":true,"one":false},{"from":"pr_done_items","cols":["node_id"],"to":"pull_requests","toCols":["node_id"],"note":"Same PR, no foreign key","draw":true,"one":false},{"from":"pr_detail_cache","cols":["node_id"],"to":"pull_requests","toCols":["node_id"],"note":"Same PR, no foreign key","draw":true,"one":true},{"from":"review_runs","cols":["node_id"],"to":"pull_requests","toCols":["node_id"],"note":"Same PR, no foreign key"},{"from":"review_drafts","cols":["node_id"],"to":"pull_requests","toCols":["node_id"],"note":"Same PR, no foreign key"},{"from":"resolve_runs","cols":["node_id"],"to":"pull_requests","toCols":["node_id"],"note":"Same PR, no foreign key"},{"from":"resolve_proposals","cols":["node_id"],"to":"pull_requests","toCols":["node_id"],"note":"Same PR, no foreign key"},{"from":"resolve_pushes","cols":["node_id"],"to":"pull_requests","toCols":["node_id"],"note":"Same PR, no foreign key"},{"from":"resolve_replies","cols":["node_id"],"to":"pull_requests","toCols":["node_id"],"note":"Same PR, no foreign key"},{"from":"finding_outcomes","cols":["run_id"],"to":"review_runs","toCols":["id"],"note":"Stores the run id, no foreign key","draw":true},{"from":"finding_outcomes","cols":["comment_id"],"to":"draft_comments","toCols":["id"],"note":"Stores the comment id, no foreign key","draw":true,"lane":-12},{"from":"review_runs","cols":["retry_of"],"to":"review_runs","toCols":["id"],"note":"The run being retried, no foreign key"},{"from":"review_runs","cols":["rule_set_ids"],"to":"rule_sets","toCols":["id"],"note":"List of ids in jsonb"},{"from":"resolve_runs","cols":["rule_set_ids"],"to":"rule_sets","toCols":["id"],"note":"List of ids in jsonb"},{"from":"resolve_proposals","cols":["regen_of"],"to":"resolve_proposals","toCols":["id"],"note":"The proposal being regenerated, no foreign key"},{"from":"resolve_pushes","cols":["proposal_ids"],"to":"resolve_proposals","toCols":["id"],"note":"List of ids in jsonb"},{"from":"scope_rules","cols":["owner","name"],"to":"known_repositories","toCols":["owner","name"],"note":"Same owner and repository name, no foreign key"},{"from":"linked_issue_repos","cols":["owner","name"],"to":"known_repositories","toCols":["owner","name"],"note":"Same owner and repository name, no foreign key"},{"from":"repo_languages","cols":["owner","name"],"to":"known_repositories","toCols":["owner","name"],"note":"Same owner and repository name, no foreign key"},{"from":"rule_set_repos","cols":["owner","name"],"to":"known_repositories","toCols":["owner","name"],"note":"Same owner and repository name, no foreign key"}],"stamp":"0009_remove_quick_check"};
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+const fks = links.filter((l) => l.fk);
+const layout = $("layout");
+let picked = null;
+
+$("sub").textContent = `${Object.keys(tables).length} tables and ${fks.length} foreign keys, in ${groups.length} functional groups. Select a table to see its links, allowed values, defaults and indexes. Based on migration ${stamp}.`;
+
+const badges = (c) => c.badges.map((b) => `<span class="badge ${b}">${b}</span>`).join("");
+const card = (name) => {
+  const t = tables[name];
+  return `<article class="card" id="t-${name}"><button type="button" data-pick="${name}" aria-pressed="false"><span class="name">${name}</span><span class="count">${t.cols.length} columns</span></button><ul>${t.cols
+    .map((c) => {
+      const l = links.find((l) => l.from === name && l.cols.includes(c.name));
+      return `<li class="${c.badges.length ? "key" : ""}" data-col="${c.name}">${badges(c)}<span>${c.name}</span><span class="type">${esc(c.type)}${c.nullable ? ", null" : ""}</span>${l ? `<span class="to">→ ${l.to === name ? "itself" : l.to}</span>` : ""}</li>`;
+    })
+    .join("")}</ul></article>`;
+};
+$("main").innerHTML = groups
+  .map((g) => `<section class="group" style="--tone: var(--${g.tone})"><h2>${g.title}</h2><p>${g.text}</p><div class="map${g.loose ? " loose" : ""}"><svg aria-hidden="true"></svg>${g.cols
+    .map((c) => `<div class="col">${c.map(card).join("")}</div>`).join("")}</div></section>`)
+  .join("");
+
+// One elbow line per link whose two tables are in the same group; child end = many, parent end = one.
+function draw() {
+  for (const map of document.querySelectorAll(".map")) {
+    const o = map.getBoundingClientRect();
+    const box = (name, col) => {
+      const el = map.querySelector(`#t-${name}`);
+      if (!el) return null;
+      const row = el.querySelector(`[data-col="${col}"]`);
+      const a = el.getBoundingClientRect();
+      const r = (row?.offsetHeight ? row : el.firstElementChild).getBoundingClientRect();
+      return { l: a.left - o.left, r: a.right - o.left, y: r.top + r.height / 2 - o.top };
+    };
+    map.querySelector("svg").innerHTML = links.filter((l) => l.draw).map((l) => {
+      const c = box(l.from, l.cols[0]);
+      const p = box(l.to, l.toCols[0]);
+      if (!c || !p) return "";
+      const same = Math.abs(c.l - p.l) < 2;
+      const cd = same || p.l > c.l ? 1 : -1;
+      const pd = same ? 1 : -cd;
+      const x1 = cd > 0 ? c.r : c.l;
+      const x2 = pd > 0 ? p.r : p.l;
+      const mid = same ? x1 + 22 : (x1 + x2) / 2 + (l.lane || 0);
+      const many = l.one ? `M${x1 + cd * 7},${c.y - 5}v10` : `M${x1},${c.y - 5}L${x1 + cd * 10},${c.y}L${x1},${c.y + 5}`;
+      const hot = picked && (l.from === picked || l.to === picked);
+      return `<g class="edge${l.fk ? "" : " soft"}${hot ? " hot" : ""}"><path class="run" d="M${x1},${c.y}H${mid}V${p.y}H${x2}"/><path d="${many}M${x2 + pd * 7},${p.y - 5}v10"/></g>`;
+    }).join("");
+  }
+}
+
+const DEL = { cascade: "deleting the parent row also deletes this row", "set null": "deleting the parent row sets this column to null" };
+const linkRow = (l, other) =>
+  `<li><button type="button" class="link" data-pick="${other}">${l.from}.${l.cols.join(" + ")} → ${l.to}.${l.toCols.join(" + ")}</button><span class="muted">${l.fk ? `Foreign key: ${DEL[l.fk]}` : l.note}</span></li>`;
+
+function guide() {
+  const svg = (d, soft) => `<svg viewBox="0 0 52 20" aria-hidden="true"><g class="edge${soft ? " soft" : ""}"><path class="run" d="M2,10H50"/><path d="${d}"/></g></svg>`;
+  return `<h2>How to read this</h2>
+  <section class="guide"><ul>
+    <li>${svg("M2,5L12,10L2,15M44,5v10")}<span>Foreign key. The crow’s foot end is many rows, the bar end is one row.</span></li>
+    <li>${svg("M2,5L12,10L2,15M44,5v10", true)}<span>Implicit link: the code shares the value, the database does not enforce it.</span></li>
+    <li><span class="badge PK">PK</span><span>Primary key. Several PK columns form a composite key.</span></li>
+    <li><span class="badge FK">FK</span><span>Foreign key column.</span></li>
+    <li><span class="badge Ref">Ref</span><span>Implicit link column.</span></li>
+    <li><span class="badge UQ">UQ</span><span>Column in a unique index, on a table with no primary key.</span></li>
+  </ul></section>
+  <section><h3>Why many tables link to pull_requests only implicitly</h3><p>Each fetch replaces everything in pull_requests. Tables that hold your own data store only the PR’s node_id, with no foreign key, so their rows are not deleted along with it.</p></section>
+  <section class="links"><h3>${fks.length} foreign keys</h3><ul>${fks.map((l) => linkRow(l, l.from)).join("")}</ul></section>`;
+}
+function detail(name) {
+  const t = tables[name];
+  const out = links.filter((l) => l.from === name);
+  const inn = links.filter((l) => l.to === name && l.from !== name);
+  return `<div class="head"><h2>${name}</h2><button type="button" class="close" data-close>Close</button></div><p>${t.text}</p>
+  ${out.length ? `<section class="links"><h3>Points to</h3><ul>${out.map((l) => linkRow(l, l.to)).join("")}</ul></section>` : ""}
+  ${inn.length ? `<section class="links"><h3>Referenced by</h3><ul>${inn.map((l) => linkRow(l, l.from)).join("")}</ul></section>` : ""}
+  <section class="cols"><h3>${t.cols.length} columns</h3><ul>${t.cols.map((c) => `<li><div class="line">${badges(c)}<strong class="mono">${c.name}</strong><span class="type mono">${esc(c.type)}${c.nullable ? ", null" : ""}</span></div>${c.note ? `<div>${c.note}</div>` : ""}${c.values ? `<div class="muted">Values: ${c.values.map(esc).join(", ")}</div>` : ""}${c.def != null ? `<div class="muted">Default: <span class="mono">${esc(c.def)}</span></div>` : ""}</li>`).join("")}</ul></section>
+  ${t.rules.length ? `<section class="rules"><h3>Indexes and other constraints</h3><ul>${t.rules.map((r) => `<li>${r.kind}<br><span class="mono muted">${esc(r.text)}</span></li>`).join("")}</ul></section>` : ""}`;
+}
+
+function pick(name) {
+  const last = picked;
+  picked = name;
+  const near = new Set(links.flatMap((l) => (l.from === name ? [l.to] : l.to === name ? [l.from] : [])));
+  layout.classList.toggle("picking", !!name);
+  layout.classList.toggle("picked", !!name);
+  for (const el of document.querySelectorAll(".card")) {
+    const id = el.id.slice(2);
+    el.classList.toggle("on", id === name);
+    el.classList.toggle("near", near.has(id));
+    el.firstElementChild.setAttribute("aria-pressed", id === name);
+  }
+  $("panel").innerHTML = name ? detail(name) : guide();
+  $("panel").scrollTop = 0;
+  draw();
+  if (!name && last) document.querySelector(`#t-${last} > button`).focus({ preventScroll: true });
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-pick], [data-close]");
+  if (!b) return;
+  const name = b.dataset.pick;
+  const inPanel = $("panel").contains(b);
+  pick(name && (inPanel || name !== picked) ? name : null);
+  if (name && inPanel) {
+    $("panel").focus({ preventScroll: true });
+    $(`t-${name}`).scrollIntoView({ block: "nearest" });
+  }
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && picked) pick(null); });
+const showAll = () => { layout.classList.toggle("all", $("all").checked); draw(); };
+$("all").addEventListener("change", showAll);
+showAll();
+new ResizeObserver(draw).observe($("main"));
+pick(null);
+</script>
+</body>
+</html>

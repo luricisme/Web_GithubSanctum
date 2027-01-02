@@ -28,7 +28,7 @@ repository is on.
    not scanned.
 3. Priority 3, branch name, PR title, and `…/browse/KEY` links in the body. Lowercase prose in the body is
    not scanned; this is what keeps `UTF-8` and `SHA-256` out.
-4. A key matches `[A-Za-z][A-Za-z0-9]{1,9}-\d{1,7}` on word boundaries and is upper-cased. `PR-n` and `REVIEW-n`
+4. A key matches `[A-Za-z][A-Za-z0-9]{1,19}-\d{1,7}` on word boundaries and is upper-cased. `PR-n` and `REVIEW-n`
    are dropped. A joined form such as `nlx-1-2` (one prefix, several numbers) expands to `NLX-1` and `NLX-2`.
 5. Duplicates are merged and keep every source. The first 20 in priority order are kept, the rest counted as
    "left out".
@@ -116,7 +116,7 @@ of `execute`, and `buildRunArgs` is passed only its path (`src/server/ai/copilot
 `src/lib/ai/run-args.ts`). So no flag changes and nothing is left behind.
 
 - `StartRunInput.files?: { name: string; text: string }[]`. `name` must match
-  `^issues/[A-Z][A-Z0-9]{1,9}-\d{1,7}\.md$`; anything else makes the run fail as `internal` before writing. The
+  `^issues/[A-Z][A-Z0-9]{1,19}-\d{1,7}\.md$`; anything else makes the run fail as `internal` before writing. The
   folder `issues/` is created inside `promptDir`.
 - The prompt file stays the only file named in the `-p` argument; the prompt itself tells the model the issue
   files are in the same folder as `prompt.md` and to read them with `view`. (The model already reads
@@ -158,9 +158,9 @@ of the run it retries instead of calling Jira (SC-006); a null or invalid parent
 calls Jira either way. Checked in code: `retryOf` already exists on the row and
 `executeRun` can read the parent row.
 
-**Size**: 20 + 50 issues, each cut (description 2 KB for linked, comments 3 for linked; found issues keep the
-full description up to 8 KB and the 10 newest comments up to 2 KB each) stays under about 300 KB, which jsonb
-handles; no separate table is needed.
+**Size**: 20 + 50 issues, each cut (description up to 8 KB for found and 2 KB for linked; the 10 newest comments
+up to 2 KB each for both). Real issues are far below these limits, and even the worst case is a few MB, which
+jsonb handles; no separate table is needed.
 
 **Rejected**: a table per issue (more schema for no query we need); re-fetching on retry (breaks SC-006 and may
 change what the AI saw).

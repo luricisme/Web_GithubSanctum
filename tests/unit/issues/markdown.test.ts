@@ -87,6 +87,7 @@ Line two
 describe("issue file names", () => {
   it("accepts only a key that matches the pattern", () => {
     expect(safeIssueFileName("ABC-7")).toBe("issues/ABC-7.md");
+    expect(isSafeIssueFileName(safeIssueFileName("LONGPROJECT-7"))).toBe(true);
     for (const bad of ["abc-7", "ABC-7/../x", "ABC-", ""])
       expect(() => safeIssueFileName(bad)).toThrow();
   });

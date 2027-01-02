@@ -81,31 +81,38 @@ export function useDraftActions() {
       reason?: DeleteReason,
     ): Promise<string | null> {
       const before = comment;
+      const previous = store.lastDeleted;
       store.upsertComment({
         ...comment,
         state: "deleted",
         deleteReason: reason ?? null,
       });
-      const result = await deleteComment({
+      store.noteDeleted(comment.id);
+      const answer = deleteComment({
         id: comment.id,
         reason,
         expectedVersion: comment.version,
-      });
+      }).finally(() => store.deleting.delete(comment.id));
+      store.deleting.set(comment.id, answer);
+      const result = await answer;
       if (!result.ok) {
         store.upsertComment(before);
+        if (store.lastDeleted === comment.id) store.noteDeleted(previous);
         return onFailure(result);
       }
       store.upsertComment(keepDerived(result.comment, before));
-      store.noteDeleted(comment.id);
       return null;
     },
 
     async restore(comment: DraftCommentView): Promise<string | null> {
-      const before = comment;
-      store.upsertComment({ ...comment, state: "active", deleteReason: null });
+      // A delete still on its way changes the version to send, or fails and leaves nothing to restore.
+      await store.deleting.get(comment.id)?.catch(() => {});
+      const before = find(comment.id) ?? comment;
+      if (before.state !== "deleted") return null;
+      store.upsertComment({ ...before, state: "active", deleteReason: null });
       const result = await restoreComment({
-        id: comment.id,
-        expectedVersion: comment.version,
+        id: before.id,
+        expectedVersion: before.version,
       });
       if (!result.ok) {
         store.upsertComment(before);

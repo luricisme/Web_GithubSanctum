@@ -1,28 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { avatarOf } from "@/lib/pr/avatar";
 
-// Feature 008 (specs/008-design-refresh/data-model.md "Avatar"): initials and one of five pastel
+// Feature 008 (specs/008-design-refresh/data-model.md "Avatar"): the first letter and one of five pastel
 // colours from the login alone; nothing is stored or fetched.
 describe("avatarOf", () => {
   it.each([
-    ["alex-rivera", "AR"],
-    ["tomas-berg", "TB"],
-    ["priya-nair", "PN"],
-    ["a_b.c", "AB"],
+    ["alex-rivera", "A"],
+    ["tomas-berg", "T"],
+    ["priya-nair", "P"],
+    ["a_b.c", "A"],
     ["octocat", "O"],
+    ["9-lives", "L"],
     ["x", "X"],
-  ])("gives %s the initials %s", (login, initials) => {
-    expect(avatarOf(login).initials).toBe(initials);
-  });
-
-  it("uses at most two segments", () => {
-    expect(avatarOf("one-two-three").initials).toBe("OT");
+  ])("gives %s the letter %s", (login, initial) => {
+    expect(avatarOf(login).initial).toBe(initial);
   });
 
   it("shows ? for a login with no letters", () => {
-    expect(avatarOf("123").initials).toBe("?");
-    expect(avatarOf("---").initials).toBe("?");
-    expect(avatarOf("").initials).toBe("?");
+    expect(avatarOf("123").initial).toBe("?");
+    expect(avatarOf("---").initial).toBe("?");
+    expect(avatarOf("").initial).toBe("?");
     expect(avatarOf("123").index).toBe(1);
   });
 

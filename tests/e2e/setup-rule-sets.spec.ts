@@ -283,25 +283,29 @@ test("adds a starter set from the empty state, edits it, adds it again @stateful
   await page.goto("/setup/rule-sets");
   const starter = page.locator('[data-starter="manual-test"]');
   await starter.locator("summary").click();
-  await expect(starter).toContainText("Verify every expected result");
+  await expect(starter).toContainText(
+    "Have a checkpoint for every expected result",
+  );
 
   await page
     .getByRole("button", {
-      name: "Add the Manual test and linked issues starter set",
+      name: "Add the Katalon - Align manual with automation script starter set",
     })
     .click();
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "Manual test and linked issues",
+      name: "Katalon - Align manual with automation script",
     }),
   ).toBeVisible();
   await expect(
-    page.locator('[data-rule="Verify every expected result"]'),
+    page.locator('[data-rule="Have a checkpoint for every expected result"]'),
   ).toBeVisible();
 
   await page
-    .getByRole("button", { name: "Edit rule Verify every expected result" })
+    .getByRole("button", {
+      name: "Edit rule Have a checkpoint for every expected result",
+    })
     .click();
   await page.getByLabel("Title").fill("Verify results, edited");
   await page.getByRole("button", { name: "Save rule" }).click();
@@ -312,17 +316,17 @@ test("adds a starter set from the empty state, edits it, adds it again @stateful
   await page.goto("/setup/rule-sets");
   await page
     .getByRole("button", {
-      name: "Add the Manual test and linked issues starter set",
+      name: "Add the Katalon - Align manual with automation script starter set",
     })
     .click();
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "Manual test and linked issues (2)",
+      name: "Katalon - Align manual with automation script (2)",
     }),
   ).toBeVisible();
   await expect(
-    page.locator('[data-rule="Verify every expected result"]'),
+    page.locator('[data-rule="Have a checkpoint for every expected result"]'),
   ).toBeVisible();
   await expect(
     page.locator('[data-rule="Verify results, edited"]'),

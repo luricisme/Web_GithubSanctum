@@ -342,6 +342,9 @@ async function run() {
 }
 
 if (process.argv.includes("--quit")) {
+  // Chromium writes its key for `keys.bin` only 10 s after a first start, and this process would
+  // write its own over it. The single-instance lock stays in `userData`.
+  app.setPath("sessionData", join(app.getPath("userData"), "quit"));
   app.disableHardwareAcceleration();
   rmSync(keptFile, { force: true });
   void quitFromOutside({

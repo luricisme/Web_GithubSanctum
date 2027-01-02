@@ -71,4 +71,4 @@ Chips stay light pastel with near-black text in both themes. Areas (diff rows, t
 
 ## Avatar (derived)
 
-`login` to `{ initials, colourIndex }`: initials are the first letter of up to the first two segments of the login split on `-`, `_` or `.` (upper case); `colourIndex` is a stable hash of the login modulo 5, selecting `--color-avatar-1..5`. A login with no letters gives `?` and index 1. Nothing is stored or fetched.
+`login` to `{ initial, colourIndex }`: the initial is the first letter of the login (upper case; one letter, because two do not fit the 20px circle); `colourIndex` is a stable hash of the login modulo 5, selecting `--color-avatar-1..5`. A login with no letters gives `?` and index 1. Nothing is stored or fetched.

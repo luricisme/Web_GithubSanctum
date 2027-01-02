@@ -1,5 +1,17 @@
 <!--
 Sync Impact Report
+Version change: 2.0.0 → 2.1.0 (MINOR: expanded guidance in VIII)
+Modified principles: VIII. Quality and Testing (while code is still changing, run only the tests the
+  change affects; run the full suite once, when all the code is done).
+Added sections: none
+Removed sections: none
+Source: user instruction of 2027-01-02 (a full run after every change costs too much time).
+Updated with this amendment: .claude/CLAUDE.md and .github/copilot-instructions.md (Testing line).
+Follow-up TODOs: none.
+-->
+
+<!--
+Sync Impact Report (previous)
 Version change: 1.5.0 → 2.0.0 (MAJOR: XIII is redefined; an app that conformed to 1.5.0, with keys in
   a gitignored env file and PostgreSQL in Podman, does not conform to 2.0.0)
 Modified principles:
@@ -309,6 +321,10 @@ silent regressions.
   three breakpoints in Principle VII.
 - MUST: Every user story in the spec has verifiable acceptance criteria and corresponding
   tests.
+- MUST: While code is still changing, run only the tests the change affects (the related files or
+  specs, and the per-page checks of Principle X for that page only). The full suite runs once, when
+  all the code of the task or feature is done, before it is handed over or merged. If that run fails,
+  rerun the failing tests while fixing, then run the full suite once more.
 
 **Rationale**: Tests are the objective check on agent-written code, independent of which agent
 wrote it.
@@ -513,4 +529,4 @@ TypeScript (strict) · Tailwind CSS v4 · shadcn/ui · npm · Playwright · Ligh
 - `plan.md` and code review MUST verify constitution compliance; any violation MUST be
   justified in the "Complexity Tracking" section of `plan.md`.
 
-**Version**: 2.0.0 | **Ratified**: 2026-12-10 | **Last Amended**: 2026-12-31
+**Version**: 2.1.0 | **Ratified**: 2026-12-10 | **Last Amended**: 2027-01-02

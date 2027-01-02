@@ -101,7 +101,7 @@ export function InboxState({ state, links, failure, onClearFilters }: Props) {
             <li
               key={i}
               aria-hidden="true"
-              className="grid content-center gap-2 bw-b-hair py-2 lg:h-14 lg:py-1"
+              className="grid content-center gap-2 bw-b-hair py-2 xl:h-14 xl:py-1"
             >
               <Skeleton className="h-5 w-2/3" />
               <Skeleton className="h-4 w-1/2" />

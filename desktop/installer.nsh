@@ -79,9 +79,16 @@ Var DataDir
 !macro customRemoveFiles
   SetOutPath $TEMP
   !insertmacro RemoveOldFolder
+  ; A program that has just ended, or a virus scanner, can keep a file open for a moment longer.
+  ${For} $R2 1 20
+    Rename "$INSTDIR" "$INSTDIR.old"
+    ${IfNot} ${FileExists} "$INSTDIR\*.*"
+      ${Break}
+    ${EndIf}
+    Sleep 500
+  ${Next}
   ClearErrors
-  Rename "$INSTDIR" "$INSTDIR.old"
-  ${If} ${Errors}
+  ${If} ${FileExists} "$INSTDIR\*.*"
     SetErrorLevel 2
     Abort "A file of ${PRODUCT_NAME} is in use. Nothing was changed."
   ${EndIf}

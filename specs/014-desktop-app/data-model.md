@@ -7,7 +7,7 @@ No table is added and no migration is needed. The new state lives in files, plus
 | Path | Content | Written by |
 |---|---|---|
 | `%LOCALAPPDATA%\GithubSanctum\location.txt` | The data folder's absolute path, one line, UTF-16LE with BOM. | Installer; the app when the user points it at a moved folder |
-| `%LOCALAPPDATA%\GithubSanctum\electron\` | Chromium profile (single-instance lock, theme choice, cache). Not in the data folder: Electron needs it before the data folder is known, and would create a missing folder. Chromium keeps here what it needs to decrypt `keys.bin`; without it the keys count as unreadable | Electron |
+| `%LOCALAPPDATA%\GithubSanctum\electron\` | Chromium profile (single-instance lock, theme choice, cache). Not in the data folder: Electron needs it before the data folder is known, and would create a missing folder. Chromium keeps here what it needs to decrypt `keys.bin`; without it the keys count as unreadable. It is written only 10 s after a first start, so `--quit` has a profile of its own in `quit\` and cannot replace it | Electron |
 | `<data>\pgdata\` | PostgreSQL 17 cluster, database `sanctum` | PostgreSQL |
 | `<data>\database-password` | The database password (below) | Electron main process, once |
 | `<data>\keys.bin` | The saved key set, encrypted (below) | Electron main process |

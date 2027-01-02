@@ -74,6 +74,7 @@ type Props = {
   // Marks are saved only for a PR in the inbox; otherwise there is no checkbox.
   marks: boolean;
   githubUrl: string | null;
+  skipUnseen: boolean;
 };
 
 // One file: a native <details> whose summary holds the path, change type, counts and the thread
@@ -90,6 +91,7 @@ export function FileSection({
   newIds,
   marks,
   githubUrl,
+  skipUnseen,
 }: Props) {
   const threads = threadCountOf(placement);
   const diff = file.diff;
@@ -141,6 +143,7 @@ export function FileSection({
                   anchors={placement.anchors}
                   now={now}
                   newIds={newIds}
+                  skipUnseen={skipUnseen}
                 />
               </div>
               {/* Two columns do not fit on a phone: the same lines, unified, below 768 px. */}
@@ -152,6 +155,7 @@ export function FileSection({
                   anchors={placement.anchors}
                   now={now}
                   newIds={newIds}
+                  skipUnseen={skipUnseen}
                   idPrefix="m-"
                 />
               </div>
@@ -164,6 +168,7 @@ export function FileSection({
               anchors={placement.anchors}
               now={now}
               newIds={newIds}
+              skipUnseen={skipUnseen}
             />
           )
         ) : (

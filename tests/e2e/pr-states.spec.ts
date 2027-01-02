@@ -198,7 +198,8 @@ test("a PR that cannot be found says so, and so does an address that is not a PR
   );
 });
 
-test("a PR with 300 files has a usable file list in under 5 seconds, with large files closed and no marks", async ({
+// It changes nothing, but it measures time, so it runs with the stateful tests: one at a time.
+test("@stateful a PR with 300 files has a usable file list in under 5 seconds, with large files closed and no marks", async ({
   page,
 }) => {
   const started = Date.now();

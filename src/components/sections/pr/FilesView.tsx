@@ -17,6 +17,9 @@ import { ViewedCount, ViewedProvider, ViewedStatus } from "./ViewedToggle";
 // 300 files responsive.
 const CLOSED_ABOVE_CHANGED = 400;
 const CLOSED_AFTER_RENDERED = 1500;
+// With more files than this the browser skips the open diffs out of sight too: every click on the page
+// laid out and painted them all, which took up to 200 ms.
+const SKIP_UNSEEN_ABOVE_FILES = 50;
 
 const linesOf = (patch: string) => patch.split("\n").length;
 
@@ -148,6 +151,7 @@ export function FilesView({
                   newIds={newIds}
                   marks={tracked}
                   githubUrl={githubUrl}
+                  skipUnseen={detail.files.length > SKIP_UNSEEN_ABOVE_FILES}
                 />
               ))}
             </div>

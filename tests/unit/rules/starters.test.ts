@@ -4,8 +4,14 @@ import { ruleSetNameSchema } from "@/lib/rules/schema";
 import { STARTER_SETS, starterByKey } from "@/lib/rules/starters";
 
 describe("starter rule sets", () => {
-  it("has the manual test starter, with a valid name", () => {
-    expect(STARTER_SETS.map((s) => s.key)).toEqual(["manual-test"]);
+  it("has the five Katalon starters, with valid names", () => {
+    expect(STARTER_SETS.map((s) => s.key)).toEqual([
+      "manual-test",
+      "script-structure",
+      "script-code",
+      "json-data",
+      "keywords",
+    ]);
     for (const starter of STARTER_SETS) {
       expect(ruleSetNameSchema.safeParse(starter.name).success).toBe(true);
       expect(starter.description.length).toBeGreaterThan(0);
@@ -38,14 +44,17 @@ describe("starter rule sets", () => {
         expect(text, rule.title).not.toMatch(
           /\b[a-z0-9-]{2,}\/[a-z0-9._-]{2,}\b/i,
         );
-        expect(text, rule.title).not.toMatch(/(^|\s)@[a-z0-9_-]+/i);
+        // @TearDown and @Deprecated are Groovy annotations, not accounts
+        expect(text, rule.title).not.toMatch(
+          /(^|\s)@(?!(?:TearDown|Deprecated)\b)[a-z0-9_-]+/i,
+        );
       }
     }
   });
 
   it("looks a starter up by key", () => {
     expect(starterByKey("manual-test")?.name).toBe(
-      "Manual test and linked issues",
+      "Katalon - Align manual with automation script",
     );
     expect(starterByKey("nope")).toBeUndefined();
   });

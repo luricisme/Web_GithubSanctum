@@ -39,7 +39,7 @@ case-insensitive.
 
 | Field | Type | Rule |
 |---|---|---|
-| `key` | string | `^[A-Z][A-Z0-9]{1,9}-\d{1,7}$`, upper case |
+| `key` | string | `^[A-Z][A-Z0-9]{1,19}-\d{1,7}$`, upper case |
 | `sources` | string[] | changed-file paths, and/or `"diff"`, `"branch"`, `"title"`, `"body"`; at least one; at most 20 kept |
 | `priority` | 1 \| 2 \| 3 | 1 file name, 2 diff line, 3 branch/title/body; the lowest wins |
 
@@ -58,7 +58,7 @@ An ordered list of `FoundKey` is what `findKeys` returns, plus `leftOut: number`
 | `summary` | string | cut to 300 |
 | `labels` | string[] | at most 20, each cut to 60 |
 | `description` | string | plain text; `found` up to 8 KB, `linked` up to 2 KB |
-| `comments` | `{ author: string; created: string; text: string }[]` | `found`: newest 10, each up to 2 KB; `linked`: newest 3. `created` is an ISO string |
+| `comments` | `{ author: string; created: string; text: string }[]` | newest 10, each up to 2 KB `created` is an ISO string |
 | `links` | `{ key: string; relation: string }[]` | the issue's own links, kept so the file can list them; not followed beyond one step |
 | `steps` | `{ index: number; step: string; data: string; result: string }[] \| null` | Zephyr steps; null = not asked or none; text each cut to 2 KB |
 | `sourceFiles` | string[] | PR files tied to the issue (from `FoundKey.sources`, or inherited from `linkedFrom`) |

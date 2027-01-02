@@ -22,7 +22,7 @@ The server's folder must not be called `app` under `resources`: Electron reserve
 
 NSIS, for the current user only (the builder's default page that offers "all users" is switched off), no administrator rights, with these steps: **data folder**, install, finish. The installation folder is not a choice (path length, above).
 
-Two settings keep it fast (research R8): `useZip: true` with `differentialPackage: false`, and a `customRemoveFiles` in `desktop/installer.nsh` that renames the installation folder to `<folder>.old` in one step, stops with nothing changed when that fails, and then removes the renamed folder with `rd /s /q`.
+Two settings keep it fast (research R8): `useZip: true` with `differentialPackage: false`, and a `customRemoveFiles` in `desktop/installer.nsh` that renames the installation folder to `<folder>.old` in one step, tries again for 10 seconds while a file is still in use, stops with nothing changed when that fails, and then removes the renamed folder with `rd /s /q`.
 
 | Data folder step | |
 |---|---|
